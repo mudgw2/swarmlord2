@@ -1,0 +1,352 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex,nofollow">
+<title>SwarmLord II — Code Audit & Improvement Report</title>
+<style>
+:root{color-scheme:dark;--bg:#101511;--panel:#171f19;--panel2:#1c261f;--line:#354238;--text:#e8ece5;--muted:#a9b5a8;--gold:#d2b477;--red:#f0786d;--orange:#e9a85e;--yellow:#e5cc70;--green:#83c58b;--blue:#8fbad5}
+*{box-sizing:border-box}html{scroll-behavior:smooth}body{margin:0;background:radial-gradient(ellipse at 50% -10%,#28382c 0,#101511 55%);color:var(--text);font:15px/1.65 Inter,"Segoe UI",Arial,sans-serif}
+a{color:#c9d9b7;text-decoration:none}a:hover{color:#fff;text-decoration:underline}
+header{padding:46px max(24px,calc((100% - 1180px)/2)) 34px;border-bottom:1px solid var(--line);background:linear-gradient(120deg,#1b2a20dd,#111711dd)}
+.eyebrow{color:var(--gold);font-size:11px;font-weight:800;letter-spacing:.2em;text-transform:uppercase}
+h1{font-size:clamp(30px,5vw,48px);line-height:1.12;margin:8px 0 12px;letter-spacing:-.035em}
+h2{font-size:25px;line-height:1.2;margin:0 0 16px;color:#f0e6cf}
+h3{font-size:17px;margin:22px 0 8px;color:#e7d4a6}
+p{margin:8px 0 13px}.lede{max-width:850px;color:#c4cec1;font-size:17px}
+.meta{display:flex;gap:10px;flex-wrap:wrap;margin-top:22px}.pill{display:inline-block;padding:5px 10px;border:1px solid #66715d;border-radius:4px;color:#d6ddce;font-size:11px}
+.layout{max-width:1180px;margin:28px auto;padding:0 20px;display:grid;grid-template-columns:245px minmax(0,1fr);gap:24px}
+nav{align-self:start;position:sticky;top:18px;padding:15px;background:#131a15;border:1px solid var(--line);border-radius:8px}
+nav strong{display:block;color:var(--gold);margin-bottom:8px;font-size:12px;letter-spacing:.12em}
+nav a{display:block;padding:5px 0;color:#b8c4b6;font-size:12px}
+main{min-width:0}.card{background:linear-gradient(145deg,#1a241d,#141b16);border:1px solid var(--line);border-radius:9px;padding:22px;margin-bottom:18px;box-shadow:0 12px 28px #0002}
+.summary-grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px;margin:16px 0}
+.metric{padding:14px;background:#101711;border:1px solid #303c32;border-radius:6px}.metric strong{display:block;font-size:23px;color:#f0dfb6}.metric span{display:block;color:var(--muted);font-size:11px}
+.callout{border-left:3px solid var(--red);background:#3a211e55;padding:13px 15px;margin:14px 0;border-radius:0 5px 5px 0}
+.callout.warn{border-color:var(--orange);background:#3b2d1b55}.callout.info{border-color:var(--blue);background:#1c304055}.callout.good{border-color:var(--green);background:#203c2855}
+table{width:100%;border-collapse:collapse;margin:12px 0 18px;font-size:13px}th,td{text-align:left;vertical-align:top;padding:10px;border-bottom:1px solid #354238}th{color:var(--gold);font-size:11px;letter-spacing:.08em;text-transform:uppercase;background:#111812}td{color:#d2dbd0}
+.sev{display:inline-block;min-width:68px;text-align:center;border-radius:3px;padding:2px 6px;font-size:10px;font-weight:800;letter-spacing:.07em}.critical{background:#6d2926;color:#ffd3cc}.high{background:#65401f;color:#ffe0b4}.medium{background:#554b22;color:#f4e8a8}.low{background:#24452d;color:#c8f0cd}
+code{font-family:Consolas,"Cascadia Code",monospace;font-size:.92em;color:#e8d5a8;background:#0d130f;padding:2px 5px;border-radius:3px;overflow-wrap:anywhere}
+pre{white-space:pre-wrap;overflow-wrap:anywhere;background:#0d130f;border:1px solid #2d392f;border-radius:5px;padding:13px;color:#d9e2d7;font-size:12px}
+ul,ol{padding-left:22px}li{margin:5px 0;color:#d0d9ce}.muted{color:var(--muted)}.tag{color:var(--gold);font-weight:700}
+.two{display:grid;grid-template-columns:1fr 1fr;gap:12px}.subcard{background:#111812;border:1px solid #303c32;border-radius:6px;padding:14px}
+footer{max-width:1180px;margin:0 auto;padding:0 20px 40px;color:#829080;font-size:11px}
+@media(max-width:850px){.layout{grid-template-columns:1fr}nav{position:static;columns:2}.summary-grid{grid-template-columns:repeat(2,minmax(0,1fr))}}
+@media(max-width:560px){header{padding:30px 18px}.layout{padding:0 12px}.card{padding:15px}.summary-grid,.two{grid-template-columns:1fr}nav{columns:1}table{display:block;overflow-x:auto}}
+</style>
+</head>
+<body>
+<header>
+ <div class="eyebrow">Engineering review · 29 December 2026</div>
+ <h1>SwarmLord II<br>Code Audit & Improvement Report</h1>
+ <p class="lede">A source-level review of the complete Git-tracked game repository: rendering, terrain generation, world streaming, minion simulation, wildlife, commands, UI, PHP administration, data, dependencies, security, performance and future architecture.</p>
+ <div class="meta">
+  <span class="pill">Repository: mudgw2/swarmlord2</span>
+  <span class="pill">Reviewed snapshot: 36a3688</span>
+  <span class="pill">Backup branch created</span>
+  <span class="pill">Static code review — runtime tests not performed</span>
+ </div>
+</header>
+<div class="layout">
+<nav>
+ <strong>REPORT CONTENTS</strong>
+ <a href="#executive">Executive summary</a><a href="#backup">Backup & scope</a>
+ <a href="#critical">Critical findings</a><a href="#architecture">Architecture</a>
+ <a href="#performance">Performance</a><a href="#world">World & terrain</a>
+ <a href="#simulation">Minions & simulation</a><a href="#wildlife">Wildlife & combat</a>
+ <a href="#rendering">Rendering & environment</a><a href="#ui">UI & interaction</a>
+ <a href="#php">PHP admin & security</a><a href="#data">Data & persistence</a>
+ <a href="#dependencies">Libraries & tooling</a><a href="#roadmap">Prioritized roadmap</a>
+ <a href="#validation">Validation plan</a><a href="#limitations">Limitations</a>
+</nav>
+<main>
+<section class="card" id="executive">
+ <h2>1. Executive summary</h2>
+ <p>SwarmLord II has a useful foundation: Three.js r170 is locally vendored, terrain and environmental placement are deterministic, the world is divided into chunks, minions use instanced rendering, obstacle queries use a spatial grid, the organization panel virtualizes its visible rows, and gameplay definitions are stored in JSON. The code has already demonstrated that thousands of simple minions can be rendered and updated at a good frame rate on the development machine.</p>
+ <p>The main concern is that the project has grown from a rendering prototype into a collection of partially connected systems without a corresponding architecture, test suite or deployment pipeline. The central <code>js/main.js</code> file is approximately 120 KB and owns terrain, streaming, vegetation, water, minion movement, commands, picking, HUD, map, UI and initialization. Several systems have data models or library dependencies but are not yet connected to actual gameplay.</p>
+ <div class="summary-grid">
+  <div class="metric"><strong>~120 KB</strong><span>Central game module</span></div>
+  <div class="metric"><strong>5,000</strong><span>Configured minion test ceiling</span></div>
+  <div class="metric"><strong>4</strong><span>Major JavaScript system modules plus main</span></div>
+  <div class="metric"><strong>3</strong><span>External runtime packages declared</span></div>
+  <div class="metric"><strong>1</strong><span>PHP admin entry point</span></div>
+  <div class="metric"><strong>0</strong><span>Automated test suites found in repository</span></div>
+ </div>
+ <div class="callout"><strong>Highest priority:</strong> the admin password is stored in publicly served <code>config.json</code>. Anyone able to request that file can read the password. Remove credentials from the web root immediately, rotate the password, and store a password hash outside public document space.</div>
+ <div class="callout warn"><strong>Second priority:</strong> the minion roster assumes IDs are contiguous from <code>minion-1</code> to <code>minion-N</code>, but shrinking the roster deletes IDs while the ID counter continues increasing. Clearing and then repopulating the army creates IDs the renderer does not look up. The army population controls can therefore produce missing or unrendered minions after a decrease/clear operation.</div>
+ <p><strong>Overall assessment:</strong> retain the current rendering-first approach and its performance-conscious techniques. Do not replace the game with a heavyweight engine or simulate every creature with a full rigid body. Stabilize the data/security layer, separate systems, control chunk-generation cost, and build automated regression tests before adding large new gameplay features.</p>
+</section>
+
+<section class="card" id="backup">
+ <h2>2. Full repository backup</h2>
+ <div class="callout good"><strong>Backup created successfully.</strong> A dedicated Git branch was created before adding this report. It points to the exact source snapshot reviewed.</div>
+ <table><tbody>
+ <tr><th>Backup branch</th><td><code>backup/pre-audit-2026-12-29</code></td></tr>
+ <tr><th>Snapshot commit</th><td><code>36a368821e566ae19b3d6efd5058b9e2c817af36</code></td></tr>
+ <tr><th>Repository</th><td><a href="https://github.com/mudgw2/swarmlord2">mudgw2/swarmlord2</a></td></tr>
+ <tr><th>Browse backup</th><td><a href="https://github.com/mudgw2/swarmlord2/tree/backup/pre-audit-2026-12-29">Open the backup branch</a></td></tr>
+ <tr><th>Download archive</th><td><a href="https://github.com/mudgw2/swarmlord2/archive/refs/heads/backup/pre-audit-2026-12-29.zip">Download complete GitHub ZIP snapshot</a></td></tr>
+ </tbody></table>
+ <p>The branch preserves the complete Git-tracked repository at the time of the audit, including source, data, styles, local Three.js vendor file, tools and the existing <code>backups/</code> directory. It is a point-in-time Git backup; it does not include server-local untracked files, Apache configuration, ignored <code>node_modules</code>, runtime caches or anything outside the repository. Those require a separate server/filesystem backup if they contain data that must be preserved.</p>
+</section>
+
+<section class="card" id="critical">
+ <h2>3. Critical and high-priority findings</h2>
+ <table>
+ <thead><tr><th>Severity</th><th>Finding</th><th>Impact / recommended fix</th></tr></thead>
+ <tbody>
+ <tr><td><span class="sev critical">CRITICAL</span></td><td><code>config.json</code> contains <code>adminPassword</code> in the public web root (currently a weak default).</td><td>Anyone can request <code>/swarmlord2/config.json</code> and read the credential. Remove the password from public JSON, rotate it, use <code>password_hash()</code>/<code>password_verify()</code>, and store the hash in a file outside the document root or protected server environment.</td></tr>
+ <tr><td><span class="sev high">HIGH</span></td><td>Roster deletion and ID generation disagree.</td><td><code>MinionRoster.ensureCount()</code> allocates increasing IDs, while rendering looks up <code>minion-1</code> through <code>minion-N</code>. Shrink/clear then grow leaves gaps. Use a stable slot-to-entity mapping or rebuild/reset IDs safely.</td></tr>
+ <tr><td><span class="sev high">HIGH</span></td><td>Admin settings do not configure the running game.</td><td><code>admin/index.php</code> saves <code>config.json</code>, but <code>main.js</code> uses hard-coded <code>CONFIG</code> and <code>WORLD</code> values and never fetches that file. Admin edits to max minions, chunk size, subdivisions, radii and seed have no gameplay effect. Load and validate config before world initialization.</td></tr>
+ <tr><td><span class="sev high">HIGH</span></td><td>Dependency installation is incomplete in the documented setup.</td><td>The game imports Three.js example post-processing modules plus Rapier and Yuka from <code>vendor/node_modules</code>. The README install instructions only run <code>tools/install-three.sh</code>; <code>node_modules</code> is not in the tracked tree and no lockfile is present. A fresh deployment can fail at module import. Add reproducible <code>npm ci</code> setup and lockfile, or vendor the required modules consistently.</td></tr>
+ <tr><td><span class="sev high">HIGH</span></td><td>Chunk disposal omits some generated resources.</td><td>Per-chunk river geometry and wildlife health-bar SpriteMaterials are not explicitly disposed; the grass and wildlife InstancedMeshes are not included in the returned chunk disposal list. Repeated exploration can retain GPU resources. Track every per-chunk object/resource and dispose it on unload.</td></tr>
+ <tr><td><span class="sev high">HIGH</span></td><td>Wildlife attack damage is applied independently by every minion.</td><td>All minions in range can attack the same target on the same frame. With default attack 10, each hit is 0.35 damage; 52 attackers can remove an 18-HP deer in one attack tick. Add attacker slots, coordinated attack cadence and target reservations.</td></tr>
+ <tr><td><span class="sev high">HIGH</span></td><td>Static cache-busting value on the main module.</td><td><code>index.php</code> references <code>js/main.js?v=98405a2</code>. If the query value is not changed with each deployment, browsers may reuse an old module. Generate content-hashed assets or update the version on every release.</td></tr>
+ </tbody></table>
+ <p>These are source-level findings, not reports from a live penetration test or browser reproduction. The password exposure and the ID/config mismatches are directly evident from the checked-in code.</p>
+</section>
+
+<section class="card" id="architecture">
+ <h2>4. Architecture and maintainability</h2>
+ <h3>Current structure</h3>
+ <ul>
+  <li><code>index.php</code> supplies the game DOM and import map.</li>
+  <li><code>js/main.js</code> is the application composition root but also contains most gameplay and world implementation.</li>
+  <li><code>js/minion-system.js</code> owns minion identity, stats, personality and hierarchy data.</li>
+  <li><code>js/world-environment.js</code> owns lighting cycle, water shader uniforms, wind and ambient particles.</li>
+  <li><code>js/wildlife-system.js</code> owns simple deer/rabbit placement and wandering.</li>
+  <li><code>js/render-pipeline.js</code> owns EffectComposer, SSAO, outline and bloom.</li>
+  <li><code>js/simulation-libraries.js</code> initializes Rapier and Yuka.</li>
+  <li><code>admin/index.php</code> and <code>admin/admin.js</code> manage JSON definitions.</li>
+ </ul>
+ <h3>Recommended target boundaries</h3>
+ <div class="two">
+  <div class="subcard"><strong>World</strong><p class="muted">Terrain sampler, biome/climate fields, hydrology, chunk manager, vegetation and resource placement. All generation should be deterministic from world seed and coordinates.</p></div>
+  <div class="subcard"><strong>Simulation</strong><p class="muted">Minion state, movement, formations, commands, combat, needs, reproduction, wildlife and player survival. No direct DOM or Three.js object ownership.</p></div>
+  <div class="subcard"><strong>Rendering</strong><p class="muted">Instanced renderers, selection/picking, UI billboards, terrain meshes, water, lighting and post-processing. Render from simulation snapshots.</p></div>
+  <div class="subcard"><strong>Application / UI</strong><p class="muted">Input routing, HUD, map, organization UI, character selection, save/load, settings and bootstrap. No AI or terrain algorithms embedded here.</p></div>
+ </div>
+ <p>Do not perform a single massive rewrite. Extract one subsystem at a time behind stable interfaces. A useful near-term structure would be <code>js/world/</code>, <code>js/simulation/</code>, <code>js/render/</code>, <code>js/ui/</code> and <code>js/core/</code>. Keep <code>main.js</code> as a short composition root that wires modules together.</p>
+ <h3>Data ownership</h3>
+ <p>Separate immutable definitions (species, classes, stages, abilities, loot tables, biomes) from mutable runtime state (current HP, hunger, wounds, orders, position, XP, reproduction cooldown). Give runtime entities stable IDs that are not derived from array indices. A simulation entity should not need to know about an InstancedMesh slot.</p>
+</section>
+
+<section class="card" id="performance">
+ <h2>5. Performance and scalability</h2>
+ <h3>What is already good</h3>
+ <ul>
+  <li>Minions are rendered with a small number of <code>THREE.InstancedMesh</code> objects rather than thousands of independent meshes.</li>
+  <li>Obstacle queries use a 16-unit spatial grid and direct bucket iteration.</li>
+  <li>Minion obstacle sensing is staggered across frames and reuses a matrix object.</li>
+  <li>Terrain, vegetation and biome placement are deterministic in world coordinates.</li>
+  <li>Organization rows are virtualized instead of constructing thousands of DOM rows at once.</li>
+  <li>Wildlife uses instanced meshes and updates on a 0.35-second cadence.</li>
+ </ul>
+ <h3>Largest performance risks</h3>
+ <ol>
+  <li><strong>Synchronous chunk construction.</strong> <code>updateWorld()</code> calls <code>createWorldChunk()</code> in nested loops when the view region changes. A chunk builds terrain, thousands of grass candidates, trees, rocks, outcrops, lakes and wildlife synchronously. Crossing a chunk boundary or zooming out can cause a large frame hitch. Use a priority queue and build a small budget of chunks per frame; prioritize chunks intersecting the camera and player path.</li>
+  <li><strong>Grass geometry multiplication.</strong> Each grass tuft contains 24 blades (48 triangles) and each chunk can hold up to 15,000 instances. This can become millions of triangles across the loaded region. Use multiple vegetation LODs: near camera retain detailed tufts; medium distance use 4–6 blade tufts; far distance use terrain color/texture only. Add density scaling by projected screen size.</li>
+  <li><strong>Large chunk retention.</strong> Visible bounds are expanded by a three-chunk safety margin and chunks are retained another three chunks beyond the calculated bounds. The configured <code>loadRadius</code> and <code>unloadRadius</code> are not used by this path. Measure actual chunk counts at each zoom level and replace the broad square bounds with a frustum-aware chunk set plus a controlled prefetch ring.</li>
+  <li><strong>All minions update every frame.</strong> At 5,000 units, each minion executes target selection, steering, obstacle probes, collision handling, terrain sample logic and matrix composition. Keep the current approach but separate simulation frequency from render frequency. Use fixed-step or tiered updates, stagger AI by importance, and use typed arrays for frequently accessed scalar state.</li>
+  <li><strong>No minion-to-minion separation.</strong> Obstacle avoidance checks trees and rocks, not nearby minions. Large groups can overlap or bunch at command destinations. Add a low-cost local separation force using a minion spatial grid, with coarse group-level steering for distant units.</li>
+  <li><strong>Full-screen post-processing.</strong> Bloom is active continuously; SSAO is constructed but disabled. Offer quality levels and disable bloom or reduce render resolution on low-end devices. Do not re-enable SSAO until its depth range is calibrated for this orthographic camera.</li>
+ </ol>
+ <div class="callout info"><strong>Performance principle:</strong> keep the 5,000-minion target, but avoid giving every minion expensive individual physics. Use group-level decisions, local spatial neighborhoods, staggered updates and event-driven combat. Reserve rigid-body simulation for the player, important creatures and interactive objects.</div>
+</section>
+
+<section class="card" id="world">
+ <h2>6. World generation, terrain and streaming</h2>
+ <h3>Terrain and biomes</h3>
+ <p>The world uses layered value noise for continental relief, rolling terrain, ridges, detail, temperature and moisture. This is a good deterministic base for an endless world. The current climate and biome functions repeatedly evaluate noise and call <code>terrainHeight()</code>; chunk generation often recomputes the same coordinates through slope, biome, color and vegetation queries.</p>
+ <ul>
+  <li>Introduce a per-chunk generation cache for sampled height, slope, biome and climate values. Reuse samples for terrain mesh, vegetation, rocks and map rendering.</li>
+  <li>Use a lower-resolution climate field than the terrain mesh. Climate should vary over hundreds of world units, not be recomputed independently for every grass candidate.</li>
+  <li>Make hydrology a distinct world-generation stage. Rivers should follow drainage direction and watersheds rather than one global X coordinate function. Persist deterministic river segments and elevation profiles so tributaries can join consistently across chunks.</li>
+  <li>Build floodplains, wet banks, gravel bars, riparian vegetation and erosion-aware slopes from distance to river plus local flow direction. The current moisture halo is a useful first approximation, not a full watershed model.</li>
+  <li>Natural lakes are drawn from basin detection, but <code>waterSurfaceAt()</code> only knows about the test pond and river. Player/minion water handling therefore does not cover generated lakes. Centralize all water bodies in a queryable water registry.</li>
+  <li>The world map paints biome/elevation and manually draws the test pond and river. It does not discover/draw the procedural lakes. Derive map features from the same hydrology/water registry.</li>
+  <li>Remove the hard-coded test pond once natural lakes are ready, or make it an explicit authored test fixture rather than a permanent special case.</li>
+ </ul>
+ <h3>Chunk lifecycle and memory</h3>
+ <p>The chunk object returned from <code>createWorldChunk()</code> tracks the ground, tree, trunk, rock, outcrop and lake resources, but not every object created inside the function. The river geometry is created locally and is not disposed by <code>disposeWorldChunk()</code>. Grass and wildlife instanced meshes are also not part of the returned disposal list. Wildlife creates unique SpriteMaterials for health bars; those are not disposed on unload. Build a resource registry per chunk and dispose all chunk-owned GPU resources on unload.</p>
+ <p>Move chunk construction into stages: terrain mesh, hydrology, collision/obstacles, major props, near vegetation, distant vegetation and wildlife. This allows the game to show usable terrain first and fill in decoration over time.</p>
+</section>
+
+<section class="card" id="simulation">
+ <h2>7. Minion simulation, hierarchy and commands</h2>
+ <h3>Current state</h3>
+ <p><code>MinionRoster</code> contains identity, stats, XP/level progression, personality, leadership assignment and some combat-scoring helpers. The main simulation handles formation movement and obstacle avoidance. However, several data features are not connected: combat profile/target scoring, retreat decisions, XP awards, player progression, wounds, needs, reproduction, minion death and save/load are not yet part of the live loop.</p>
+ <h3>Confirmed / likely issues</h3>
+ <ul>
+  <li><strong>Non-contiguous IDs:</strong> shrinking the roster deletes IDs but does not rewind <code>nextId</code>. The renderer assumes contiguous IDs. Fix before relying on the army controls or dynamic replenishment.</li>
+  <li><strong>Commands are global only:</strong> <code>swarmCommand</code> is one global mode/target. There is no group command state, leader delegation, patrol route, hold order, queued target list or command history. A move order remains active as a formation anchor until another order replaces it.</li>
+  <li><strong>Ground click uses y=0:</strong> the ray intersects a horizontal plane at zero, not the actual terrain mesh or height function. On elevated/uneven ground, the clicked X/Z can be wrong due to the camera ray geometry. Raycast the terrain or solve the intersection against the terrain height field.</li>
+  <li><strong>Target lifetime:</strong> an attack order stores direct references to a wildlife record and chunk. If that chunk unloads while the order remains active, the command can continue holding a reference to an entity that is no longer in the world. Resolve targets by stable entity ID through a world registry and cancel/reassign when they despawn.</li>
+  <li><strong>Formation congestion:</strong> no separation behavior exists between minions. Add neighbor separation and destination slot allocation so 5,000 units do not all converge on identical points.</li>
+  <li><strong>Leadership validation:</strong> the UI offers Tier 1 leaders only the player as parent, but the underlying <code>assign()</code> validation can accept a Tier 0 minion as a Tier 1 leader's parent. Make the model enforce the same hierarchy rules as the UI.</li>
+  <li><strong>Personality coverage:</strong> many personality traits are defined, but the movement/combat loop only applies a subset. Either wire each trait to explicit behavior or label it as future data; avoid implying an effect that is not implemented.</li>
+  <li><strong>Persistence gap:</strong> runtime minion names, injuries, HP, experience, hierarchy changes and orders are not saved to a game save. The organization UI is currently an in-memory prototype.</li>
+ </ul>
+ <h3>Recommended simulation architecture</h3>
+ <p>Use a stable entity registry plus data-oriented component storage. For 5,000 minions, a custom typed-array layout is a strong low-overhead option; an ECS can help once systems multiply. Run movement at a controlled fixed/tick rate, render interpolated transforms, update low-priority creatures less often, and process combat as discrete events rather than scanning every minion for every target each frame.</p>
+</section>
+
+<section class="card" id="wildlife">
+ <h2>8. Wildlife, combat and survival systems</h2>
+ <p>The current wildlife module creates a small fixed number of deer and rabbits per chunk. Species have health values and can be hidden on death. This proves the rendering and target prototype, but it is not yet a full ecosystem or food system.</p>
+ <ul>
+  <li>All minions in attack range can damage the same creature on the same frame. Use a capped number of attack slots per target, attack wind-up/cooldown, pack behavior and damage aggregation. Large swarms should surround a deer rather than all apply damage simultaneously.</li>
+  <li>Wildlife currently flees from the player, not from nearby minions. Add threat sensing based on the nearest hostile group and species-specific flight/aggression distances.</li>
+  <li>Death currently hides the instance. There is no corpse, meat yield, food resource, XP award, harvesting action or respawn/ecology budget.</li>
+  <li>Wildlife definitions should become data-driven: health, speed, senses, aggression, group size, habitat, nutrition, meat yield, XP, threat rating, flee threshold and reproduction.</li>
+  <li>Health bars allocate two Sprite objects and two SpriteMaterials per creature. For many species/chunks, use a pooled or instanced health-bar renderer, and dispose materials when a chunk unloads.</li>
+  <li>There is no minion health update from wildlife attacks, no wound/bleeding/food/exposure simulation, and no player death/recovery loop yet.</li>
+ </ul>
+ <p>Recommended order: target/attack slots → wildlife threat and death events → corpse/food yield → minion hunger and feeding → health/wounds/death → reproduction → XP/player level/command cap → hostile POIs and survival. Implement each as a discrete simulation system with data-driven definitions and save-state support.</p>
+</section>
+
+<section class="card" id="rendering">
+ <h2>9. Rendering, lighting, water and visual systems</h2>
+ <ul>
+  <li><strong>Shadows:</strong> the renderer enables PCF soft shadows and the directional light casts shadows. The world ground receives shadows; trees, rocks, outcrops and wildlife can cast them. Validate the directional shadow camera after its bounds are changed, and tune the frustum/map size against the player-centered light. Minions and the player currently do not cast shadows, which is a deliberate performance/visual trade-off.</li>
+  <li><strong>Day/night:</strong> the environment updates sun/moon direction and intensity over a 360-second cycle. It changes sky/fog and ambient lighting. The cycle is code-driven but needs a deterministic time-of-day test mode (force dawn/noon/dusk/night) so visual regressions can be diagnosed quickly.</li>
+  <li><strong>Water:</strong> the current shader creates procedural color bands and ripple highlights. It does not implement true scene reflections, a reflection probe, planar reflection or screen-space reflection. Avoid describing it as reflective water. If realism is revisited, first implement coherent normals/flow and bank geometry; only then evaluate a reflection solution with a strict performance budget.</li>
+  <li><strong>SSAO:</strong> deliberately disabled because it previously produced broad false dark bands with this orthographic camera. Keep disabled until a controlled depth-range implementation is validated.</li>
+  <li><strong>Depth of field:</strong> deliberately removed because the global BokehPass blurred/darkened the scene rather than focusing around the player. Do not restore the old pass as-is.</li>
+  <li><strong>Post-processing:</strong> bloom is always active. Add graphics presets and measure GPU time before adding more full-screen passes.</li>
+  <li><strong>Shader maintenance:</strong> custom <code>onBeforeCompile</code> injections depend on Three.js shader chunk names and order. Pin the Three.js version, keep shader modifications in small modules, and add a startup compile smoke test for tree, grass and water materials.</li>
+  <li><strong>Visual asset strategy:</strong> player/minion/wildlife forms are primitive geometry. The minion stage <code>model</code> field is currently a definition identifier, not a loaded model asset. Establish a model/animation pipeline only after entity scale, rig contract and LOD strategy are decided.</li>
+ </ul>
+</section>
+
+<section class="card" id="ui">
+ <h2>10. User interface and input</h2>
+ <ul>
+  <li>The organization panel has a useful virtualized layout, but its rendering, filtering and hierarchy construction live in the main game module. Move it into a dedicated UI module and pass read-only roster data.</li>
+  <li>The game menu's Settings button currently injects a placeholder panel with hard-coded checkboxes. Those controls do not change renderer settings or simulation behavior. Either wire them to real settings or mark them as unavailable.</li>
+  <li>The cinematic toggle is disabled in code, while the page initially labels it “CINEMATIC: OFF”. Update the HTML default to avoid a misleading state before JavaScript initializes.</li>
+  <li>World-map updates are throttled to once per second and only run while visible, which is sensible. The map should eventually use shared map features rather than duplicate the river and test pond drawing.</li>
+  <li>Mouse input currently supports selecting a minion, attacking wildlife or moving the swarm. Add a visible command marker and clear/cancel order affordance before expanding to patrol and subgroup commands.</li>
+  <li>Use pointer capture and explicit input modes for drag-selection, camera interaction and command clicks. Avoid accidental commands when the player is interacting with panels.</li>
+  <li>CSS has accumulated multiple appended override sections for the same selectors. Consolidate duplicate rules and remove obsolete styles after the UI layout stabilizes.</li>
+  <li>Version the CSS and JavaScript assets on every deployment or use a build system that emits content-hashed filenames.</li>
+ </ul>
+</section>
+
+<section class="card" id="php">
+ <h2>11. PHP administration and security</h2>
+ <div class="callout"><strong>Immediate security action:</strong> remove <code>adminPassword</code> from <code>config.json</code>, rotate the exposed password, and prevent direct HTTP access to private configuration and save files. Treat the currently committed password as compromised.</div>
+ <h3>Required security changes</h3>
+ <ol>
+  <li>Move secrets and private configuration outside the public document root. Keep public game definitions separate from server-only credentials.</li>
+  <li>Store a password hash, not plaintext. Use <code>password_hash()</code> and <code>password_verify()</code>. Remove the weak fallback password entirely.</li>
+  <li>Configure session cookies explicitly: <code>HttpOnly</code>, <code>Secure</code> under HTTPS, and an appropriate <code>SameSite</code> policy. Set session strict mode.</li>
+  <li>Protect logout with POST plus CSRF validation rather than a state-changing GET request.</li>
+  <li>Add login throttling and audit failed attempts. Avoid exposing the current password in a text field after login; provide a change-password workflow.</li>
+  <li>Validate JSON schemas server-side: unique IDs, valid class/type/stage references, numeric bounds, array sizes and allowed fields. Client-side form validation is not a security boundary.</li>
+  <li>Write JSON atomically: validate and encode, write a temporary file in the same directory, flush, then rename. Keep a rotating backup before replacing important data.</li>
+  <li>Do not silently turn malformed JSON into an empty fallback that can then be saved over the original. Show a parse error and preserve the source file.</li>
+  <li>Apply appropriate access controls to <code>data/characters.json</code> and future save files. Public minion definitions can remain public if that is intentional.</li>
+ </ol>
+ <h3>Functional / maintainability changes</h3>
+ <p>The admin interface currently writes game settings that the client does not read. Add a single validated config endpoint or load a public-safe configuration JSON before constructing <code>WORLD</code> and <code>CONFIG</code>. The admin form also permits duplicate IDs and broken references; validate before accepting a save. Keep PHP output escaping and continue using DOM <code>textContent</code> for untrusted strings in the admin JavaScript.</p>
+</section>
+
+<section class="card" id="data">
+ <h2>12. Data model, persistence and save games</h2>
+ <p>The JSON definitions are a good authoring format, but current data schemas are inconsistent in maturity. Minion types include stage stats, abilities, colors and model IDs; player classes refer to starting species/stages; characters define level and player stats. There is no central schema validation or migration system.</p>
+ <ul>
+  <li>Introduce explicit schema versions and migrations for every saved data structure, not only a few definition files.</li>
+  <li>Keep definitions read-only at runtime. Save mutable character, minion, world-discovery and command state separately.</li>
+  <li>Use stable UUID-like IDs for entities and definitions; do not infer identity from the array index or current renderer slot.</li>
+  <li>Persist world seed and generation version. If terrain algorithms change, preserve a world-generation version so existing saves can be migrated or intentionally regenerated.</li>
+  <li>Use periodic checkpoints plus event-based updates for long-running state. Do not write every minion transform to disk each frame.</li>
+  <li>Define backup/restore procedures for character data and saves, separate from source-code Git backups.</li>
+  <li>Define wildlife, loot, food, abilities, POIs and threat tables as data files rather than growing hard-coded conditionals.</li>
+ </ul>
+</section>
+
+<section class="card" id="dependencies">
+ <h2>13. Libraries and tooling recommendations</h2>
+ <p>Do not add libraries indiscriminately. The best immediate improvement is reproducible dependency installation and testing. These are the most relevant candidates for this codebase.</p>
+ <table>
+ <thead><tr><th>Library / tool</th><th>Purpose</th><th>Recommendation</th></tr></thead>
+ <tbody>
+ <tr><td><a href="https://threejs.org/">Three.js</a> (already used)</td><td>Rendering, geometry, instancing, shaders, cameras and post-processing.</td><td><span class="tag">Keep</span> Pin r170 until shader changes are tested against a planned upgrade. Avoid a second rendering engine.</td></tr>
+ <tr><td><a href="https://rapier.rs/">Rapier</a> (declared)</td><td>Fast rigid-body and collision physics.</td><td><span class="tag">Use selectively</span> Add only player, large creatures, projectiles and important props. Do not create a rigid body for every minion.</td></tr>
+ <tr><td><a href="https://mugen87.github.io/yuka/">Yuka</a> (declared)</td><td>Steering, vehicle AI, path following and decision behaviors.</td><td><span class="tag">Evaluate / integrate</span> Current code initializes one vehicle but does not use Yuka to drive the swarm. Either integrate meaningful group-level behaviors or remove the unused runtime cost.</td></tr>
+ <tr><td><a href="https://github.com/gkjohnson/three-mesh-bvh">three-mesh-bvh</a></td><td>Accelerated raycasting and spatial queries on static meshes.</td><td><span class="tag">Recommended</span> Useful for accurate terrain/POI picking and future collision queries. Compare with direct height-field sampling for terrain first.</td></tr>
+ <tr><td><a href="https://github.com/NateTheGreatt/bitECS">bitECS</a></td><td>Data-oriented entity-component system.</td><td><span class="tag">Evaluate</span> Useful if survival, combat, jobs, reproduction and status effects multiply. A custom typed-array simulation may be simpler for the current 5,000-unit workload.</td></tr>
+ <tr><td><a href="https://vite.dev/">Vite</a></td><td>Build pipeline, dependency resolution, code splitting and hashed assets.</td><td><span class="tag">Strongly recommended</span> Solves stale cache-busting and makes npm dependencies reproducible. Can output static files for Apache; no Node server is required in production.</td></tr>
+ <tr><td><a href="https://vitest.dev/">Vitest</a></td><td>Unit tests for simulation, terrain math, config and data validation.</td><td><span class="tag">Strongly recommended</span> Start with roster IDs, leadership cycles, combat damage, water queries, deterministic terrain and chunk boundary tests.</td></tr>
+ <tr><td><a href="https://playwright.dev/">Playwright</a></td><td>Browser end-to-end and regression tests.</td><td><span class="tag">Strongly recommended</span> Test startup, controls, admin workflows, chunk transitions, 100/1,000/5,000 minion scenarios and console errors.</td></tr>
+ <tr><td><a href="https://zod.dev/">Zod</a></td><td>Runtime validation of JSON data and config.</td><td><span class="tag">Recommended</span> Validate client-loaded definitions and save structures. Mirror critical validation in PHP.</td></tr>
+ <tr><td><a href="https://github.com/jakearchibald/idb">idb</a> / IndexedDB</td><td>Browser-side persistent saves and local caching.</td><td><span class="tag">Recommended later</span> Useful for local saves and world-discovery caches. Keep canonical/shared data on the server if multiplayer or cross-device play is planned.</td></tr>
+ <tr><td><a href="https://github.com/goldfire/howler.js">Howler.js</a></td><td>Audio playback and sound management.</td><td><span class="tag">Later</span> Consider when combat, creature, UI and environment audio are implemented.</td></tr>
+ <tr><td><a href="https://github.com/mrdoob/stats.js/">stats.js</a></td><td>Developer performance overlay.</td><td><span class="tag">Recommended for dev</span> Add alongside custom timing for simulation, chunk generation, draw calls, triangles, GPU memory and active chunk count.</td></tr>
+ </tbody></table>
+ <p><strong>Additional recommendation:</strong> use native Web Workers for expensive chunk generation and non-critical world analysis. Keep Three.js object creation on the main thread unless using a carefully designed transferable geometry pipeline. Comlink is optional; native worker messages are sufficient initially.</p>
+</section>
+
+<section class="card" id="roadmap">
+ <h2>14. Prioritized improvement roadmap</h2>
+ <table>
+ <thead><tr><th>Phase</th><th>Work</th><th>Reason / completion criteria</th></tr></thead>
+ <tbody>
+ <tr><td><span class="sev critical">0 · Secure</span></td><td>Remove exposed password; rotate credential; move private config outside web root; session hardening; protect save files.</td><td>Anonymous HTTP requests cannot retrieve credentials or private character/save data. Admin login uses a password hash and CSRF protection.</td></tr>
+ <tr><td><span class="sev high">1 · Stabilize</span></td><td>Fix roster ID lifecycle; wire admin config to game; fix dependency installation; add asset versioning; add disposal registry for chunks.</td><td>Clear/repopulate works repeatedly; settings visibly affect runtime; fresh deployment works from documented steps; repeated chunk travel does not grow GPU memory.</td></tr>
+ <tr><td><span class="sev high">2 · Test</span></td><td>Add Vitest and Playwright; add debug toggles for fixed time of day, chunk borders, biome colors, obstacle grid and AI state.</td><td>Automated tests cover core math/data; browser starts without console errors; baseline performance captured at 100/1,000/5,000 units.</td></tr>
+ <tr><td><span class="sev high">3 · World performance</span></td><td>Chunk task queue, cached terrain samples, vegetation LOD/density, frustum-aware loading, resource cleanup.</td><td>No major frame stalls during travel/zoom; bounded chunk count and memory; visible terrain loads before decoration.</td></tr>
+ <tr><td><span class="sev high">4 · Simulation foundation</span></td><td>Stable entity IDs, simulation/render separation, group-level orders, minion spatial grid and separation, target registry.</td><td>Move/attack/hold/follow work predictably; minions do not overlap excessively; chunk unload cannot leave stale targets.</td></tr>
+ <tr><td><span class="sev medium">5 · Living ecosystem</span></td><td>Data-driven wildlife, threat/flee behavior, attack slots, corpse/meat, feeding, health/wounds, death and reproduction.</td><td>Creatures can be hunted and consumed; minion needs and mortality are understandable and performant.</td></tr>
+ <tr><td><span class="sev medium">6 · Progression</span></td><td>Player XP/levels, command cap, minion XP/evolution, replenishment and save/load.</td><td>Progression survives reload and is balanced through data rather than hard-coded values.</td></tr>
+ <tr><td><span class="sev medium">7 · World challenge</span></td><td>POI generation, villages/dungeons/castles, hostile factions, threat tiers, loot and regional difficulty.</td><td>World exploration produces meaningful risk/reward and uses the same encounter/combat systems as wildlife.</td></tr>
+ <tr><td><span class="sev low">8 · Visual polish</span></td><td>Water/riverbank redesign, lighting presets, animation, audio, model pipeline and optional visual effects.</td><td>Visual features are added only after stable performance and functional systems; every shader has a fallback.</td></tr>
+ </tbody></table>
+ <p>Keep each phase in small commits with a testable result. Avoid mixing security, rendering and gameplay changes in one patch.</p>
+</section>
+
+<section class="card" id="validation">
+ <h2>15. Test and profiling checklist</h2>
+ <h3>Correctness</h3>
+ <ul>
+  <li>Set minions to 100 → 50 → 100 → 0 → 100 → 5,000. Confirm IDs, rendering and organization rows remain complete.</li>
+  <li>Change every admin setting and confirm the live game reads the new values after reload.</li>
+  <li>Assign/promote/demote leaders; attempt invalid tiers, cycles, duplicate IDs and missing parent IDs.</li>
+  <li>Click terrain at lowland and highland elevations; compare command marker with cursor location.</li>
+  <li>Attack wildlife with 1, 10, 100 and 5,000 minions. Confirm bounded attack slots, health bar progression, death, meat and XP events.</li>
+  <li>Unload a chunk containing the active target. Confirm the order is safely cancelled or the target is retained by a world registry.</li>
+  <li>Test movement and water queries in the test pond, river and generated lakes.</li>
+  <li>Force dawn, noon, dusk and midnight. Confirm sun direction, shadow coverage, sky/fog and ambient levels.</li>
+ </ul>
+ <h3>Performance</h3>
+ <ul>
+  <li>Record average FPS, 1% low FPS, CPU frame time, GPU frame time, minion simulation time, chunk build time, draw calls, triangles, active chunks and GPU memory.</li>
+  <li>Test at 100, 1,000, 2,500 and 5,000 minions at near, medium and far zoom.</li>
+  <li>Run a 20-minute travel/zoom loop and monitor memory for resource leaks.</li>
+  <li>Measure chunk boundary crossings and zoom-out transitions for long frames.</li>
+  <li>Repeat on integrated graphics and a high-DPI display; test capped pixel ratio and low-quality settings.</li>
+ </ul>
+ <h3>Deployment</h3>
+ <ul>
+  <li>Fresh clone/install using only README instructions.</li>
+  <li>Verify every runtime module path exists in the deployed repository.</li>
+  <li>Check the server IP URL first, then the public domain/CDN URL.</li>
+  <li>Verify asset hashes change after a build and old cached modules are not reused.</li>
+  <li>Confirm private files cannot be requested directly over HTTP.</li>
+ </ul>
+</section>
+
+<section class="card" id="limitations">
+ <h2>16. Audit scope and limitations</h2>
+ <p>This report is based on static inspection of the Git-tracked repository at commit <code>36a368821e566ae19b3d6efd5058b9e2c817af36</code>. The review covered the PHP entry points, HTML, CSS, JavaScript modules, JSON definitions, package manifest, install script, local Three.js vendor file and tracked backups.</p>
+ <p>No browser session, Apache server, GPU profiler, PHP runtime, npm installation, automated test runner or live security scanner was available during this review. Therefore, shader compilation, exact runtime FPS, browser-specific behavior, actual GPU memory growth, HTTP response headers and PHP deployment configuration have not been independently measured. Findings are identified as direct code defects where the source proves them, or as risks to validate where runtime behavior is required.</p>
+ <p>The repository contains a tracked Three.js build and references to <code>vendor/node_modules</code>, but that dependency directory is not part of the Git tree. Server-local dependencies may exist; the report treats fresh-clone reproducibility as unverified.</p>
+ <div class="callout good"><strong>Recommended next move:</strong> start with Phase 0 and Phase 1. The credential exposure, roster ID defect, disconnected configuration, dependency installation gap and resource disposal issues should be fixed before expanding the simulation with food, wounds, reproduction and hostile POIs.</div>
+</section>
+</main>
+</div>
+<footer>SwarmLord II engineering review · Snapshot 36a3688 · Prepared 29 December 2026 · Internal project report</footer>
+</body>
+</html>
