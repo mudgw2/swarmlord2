@@ -109,6 +109,8 @@ function makeHerd(species, count, cx, cz, size, terrainHeight, getBiome, seed) {
         records.push({
             x, z, worldX: wx, worldZ: wz, y, yaw, scale,
             health: species === "deer" ? 18 : 8,
+            maxHealth: species === "deer" ? 18 : 8,
+            healthBar: null,
             targetX: x, targetZ: z,
             speed: species === "deer" ? 1.1 : 0.65,
             timer: hash(gx, gz, seed + 7) * 3,
@@ -118,6 +120,33 @@ function makeHerd(species, count, cx, cz, size, terrainHeight, getBiome, seed) {
     }
     mesh.count = placed;
     mesh.instanceMatrix.needsUpdate = true;
+
+    // Billboard health bars are created once per creature and remain hidden
+    // until that creature has taken damage.
+    for (const animal of records) {
+        const background = new THREE.Sprite(new THREE.SpriteMaterial({
+            color: 0x171b20,
+            transparent: true,
+            opacity: 0.9,
+            depthTest: true,
+            depthWrite: false
+        }));
+        const fillMaterial = new THREE.SpriteMaterial({
+            color: 0x39d66f,
+            transparent: true,
+            opacity: 1,
+            depthTest: true,
+            depthWrite: false
+        });
+        background.scale.set(1.18, 0.13, 1);
+        background.visible = false;
+        const fill = new THREE.Sprite(fillMaterial);
+        fill.scale.set(1.08, 0.075, 1);
+        fill.visible = false;
+        background.renderOrder = 4;
+        fill.renderOrder = 5;
+        animal.healthBar = { background, fill };
+    }
     return { mesh, records };
 }
 
@@ -125,6 +154,11 @@ export function createWildlifeChunk(group, cx, cz, size, terrainHeight, getBiome
     const deer = makeHerd("deer", 3, cx, cz, size, terrainHeight, getBiome, 7411);
     const rabbits = makeHerd("rabbit", 5, cx, cz, size, terrainHeight, getBiome, 9827);
     group.add(deer.mesh, rabbits.mesh);
+    for (const herd of [deer, rabbits]) {
+        for (const animal of herd.records) {
+            group.add(animal.healthBar.background, animal.healthBar.fill);
+        }
+    }
     return { deer, rabbits, clock: 0 };
 }
 
@@ -138,6 +172,8 @@ export function updateWildlifeChunk(chunk, delta, playerPosition, terrainHeight)
         for (let i = 0; i < herd.records.length; i++) {
             const animal = herd.records[i];
             if (animal.health <= 0) {
+                animal.healthBar.background.visible = false;
+                animal.healthBar.fill.visible = false;
                 dummy.position.set(animal.x, -1000, animal.z);
                 dummy.scale.setScalar(0);
                 dummy.updateMatrix();
@@ -176,6 +212,23 @@ export function updateWildlifeChunk(chunk, delta, playerPosition, terrainHeight)
                 animal.yaw = Math.atan2(dx, dz);
             }
             animal.y = terrainHeight(animal.worldX, animal.worldZ);
+            const healthRatio = THREE.MathUtils.clamp(animal.health / animal.maxHealth, 0, 1);
+            const barHeight = animal.species === "deer" ? 2.15 : 1.12;
+            const bar = animal.healthBar;
+            bar.background.visible = animal.health < animal.maxHealth;
+            bar.fill.visible = animal.health < animal.maxHealth;
+            if (bar.background.visible) {
+                bar.background.position.set(animal.x, animal.y + barHeight, animal.z);
+                bar.fill.position.set(
+                    animal.x - (1.08 * (1 - healthRatio)) * 0.5,
+                    animal.y + barHeight,
+                    animal.z
+                );
+                bar.fill.scale.x = Math.max(0.015, 1.08 * healthRatio);
+                bar.fill.material.color.setHex(
+                    healthRatio > 0.6 ? 0x39d66f : healthRatio > 0.3 ? 0xf0c341 : 0xe64b4b
+                );
+            }
             dummy.position.set(animal.x, animal.y, animal.z);
             dummy.rotation.set(0, animal.yaw, 0);
             dummy.scale.setScalar(animal.scale);
