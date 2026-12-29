@@ -324,7 +324,7 @@ function registerWorldObstacle(obstacle) {
 }
 
 function unregisterWorldObstacle(obstacle) {
-    unregisterWorldObstacle(obstacle);
+    WORLD.obstacles.delete(obstacle);
     const bucket = WORLD.obstacleGrid.get(obstacleCellKey(obstacle.x, obstacle.z));
     if (!bucket) return;
     bucket.delete(obstacle);
