@@ -133,6 +133,14 @@ declare(strict_types=1);
         <div id="loading-message">Preparing the world…</div>
     </main>
 
+    <script type="importmap">
+    {
+        "imports": {
+            "three": "../assets/vendor/three/0.170.0/build/three.module.js",
+            "three/addons/": "../node_modules/three/examples/jsm/"
+        }
+    }
+    </script>
     <script type="module" src="js/main.js"></script>
 </body>
 </html>
