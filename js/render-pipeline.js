@@ -15,10 +15,13 @@ export function createRenderPipeline(renderer, scene, camera) {
     composer.addPass(new RenderPass(scene, camera));
 
     const ambientOcclusion = new SSAOPass(scene, camera, size.x, size.y);
-    ambientOcclusion.kernelRadius = 8;
-    ambientOcclusion.minDistance = 0.002;
-    ambientOcclusion.maxDistance = 0.12;
-    ambientOcclusion.enabled = true;
+    ambientOcclusion.kernelRadius = 4;
+    ambientOcclusion.minDistance = 0.01;
+    ambientOcclusion.maxDistance = 0.035;
+    // SSAO can create broad, false dark bands with this large-far-plane
+    // orthographic camera. Keep the pass available, but disabled until the
+    // camera-space depth range is tuned for this world.
+    ambientOcclusion.enabled = false;
     composer.addPass(ambientOcclusion);
 
     const outline = new OutlinePass(size, scene, camera);
