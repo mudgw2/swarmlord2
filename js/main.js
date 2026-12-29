@@ -3735,6 +3735,12 @@ window.swarmlordCharacterProgression = {
     xpForNextLevel: characterXpForNextLevel
 };
 
+function escapeHtml(value) {
+    return String(value ?? "").replace(/[&<>"']/g, char => ({
+        "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;"
+    })[char]);
+}
+
 function renderCharacterScreen() {
     const character = activeCharacter || {};
     const stats = character.stats || {};
