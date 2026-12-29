@@ -13,7 +13,7 @@ export function createWorldEnvironment({
     moonlight.position.set(25, 40, -25);
     scene.add(moonlight);
 
-    const foamGeometry = new THREE.RingGeometry(9.2, 10.05, 72);
+    const foamGeometry = new THREE.RingGeometry(8.82, 9.35, 72);
     foamGeometry.rotateX(-Math.PI / 2);
     const foam = new THREE.Mesh(
         foamGeometry,
