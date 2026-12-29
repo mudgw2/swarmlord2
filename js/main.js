@@ -57,7 +57,7 @@ const GAME_SETTINGS = await loadGameSettings();
 
 // Change this when procedural terrain/biome generation rules change. The
 // cache scope includes this version, world seed and chunk dimensions.
-const WORLD_GENERATOR_VERSION = 4;
+const WORLD_GENERATOR_VERSION = 5;
 const chunkDataCache = await createChunkDataCache({
     seed: GAME_SETTINGS.seed,
     chunkSize: GAME_SETTINGS.chunkSize,
@@ -1051,8 +1051,10 @@ async function buildWorldChunk(cx, cz) {
             const x = wx - cx * size;
             const z = wz - cz * size;
 
-            if (x < -half + 1 || x > half - 1 ||
-                z < -half + 1 || z > half - 1) continue;
+            // Keep grass candidates right up to the chunk boundary. The previous
+            // one-unit inset created a visible bare strip along every chunk edge.
+            if (x < -half || x > half ||
+                z < -half || z > half) continue;
             if (isInsideWaterTestExclusion(wx, wz) || riverDistanceAt(wx, wz) < 5.25) continue;
 
             const slope = environmentalSlope(wx, wz, 2.5);
