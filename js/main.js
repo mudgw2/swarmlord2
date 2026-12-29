@@ -78,7 +78,7 @@ const GAME_SETTINGS = await loadGameSettings();
 
 // Change this when procedural terrain/biome generation rules change. The
 // cache scope includes this version, world seed and chunk dimensions.
-const WORLD_GENERATOR_VERSION = 12;
+const WORLD_GENERATOR_VERSION = 13;
 // Vegetation controls affect completed chunk snapshots too. Include their
 // normalized values in the cache scope so changing World Settings cannot
 // silently restore trees generated with the previous settings.
@@ -498,17 +498,36 @@ function valueNoise(x, z, scale) {
 }
 
 function baseTerrainHeight(x, z) {
-    // Large landforms first, then rolling hills, ridge systems and restrained
-    // local detail. The old similarly-sized noise layers made the terrain
-    // read as unrelated bumps instead of connected geographic features.
-    const continental = (valueNoise(x + 1800, z - 1200, 520) - 0.5) * 2;
-    const rolling = (valueNoise(x - 900, z + 2400, 245) - 0.5) * 2;
-    const ridgeNoise = valueNoise(x - 850, z + 620, 360);
-    const ridges = 1 - Math.abs(ridgeNoise * 2 - 1);
-    const ridgeRelief = (ridges - 0.5) * 12;
-    const detail = (valueNoise(x - 500, z + 400, 78) - 0.5) * 2;
+    // Build geography at several distinct scales. Continental elevation sets
+    // the broad landmass, regional noise creates plateaus and basins, and
+    // warped ridged noise produces connected mountain chains rather than dots.
+    const continental = (valueNoise(x + 1800, z - 1200, 980) - 0.5) * 2;
+    const regional = (valueNoise(x - 900, z + 2400, 470) - 0.5) * 2;
+    const rolling = (valueNoise(x + 1350, z - 760, 205) - 0.5) * 2;
 
-    return continental * 17 + rolling * 6.5 + ridgeRelief + detail * 0.65;
+    const warpX = (valueNoise(x + 3100, z - 2700, 620) - 0.5) * 210;
+    const warpZ = (valueNoise(x - 2900, z + 3300, 620) - 0.5) * 210;
+    const mountainRegion = THREE.MathUtils.smoothstep(
+        valueNoise(x + 700, z - 1900, 1050), 0.48, 0.76
+    );
+    const ridgeField = valueNoise(x + warpX - 850, z + warpZ + 620, 285);
+    const ridgeShape = 1 - Math.abs(ridgeField * 2 - 1);
+    const sharpRidges = Math.pow(Math.max(0, ridgeShape), 1.65);
+    const mountainRelief = mountainRegion * (sharpRidges * 43 - 5);
+
+    // Smaller landforms remain visible on top of the large geography without
+    // turning the whole surface into high-frequency noise.
+    const foothills = (valueNoise(x - 500, z + 400, 92) - 0.5) * 2;
+    const surfaceDetail = (valueNoise(x + 2200, z - 1100, 34) - 0.5) * 2;
+    const erosion = (valueNoise(x - 4100, z + 3700, 58) - 0.5) * 2;
+
+    return continental * 24
+        + regional * 13
+        + rolling * 7
+        + mountainRelief
+        + foothills * 2.8
+        + surfaceDetail * 1.15
+        + erosion * 0.8;
 }
 
 // The temporary test pond is a true radial bowl. The water surface is
@@ -601,7 +620,7 @@ function computeBiome(x, z) {
 
     // Climate regions are broad and connected; local noise only softens
     // their borders rather than changing biome every few dozen metres.
-    if (elevation > 9 && temperature < 0.64) return "highlands";
+    if (elevation > 18 && temperature < 0.68) return "highlands";
     if (moisture > 0.79 && elevation < 8) return "marsh";
     if (moisture > 0.57 && temperature > 0.34) return "forest";
     if (moisture < 0.32) return "meadow";
