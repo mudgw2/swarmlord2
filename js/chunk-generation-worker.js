@@ -52,6 +52,9 @@ function terrainHeight(x, z, seed, waterLevel) {
     }
     return height;
 }
+function srgbToLinear(value) {
+    return value <= 0.04045 ? value / 12.92 : Math.pow((value + 0.055) / 1.055, 2.4);
+}
 function biomeColor(x, z, seed, elevation) {
     const temperature = noise(x + 1700, z - 900, 460, seed) * 0.72 +
         noise(x - 2300, z + 1400, 190, seed) * 0.28;
@@ -67,7 +70,7 @@ function biomeColor(x, z, seed, elevation) {
     else rgb = [0x68 / 255, 0x7c / 255, 0x4c / 255];
     const variation = (noise(x + 4000, z - 3000, 24, seed) - 0.5) * 0.075;
     const factor = 1 + variation;
-    return [rgb[0] * factor, rgb[1] * factor, rgb[2] * factor];
+    return [srgbToLinear(rgb[0]) * factor, srgbToLinear(rgb[1]) * factor, srgbToLinear(rgb[2]) * factor];
 }
 self.onmessage = ({ data }) => {
     const { id, cx, cz, size, divisions, seed } = data;
