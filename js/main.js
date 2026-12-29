@@ -1317,9 +1317,14 @@ for (const [typeId, definition] of Object.entries(minionRendererDefinitions)) {
     mesh.receiveShadow = false;
     mesh.frustumCulled = false;
     scene.add(mesh);
-    minionRenderers.set(typeId, { mesh, ...definition, used: 0 });
+    minionRenderers.set(typeId, { mesh, ...definition, used: 0, colorKeys: [] });
 }
 const minionRendererFallback = minionRenderers.get("unassigned");
+
+// Evolution stages use progressively darker instance tints. Keeping this as
+// per-instance color data preserves one instanced draw call per species.
+const minionStageColor = new THREE.Color();
+const MINION_STAGE_COLOR_FACTORS = [0, 1, 0.78, 0.60, 0.46];
 
 // Soft additive aura sprite that surrounds the selected minion's whole body.
 const glowCanvas = document.createElement("canvas");
@@ -1682,6 +1687,21 @@ function updateMinionMatrices(delta = 1 / 60) {
         matrixObject.rotation.set(0, data.heading, 0);
         const renderer = minionRenderers.get(minion?.type) || minionRendererFallback;
         const slot = renderer.used++;
+
+        const stageTier = THREE.MathUtils.clamp(
+            Math.floor(Number(minion?.evolutionTier) || 1),
+            1,
+            MINION_STAGE_COLOR_FACTORS.length - 1
+        );
+        if (renderer.colorKeys[slot] !== stageTier) {
+            renderer.mesh.setColorAt(
+                slot,
+                minionStageColor.setScalar(MINION_STAGE_COLOR_FACTORS[stageTier])
+            );
+            renderer.colorKeys[slot] = stageTier;
+            renderer.colorNeedsUpdate = true;
+        }
+
         const stageScale = minion?.evolutionTier > 1
             ? 1 + Math.min(0.42, (minion.evolutionTier - 1) * 0.14)
             : 1;
@@ -1711,6 +1731,10 @@ function updateMinionMatrices(delta = 1 / 60) {
     for (const renderer of minionRenderers.values()) {
         renderer.mesh.count = renderer.used;
         if (renderer.used > 0) renderer.mesh.instanceMatrix.needsUpdate = true;
+        if (renderer.colorNeedsUpdate) {
+            renderer.mesh.instanceColor.needsUpdate = true;
+            renderer.colorNeedsUpdate = false;
+        }
     }
     minionUpdateMs = performance.now() - updateStarted;
 }
