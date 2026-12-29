@@ -1,0 +1,20 @@
+{
+  "schemaVersion": 1,
+  "titles": [
+    {
+      "tier": 1,
+      "name": "Tier 1 Leader",
+      "minionTypeId": "bug"
+    },
+    {
+      "tier": 2,
+      "name": "Tier 2 Leader",
+      "minionTypeId": "bug"
+    },
+    {
+      "tier": 3,
+      "name": "Tier 3 Leader",
+      "minionTypeId": "bug"
+    }
+  ]
+}
