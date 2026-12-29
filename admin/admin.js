@@ -1,3 +1,4 @@
+import { mountMinionPreview } from "../js/minion-preview.js";
 (()=>{
 const parse=id=>JSON.parse(document.getElementById(id)?.textContent||'{}');
 const minionData=parse('minion-data'),classData=parse('class-data'),raceData=parse('race-data'),titleData=parse('title-data'),characterData=parse('character-data');
@@ -23,10 +24,10 @@ const color=input('Stage color',stage.color||'#ffffff','color');color.querySelec
 [['maxHp','Maximum health'],['attack','Attack'],['defense','Defense'],['speed','Movement speed'],['mana','Starting mana']].forEach(([k,l])=>{const w=input(l,stage.stats?.[k]??0,'number');w.querySelector('input').dataset.stat=k;grid.append(w)});
 const next=input('Possible next stages (IDs, comma separated)',(stage.nextStages||[]).join(','),'text','wide');next.querySelector('input').dataset.key='nextStages';grid.append(next);
 const abilities=input('Abilities (comma separated)',(stage.abilities||[]).join(','),'text','wide');abilities.querySelector('input').dataset.key='abilities';grid.append(abilities);
-card.append(grid);card.dataset.stage='1';return card;
+card.append(grid);const preview=$('div','minion-model-preview admin-model-preview');card.append(preview);card.dataset.stage='1';requestAnimationFrame(()=>mountMinionPreview(preview,typeCard?.dataset.typeId||'bug',stage.color||'#ffffff'));return card;
 }
 function renderType(type={}){
-const card=$('article','editor-card');card.dataset.type='1';
+const card=$('article','editor-card');card.dataset.type='1';card.dataset.typeId=type.id||'bug';
 const top=$('div','card-top'),heading=$('h3','',type.name||'New Minion Type');
 const actions=$('div','card-actions');actions.append(button('Remove type','remove-button',()=>card.remove()));top.append(heading,actions);card.append(top);
 const grid=$('div','field-grid');
