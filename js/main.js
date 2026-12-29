@@ -1735,7 +1735,7 @@ function openMinionDetails(id) {
     const minion = minionRoster.get(id);
     if (!minion || !minionDetails) return;
     selectedMinionId = id;
-    document.getElementById("detail-title").textContent = getMinionDisplayName(minion);
+    document.getElementById("detail-title").textContent = "MINION PROFILE — " + getMinionDisplayName(minion);
     document.getElementById("detail-type").textContent = minion.type;
     document.getElementById("detail-level").textContent = minion.level;
     document.getElementById("detail-evolution").textContent = "Tier " + minion.evolutionTier;
@@ -1801,6 +1801,71 @@ document.getElementById("org-collapse")?.addEventListener("click", () => {
     document.getElementById("org-collapse").textContent =
         orgPanel.classList.contains("org-collapsed") ? "+" : "−";
 });
+
+/* MOVABLE, COLLAPSIBLE HUD WINDOWS */
+function makeWindowInteractive(panel, titlebar, options = {}) {
+    if (!panel || !titlebar || panel.dataset.windowReady) return;
+    panel.dataset.windowReady = "1";
+    titlebar.classList.add("window-titlebar");
+    let collapseButton = options.collapseButton || null;
+    if (!collapseButton) {
+        collapseButton = document.createElement("button");
+        collapseButton.type = "button";
+        collapseButton.className = "icon-button window-collapse";
+        collapseButton.textContent = "−";
+        collapseButton.setAttribute("aria-label", "Collapse window");
+        titlebar.appendChild(collapseButton);
+    } else {
+        collapseButton.classList.add("window-collapse");
+        collapseButton.setAttribute("aria-label", "Collapse window");
+    }
+    collapseButton.addEventListener("click", event => {
+        event.stopPropagation();
+        const collapsed = panel.classList.toggle("window-collapsed");
+        collapseButton.textContent = collapsed ? "+" : "−";
+        collapseButton.setAttribute("aria-label", collapsed ? "Expand window" : "Collapse window");
+    });
+
+    let dragging = false;
+    let startX = 0, startY = 0, originLeft = 0, originTop = 0;
+    titlebar.addEventListener("pointerdown", event => {
+        if (event.target.closest("button, input, select, a")) return;
+        if (event.button !== 0) return;
+        const rect = panel.getBoundingClientRect();
+        dragging = true;
+        startX = event.clientX;
+        startY = event.clientY;
+        originLeft = rect.left;
+        originTop = rect.top;
+        panel.style.left = originLeft + "px";
+        panel.style.top = originTop + "px";
+        panel.style.right = "auto";
+        panel.style.bottom = "auto";
+        titlebar.setPointerCapture?.(event.pointerId);
+        event.preventDefault();
+    });
+    titlebar.addEventListener("pointermove", event => {
+        if (!dragging) return;
+        const maxLeft = Math.max(0, window.innerWidth - (panel.classList.contains("window-collapsed") ? 90 : 80));
+        const maxTop = Math.max(0, window.innerHeight - 35);
+        panel.style.left = Math.max(0, Math.min(maxLeft, originLeft + event.clientX - startX)) + "px";
+        panel.style.top = Math.max(0, Math.min(maxTop, originTop + event.clientY - startY)) + "px";
+    });
+    const stopDrag = () => { dragging = false; };
+    titlebar.addEventListener("pointerup", stopDrag);
+    titlebar.addEventListener("pointercancel", stopDrag);
+}
+
+makeWindowInteractive(document.querySelector(".status-panel"), document.querySelector(".status-panel .panel-heading"));
+makeWindowInteractive(document.querySelector(".army-panel"), document.querySelector(".army-panel .panel-heading"));
+makeWindowInteractive(document.getElementById("world-map-panel"), document.querySelector("#world-map-panel .world-map-heading"), {
+    collapseButton: document.getElementById("world-map-zoom-out")?.parentElement?.querySelector(".window-collapse")
+});
+makeWindowInteractive(orgPanel, orgPanel?.querySelector(".org-header"), {
+    collapseButton: document.getElementById("org-collapse")
+});
+makeWindowInteractive(minionDetails, minionDetails?.querySelector(".details-header"));
+
 
 function closeEscapeMenu() {
     escapeMenu?.classList.add("hidden");
