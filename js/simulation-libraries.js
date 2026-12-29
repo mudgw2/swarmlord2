@@ -1,4 +1,4 @@
-import RAPIER from "../vendor/node_modules/@dimforge/rapier3d-compat/dist/rapier.es.js";
+import RAPIER from "../vendor/node_modules/@dimforge/rapier3d-compat/dist/rapier.mjs";
 import * as YUKA from "../vendor/node_modules/yuka/build/yuka.module.js";
 
 export async function initializeSimulationLibraries() {
