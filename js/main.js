@@ -198,10 +198,33 @@ const worldGroundMaterial = new THREE.MeshStandardMaterial({
 const worldTreeGeometry = new THREE.ConeGeometry(1.05, 3.8, 5);
 worldTreeGeometry.translate(0, 1.9, 0);
 
+const treeWindUniforms = { uWindTime: { value: 0 } };
+
 const worldTreeMaterial = new THREE.MeshStandardMaterial({
     color: 0x294532,
     roughness: 1
 });
+
+worldTreeMaterial.onBeforeCompile = shader => {
+    shader.uniforms.uWindTime = treeWindUniforms.uWindTime;
+    shader.vertexShader = shader.vertexShader.replace(
+        "#include <common>",
+        "#include <common>\nuniform float uWindTime;"
+    );
+    shader.vertexShader = shader.vertexShader.replace(
+        "#include <begin_vertex>",
+        `#include <begin_vertex>
+        #ifdef USE_INSTANCING
+            float treeHeightFactor = clamp(position.y / 3.8, 0.0, 1.0);
+            float treeWorldPhase = instanceMatrix[3].x * 0.071 + instanceMatrix[3].z * 0.053;
+            float treeSway = sin(uWindTime * 1.15 + treeWorldPhase)
+                           + 0.35 * sin(uWindTime * 1.9 + treeWorldPhase * 1.7);
+            transformed.x += treeSway * 0.16 * treeHeightFactor;
+            transformed.z += treeSway * 0.07 * treeHeightFactor;
+        #endif`
+    );
+};
+worldTreeMaterial.customProgramCacheKey = () => "swarmlord-tree-wind-v1";
 
 const worldTrunkGeometry = new THREE.CylinderGeometry(
     0.16, 0.23, 1.1, 5
