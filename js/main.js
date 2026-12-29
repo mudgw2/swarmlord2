@@ -3177,7 +3177,8 @@ document.getElementById("menu-character")?.addEventListener("click", () => {
             '<p>' + escapeHtml(race.description || "") + '</p><p>' + escapeHtml(role.description || "") + '</p>' +
             '<p><b>Racial traits:</b> ' + escapeHtml(traits) + '</p>' +
             '<p><b>Attribute modifiers:</b> HP ' + Number(mods.maxHp || 0) + ' · Attack ' + Number(mods.attack || 0) +
-            ' · Defense ' + Number(mods.defense || 0) + ' · Speed ' + Number(mods.speed || 0) + ' · Starting Mana ' + Number(mods.mana || 0) + '</p>' +\n            '<p><b>Class mana growth:</b> +' + Number(role.manaPerLevel || 0) + ' per level</p>' +
+            ' · Defense ' + Number(mods.defense || 0) + ' · Speed ' + Number(mods.speed || 0) + ' · Starting Mana ' + Number(mods.mana || 0) + '</p>' +
+            '<p><b>Class mana growth:</b> +' + Number(role.manaPerLevel || 0) + ' per level</p>' +
             '<p><b>Starting swarm:</b> ' + Number(role.startingQuantity || 0) + ' ' + escapeHtml(role.primaryMinionType || "Unassigned") +
             ' · Stage ' + escapeHtml(role.startingStage || "default") + '</p>';
     };
@@ -3192,10 +3193,13 @@ document.getElementById("menu-character")?.addEventListener("click", () => {
         if (!name) { error.textContent = "Enter a character name."; nameInput.focus(); return; }
         if (!race || !role) { error.textContent = "Choose a valid race and class."; return; }
         const modifiers = race.statModifiers || {};
-        const maxHp = Math.max(1, 100 + Number(modifiers.maxHp || 0));\n        const maxMana = Math.max(0, Number(modifiers.mana || 0));\n        const manaPerLevel = Math.max(0, Number(role.manaPerLevel || 0));\n        const startingMana = maxMana + manaPerLevel * 0;
+        const maxHp = Math.max(1, 100 + Number(modifiers.maxHp || 0));
+        const racialStartingMana = Math.max(0, Number(modifiers.mana || 0));
+        const manaPerLevel = Math.max(0, Number(role.manaPerLevel || 0));
+        const startingMana = racialStartingMana + manaPerLevel * 0;
         const character = {
             id: "player-" + (globalThis.crypto?.randomUUID?.() || Date.now().toString(36)),
-            name, raceId: race.id, classId: role.id, level: 1, xp: 0,
+            name, raceId: race.id, classId: role.id, level: 1, xp: 0, manaPerLevel,
             stats: {
                 maxHp, hp: maxHp,
                 attack: Math.max(0, 10 + Number(modifiers.attack || 0)),\n                maxMana: startingMana, mana: startingMana,
