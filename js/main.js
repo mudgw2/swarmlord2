@@ -3661,6 +3661,55 @@ if (clearButton) {
     });
 }
 
+function characterXpForNextLevel(level) {
+    return Math.max(100, Math.floor(100 * Math.pow(Math.max(1, Number(level) || 1), 1.5)));
+}
+
+function saveActivePlayerCharacter() {
+    if (!activeCharacter || !String(activeCharacter.id || "").startsWith("player-")) return;
+    try {
+        localStorage.setItem("swarmlord2.playerCharacter", JSON.stringify(activeCharacter));
+    } catch (error) {
+        console.warn("Could not save character progression.", error);
+    }
+}
+
+function awardCharacterExperience(amount) {
+    if (!activeCharacter) return { awarded: 0, levelsGained: 0 };
+    const awarded = Math.max(0, Number(amount) || 0);
+    if (!awarded) return { awarded: 0, levelsGained: 0 };
+
+    const classDefinition = (playerClasses.classes || []).find(item => item.id === activeCharacter.classId);
+    const manaPerLevel = Math.max(0, Number(classDefinition?.manaPerLevel ?? activeCharacter.manaPerLevel) || 0);
+    activeCharacter.manaPerLevel = manaPerLevel;
+    activeCharacter.level = Math.max(1, Number(activeCharacter.level) || 1);
+    activeCharacter.xp = Math.max(0, Number(activeCharacter.xp) || 0) + awarded;
+
+    let levelsGained = 0;
+    let xpNeeded = characterXpForNextLevel(activeCharacter.level);
+    while (activeCharacter.xp >= xpNeeded) {
+        activeCharacter.xp -= xpNeeded;
+        activeCharacter.level += 1;
+        levelsGained += 1;
+        const stats = activeCharacter.stats || (activeCharacter.stats = {});
+        const manaGain = manaPerLevel;
+        stats.maxMana = Math.max(0, Number(stats.maxMana) || 0) + manaGain;
+        stats.mana = Math.min(stats.maxMana, Math.max(0, Number(stats.mana) || 0) + manaGain);
+        xpNeeded = characterXpForNextLevel(activeCharacter.level);
+    }
+
+    saveActivePlayerCharacter();
+    renderCharacterScreen();
+    updateHUD();
+    return { awarded, levelsGained, level: activeCharacter.level, xp: activeCharacter.xp, xpToNextLevel: xpNeeded };
+}
+
+// Gameplay systems can award XP through this single progression entry point.
+window.swarmlordCharacterProgression = {
+    awardExperience: awardCharacterExperience,
+    xpForNextLevel: characterXpForNextLevel
+};
+
 function renderCharacterScreen() {
     const character = activeCharacter || {};
     const stats = character.stats || {};
@@ -3739,6 +3788,15 @@ function updateHUD(delta) {
     if (manaValue) manaValue.textContent = Math.round(mana) + " / " + Math.round(maxMana);
     if (healthFill) healthFill.style.height = (Math.max(0, Math.min(1, health / maxHealth)) * 100) + "%";
     if (manaFill) manaFill.style.height = (Math.max(0, Math.min(1, mana / maxMana)) * 100) + "%";
+
+    const xpTrack = document.querySelector(".future-xp-track");
+    const xpFill = document.getElementById("hud-xp-fill");
+    const xpValue = document.getElementById("hud-xp-value");
+    const currentXp = Math.max(0, Number(activeCharacter?.xp) || 0);
+    const nextLevelXp = characterXpForNextLevel(activeCharacter?.level || 1);
+    if (xpFill) xpFill.style.width = (Math.max(0, Math.min(1, currentXp / nextLevelXp)) * 100) + "%";
+    if (xpValue) xpValue.textContent = Math.floor(currentXp) + " / " + nextLevelXp + " XP";
+    if (xpTrack) xpTrack.setAttribute("aria-label", "Experience " + Math.floor(currentXp) + " of " + nextLevelXp);
 
     const minionLabel = document.getElementById("minion-count");
 
@@ -3881,28 +3939,39 @@ async function initializeGame() {
             fetch("data/player-classes.json", { cache: "no-store" }),
             fetch("data/races.json", { cache: "no-store" })
         ]);
-        if (charactersResponse.ok) {
-            const data = await charactersResponse.json();
-            const savedCharacter = (() => {
-                try { return JSON.parse(localStorage.getItem("swarmlord2.playerCharacter") || "null"); }
-                catch { return null; }
-            })();
-            const savedRaceValid = savedCharacter && (playerRaces.races || []).some(race => race.id === savedCharacter.raceId);
-            const savedClassValid = savedCharacter && (playerClasses.classes || []).some(item => item.id === savedCharacter.classId);
-            activeCharacter = savedRaceValid && savedClassValid
-                ? savedCharacter
-                : (data.characters || []).find(character => character.id === data.activeCharacterId)
-                    || (data.characters || [])[0] || null;
-        }
+        const characterData = charactersResponse.ok ? await charactersResponse.json() : { characters: [] };
         if (typesResponse.ok) minionDefinitions = await typesResponse.json();
         if (classesResponse.ok) playerClasses = await classesResponse.json();
         if (racesResponse.ok) playerRaces = await racesResponse.json();
+
+        const savedCharacter = (() => {
+            try { return JSON.parse(localStorage.getItem("swarmlord2.playerCharacter") || "null"); }
+            catch { return null; }
+        })();
+        const savedRaceValid = savedCharacter && (playerRaces.races || []).some(race => race.id === savedCharacter.raceId);
+        const savedClassValid = savedCharacter && (playerClasses.classes || []).some(item => item.id === savedCharacter.classId);
+        activeCharacter = savedRaceValid && savedClassValid
+            ? savedCharacter
+            : (characterData.characters || []).find(character => character.id === characterData.activeCharacterId)
+                || (characterData.characters || [])[0] || null;
     } catch (error) {
         console.warn("Character data could not be loaded; using the fallback test setup.", error);
     }
 
     const classDefinition = (playerClasses.classes || []).find(item => item.id === activeCharacter?.classId);
     const raceDefinition = (playerRaces.races || []).find(item => item.id === activeCharacter?.raceId);
+    if (activeCharacter) {
+        activeCharacter.level = Math.max(1, Number(activeCharacter.level) || 1);
+        activeCharacter.xp = Math.max(0, Number(activeCharacter.xp) || 0);
+        activeCharacter.manaPerLevel = Math.max(0, Number(classDefinition?.manaPerLevel ?? activeCharacter.manaPerLevel) || 0);
+        activeCharacter.stats ||= {};
+        if (!Number.isFinite(Number(activeCharacter.stats.maxMana))) {
+            const racialMana = Math.max(0, Number(raceDefinition?.statModifiers?.mana) || 0);
+            activeCharacter.stats.maxMana = racialMana + Math.max(0, activeCharacter.level - 1) * activeCharacter.manaPerLevel;
+            activeCharacter.stats.mana = activeCharacter.stats.maxMana;
+        }
+        if (!Number.isFinite(Number(activeCharacter.stats.mana))) activeCharacter.stats.mana = activeCharacter.stats.maxMana;
+    }
     const primaryType = activeCharacter?.primaryMinionType || classDefinition?.primaryMinionType || "bug";
     const primaryStage = activeCharacter?.startingStage || classDefinition?.startingStage
         || (minionDefinitions.types || []).find(type => type.id === primaryType)?.stages?.[0]?.id || "";
