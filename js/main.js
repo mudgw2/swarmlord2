@@ -1381,6 +1381,10 @@ for (let i = 0; i < CONFIG.maxMinions; i++) {
         steerX: 0,
         steerZ: 0,
         hasSteering: false,
+        collisionFrames: 0,
+        detourX: 0,
+        detourZ: 0,
+        detourUntil: 0,
         groundY: 0,
         groundSampleX: 0,
         groundSampleZ: 0,
@@ -1564,6 +1568,13 @@ function updateMinionMatrices(delta = 1 / 60) {
             if (!data.hasSteering || (minionSimulationFrame + i) % 3 === 0) {
                 minionAvoidance(data, toTargetX, toTargetZ);
             }
+            // A short committed sidestep prevents repeated head-on retries.
+            if (data.detourUntil > minionSimulationFrame) {
+                data.steerX = data.detourX;
+                data.steerZ = data.detourZ;
+            } else {
+                data.detourUntil = 0;
+            }
         } else {
             data.steerX = 0;
             data.steerZ = 0;
@@ -1587,6 +1598,7 @@ function updateMinionMatrices(delta = 1 / 60) {
         let nextZ = data.z + data.vz * delta;
 
         if (minionIsBlocked(nextX, nextZ)) {
+            data.collisionFrames = Math.min(12, (data.collisionFrames || 0) + 1);
             if (!minionIsBlocked(nextX, data.z)) {
                 nextZ = data.z;
                 data.vz *= 0.2;
@@ -1596,9 +1608,43 @@ function updateMinionMatrices(delta = 1 / 60) {
             } else {
                 nextX = data.x;
                 nextZ = data.z;
-                data.vx *= -0.15;
-                data.vz *= -0.15;
+                data.vx *= -0.08;
+                data.vz *= -0.08;
             }
+
+            // After two blocked movement attempts, commit to the clearer side
+            // for a fraction of a second rather than repeatedly bouncing.
+            if (data.collisionFrames >= 2 && data.detourUntil <= minionSimulationFrame) {
+                const toLength = Math.hypot(toTargetX, toTargetZ) || 1;
+                const forwardX = toTargetX / toLength;
+                const forwardZ = toTargetZ / toLength;
+                const sideX = -forwardZ;
+                const sideZ = forwardX;
+                const probeDistance = 3.8;
+                const leftClear = !minionIsBlocked(
+                    data.x + (forwardX * 0.25 + sideX) * probeDistance,
+                    data.z + (forwardZ * 0.25 + sideZ) * probeDistance
+                );
+                const rightClear = !minionIsBlocked(
+                    data.x + (forwardX * 0.25 - sideX) * probeDistance,
+                    data.z + (forwardZ * 0.25 - sideZ) * probeDistance
+                );
+                let direction = leftClear === rightClear
+                    ? (data.phase % 2 < 1 ? 1 : -1)
+                    : (leftClear ? 1 : -1);
+                data.detourX = forwardX * 0.25 + sideX * direction * 0.97;
+                data.detourZ = forwardZ * 0.25 + sideZ * direction * 0.97;
+                const detourLength = Math.hypot(data.detourX, data.detourZ) || 1;
+                data.detourX /= detourLength;
+                data.detourZ /= detourLength;
+                data.detourUntil = minionSimulationFrame + 24;
+                data.steerX = data.detourX;
+                data.steerZ = data.detourZ;
+                data.vx = data.detourX * MINION_AWARENESS.speed * 0.72;
+                data.vz = data.detourZ * MINION_AWARENESS.speed * 0.72;
+            }
+        } else {
+            data.collisionFrames = 0;
         }
 
         data.x = nextX;
