@@ -185,6 +185,7 @@ const WORLD = {
     lastChunkX: null,
     lastChunkZ: null,
     lastBoundsKey: null,
+    nextChunkBuildAt: 0,
     pendingChunkBuilds: [],
     pendingChunkBuildIndex: 0
 };
@@ -1591,12 +1592,14 @@ function updateWorld() {
             }
         }
     }
-    // Build only one missing chunk per frame; nearest chunks are queued first.
+    // Throttle synchronous mesh construction; even one chunk can be expensive.
+    const now = performance.now();
     const next = WORLD.pendingChunkBuilds[WORLD.pendingChunkBuildIndex];
-    if (next) {
+    if (next && now >= WORLD.nextChunkBuildAt) {
         WORLD.pendingChunkBuildIndex++;
         const key = chunkKey(next.cx, next.cz);
         if (!WORLD.chunks.has(key)) WORLD.chunks.set(key, createWorldChunk(next.cx, next.cz));
+        WORLD.nextChunkBuildAt = now + 120;
     }
     if (WORLD.pendingChunkBuildIndex >= WORLD.pendingChunkBuilds.length) {
         WORLD.pendingChunkBuilds = [];
@@ -2058,7 +2061,7 @@ canvas.addEventListener("pointerdown", event => {
     commandRay.setFromCamera(minionPickPointer, camera);
     const hit = new THREE.Vector3();
     if (commandRay.ray.intersectPlane(new THREE.Plane(new THREE.Vector3(0, 1, 0), 0), hit)) {
-        swarmCommand = { mode: event.shiftKey ? "stay" : "move", x: hit.x, z: hit.z, target: null, arrivalSince: null };
+        swarmCommand = { mode: event.shiftKey ? "stay" : "move", x: hit.x, z: hit.z, target: null, issuedAt: elapsedTime };
         event.preventDefault();
     }
 });
@@ -2070,7 +2073,6 @@ function updateMinionMatrices(delta = 1 / 60) {
     minionSimulationFrame++;
     for (const renderer of minionRenderers.values()) renderer.used = 0;
 
-    let moveCommandAllArrived = swarmCommand.mode === "move";
     for (let i = 0; i < currentMinionCount; i++) {
         const data = minionPositions[i];
         const minion = activeMinions[i] || null;
@@ -2117,7 +2119,6 @@ function updateMinionMatrices(delta = 1 / 60) {
         const toTargetX = targetX - data.x;
         const toTargetZ = targetZ - data.z;
         const targetDistance = Math.hypot(toTargetX, toTargetZ);
-        if (swarmCommand.mode === "move" && targetDistance > 1.6) moveCommandAllArrived = false;
         if (targetDistance > 0.25) {
             // Each minion refreshes its obstacle sensors every third frame,
             // with a different phase, spreading the work across the frame.
@@ -2281,15 +2282,10 @@ function updateMinionMatrices(delta = 1 / 60) {
         renderer.mesh.setMatrixAt(slot, matrixObject.matrix);
     }
 
-    if (swarmCommand.mode === "move") {
-        if (moveCommandAllArrived) {
-            if (swarmCommand.arrivalSince === null) swarmCommand.arrivalSince = elapsedTime;
-            if (elapsedTime - swarmCommand.arrivalSince >= 10) {
-                swarmCommand = { mode: "follow", x: player.position.x, z: player.position.z, target: null };
-            }
-        } else {
-            swarmCommand.arrivalSince = null;
-        }
+    if (swarmCommand.mode === "move" &&
+        elapsedTime - (swarmCommand.issuedAt ?? elapsedTime) >= 18) {
+        // Move orders are temporary even if a few minions become blocked.
+        swarmCommand = { mode: "follow", x: player.position.x, z: player.position.z, target: null };
     }
 
     if (selectedMinionInstance >= 0 && selectedMinionInstance < currentMinionCount) {
