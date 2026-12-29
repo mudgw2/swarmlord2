@@ -80,6 +80,8 @@ export class MinionRoster {
         if (this.minions.has(id)) {
             throw new Error(`Minion ID already exists: ${id}`);
         }
+        const numericId = /^minion-(\d+)$/.exec(String(id));
+        if (numericId) this.nextId = Math.max(this.nextId, Number(numericId[1]) + 1);
 
         const minion = {
             id,
