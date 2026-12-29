@@ -18,7 +18,8 @@
       "primaryMinionType": "bug",
       "startingStage": "larva",
       "startingQuantity": 100,
-      "secondaryMinions": []
+      "secondaryMinions": [],
+      "raceId": "human"
     }
   ]
 }
