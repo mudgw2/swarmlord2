@@ -62,7 +62,7 @@ declare(strict_types=1);
         <aside id="organization-panel" class="organization-panel">
             <div class="org-header">
                 <div><div class="panel-heading">SWARM ORGANIZATION</div><div class="org-subtitle"><span id="org-count">0</span> MINIONS</div></div>
-                <button type="button" id="org-collapse" class="icon-button" aria-label="Collapse organization panel">−</button>
+                <button type="button" id="org-collapse" class="icon-button window-close" aria-label="Close organization panel">×</button>
             </div>
             <div id="org-scroll" class="org-scroll">
                 <div id="org-spacer" class="org-spacer"></div>
@@ -80,7 +80,7 @@ declare(strict_types=1);
             <button type="button" id="org-hover-view" class="org-hover-button">View Full Info</button>
         </div>
         <section id="minion-details" class="minion-details hidden" role="dialog" aria-modal="true">
-            <div class="details-header"><div><div class="panel-heading">MINION PROFILE</div><div id="detail-title" class="detail-title">Minion</div></div><button type="button" id="detail-close" class="icon-button">×</button></div>
+            <div class="details-header"><div id="detail-title" class="detail-title">MINION PROFILE</div><button type="button" id="detail-close" class="icon-button window-close" aria-label="Close window">×</button></div>
             <div class="detail-grid">
                 <div><span>Type</span><strong id="detail-type">Unassigned</strong></div>
                 <div><span>Level</span><strong id="detail-level">1</strong></div>
