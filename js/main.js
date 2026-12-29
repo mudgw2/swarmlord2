@@ -1987,6 +1987,15 @@ const movementKeys = new Set([
     "arrowleft", "arrowright"
 ]);
 
+function isFormElementFocused() {
+    const active = document.activeElement;
+    if (!active) return false;
+
+    return active.matches(
+        "input, textarea, select, button, [contenteditable='true'], [role='textbox']"
+    ) || Boolean(active.closest("[contenteditable='true'], [role='textbox']"));
+}
+
 window.addEventListener("keydown", event => {
     if (event.code === "Escape" && !event.repeat) {
         event.preventDefault();
@@ -1994,6 +2003,13 @@ window.addEventListener("keydown", event => {
         else closeEscapeMenu();
         return;
     }
+
+    // UI controls own keyboard input while focused. Do not trigger game hotkeys.
+    if (isFormElementFocused()) {
+        keys.clear();
+        return;
+    }
+
     if (!escapeMenu?.classList.contains("hidden")) return;
     if (event.code === "KeyM" && !event.repeat) {
         event.preventDefault();
@@ -2010,8 +2026,12 @@ window.addEventListener("keydown", event => {
 });
 
 window.addEventListener("keydown", event => {
-    const key = event.key.toLowerCase();
+    if (isFormElementFocused()) {
+        keys.clear();
+        return;
+    }
 
+    const key = event.key.toLowerCase();
     if (movementKeys.has(key)) {
         event.preventDefault();
         keys.add(key);
