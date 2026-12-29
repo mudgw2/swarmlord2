@@ -44,7 +44,8 @@ function renderRace(item={}){
  const add=(key,label,value,type='text',wide=false)=>{const w=input(label,value,type,wide?'wide':'');w.querySelector('input').dataset.key=key;grid.append(w);};
  add('id','Race ID',item.id||'new-race');add('name','Race name',item.name||'New Race');add('description','Description',item.description||'', 'text',true);
  const stats=item.statModifiers||{};
- [['maxHp','Maximum health'],['attack','Attack'],['defense','Defense'],['speed','Movement speed']].forEach(([key,label])=>add('modifier:'+key,label+' modifier',stats[key]??0,'number'));
+ const statHeading=$('div','subheading','Racial stat adjustments');grid.append(statHeading);
+ [['maxHp','Maximum health'],['attack','Attack'],['defense','Defense'],['speed','Movement speed']].forEach(([key,label])=>add('modifier:'+key,label,stats[key]??0,'number'));
  add('traits','Racial traits (comma separated)',(item.traits||[]).join(','),'text',true);
  add('appearance','Appearance profile',item.appearance||item.id||'human');
  card.append(grid);raceList.append(card);
