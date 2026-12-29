@@ -2700,6 +2700,9 @@ function animate() {
     updateHUD(delta);
     updateWorldMap();
 
+    if (depthOfFieldEnabled) {
+        renderPipeline.setDepthOfFieldFocus(camera.position.distanceTo(player.position));
+    }
     renderPipeline.render(delta);
 }
 
