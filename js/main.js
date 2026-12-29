@@ -1631,7 +1631,6 @@ function updateMinionMatrices(delta = 1 / 60) {
             data.z
         );
         matrixObject.rotation.set(0, data.heading, 0);
-        const minion = minionRoster.get("minion-" + (i + 1));
         const renderer = minionRenderers.get(minion?.type) || minionRendererFallback;
         const slot = renderer.used++;
         const stageScale = minion?.evolutionTier > 1
