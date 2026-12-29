@@ -55,47 +55,33 @@ export function createWorldEnvironment({
             "#include <common>\nuniform float uTime;\nuniform vec3 uSkyColor;\nuniform float uWindStrength;\nuniform vec4 uRipples[24];\nvarying vec3 vWaterWorldPosition;"
         );
         shader.fragmentShader = shader.fragmentShader.replace(
-            "#include <normal_fragment_maps>",
-            `#include <normal_fragment_maps>
-            vec3 waterDx = dFdx(vWaterWorldPosition);
-            vec3 waterDy = dFdy(vWaterWorldPosition);
-            vec3 waterWorldNormal = normalize(cross(waterDx, waterDy));
-            if (waterWorldNormal.y < 0.0) waterWorldNormal = -waterWorldNormal;
-            vec3 waterViewNormal = normalize(mat3(viewMatrix) * waterWorldNormal);
-            normal = normalize(mix(normal, waterViewNormal, 0.58));`
-        );
-        shader.fragmentShader = shader.fragmentShader.replace(
             "#include <color_fragment>",
             `#include <color_fragment>
-            vec3 skyReflection = mix(uSkyColor * 0.48, vec3(0.72, 0.82, 0.86), 0.30);
-            float longWave = sin(vWaterWorldPosition.x * 0.42 + vWaterWorldPosition.z * 0.23 + uTime * 0.72);
-            float crossWave = sin(vWaterWorldPosition.z * 0.67 - vWaterWorldPosition.x * 0.31 - uTime * 0.94);
-            float movingReflection = pow(0.5 + 0.5 * sin(vWaterWorldPosition.x * 0.8 + vWaterWorldPosition.z * 0.38 + uTime * 1.1), 7.0);
-            float waterFresnel = 0.08 + 0.13 * abs(longWave * crossWave);
-            diffuseColor.rgb = mix(diffuseColor.rgb, skyReflection, waterFresnel);
-            diffuseColor.rgb += vec3(0.12, 0.19, 0.17) * movingReflection * (0.045 + uWindStrength * 0.075);
-            
+            // Calm, directional water: broad low-contrast flow bands, not a crosshatched grid.
+            float flowBand = sin(vWaterWorldPosition.z * 0.075 + vWaterWorldPosition.x * 0.018 - uTime * 0.48);
+            float broadRipple = sin(vWaterWorldPosition.z * 0.13 - vWaterWorldPosition.x * 0.035 - uTime * 0.72);
+            vec3 deepWater = vec3(0.105, 0.205, 0.265);
+            vec3 skyTint = uSkyColor * 0.20;
+            float waterVariation = flowBand * 0.018 + broadRipple * 0.009;
+            diffuseColor.rgb = mix(deepWater, skyTint, 0.10);
+            diffuseColor.rgb += vec3(waterVariation * 0.55, waterVariation * 0.78, waterVariation);
+
             float rippleLight = 0.0;
-            float rippleFoam = 0.0;
             for (int rippleIndex = 0; rippleIndex < 24; rippleIndex++) {
                 vec4 ripple = uRipples[rippleIndex];
                 float rippleAge = uTime - ripple.z;
                 if (rippleAge < 0.0 || rippleAge > 2.8 || ripple.w <= 0.001) continue;
-                float radius = rippleAge * 4.2;
+                float radius = rippleAge * 3.4;
                 float distanceToRipple = length(vWaterWorldPosition.xz - ripple.xy);
-                float ring = exp(-pow((distanceToRipple - radius) * 1.65, 2.0));
-                float innerRing = exp(-pow((distanceToRipple - radius + 0.42) * 2.1, 2.0));
+                float ring = exp(-pow((distanceToRipple - radius) * 1.25, 2.0));
                 float fade = (1.0 - rippleAge / 2.8) * ripple.w;
                 rippleLight += ring * fade;
-                rippleFoam += innerRing * fade;
             }
-            diffuseColor.rgb += vec3(0.34, 0.48, 0.51) * min(0.85, rippleLight * 0.72);
-            diffuseColor.rgb += vec3(0.55, 0.67, 0.65) * min(0.62, rippleFoam * 0.34);
-            diffuseColor.rgb *= 0.97 + 0.03 * (0.5 + 0.5 * longWave);`
+            diffuseColor.rgb += vec3(0.035, 0.075, 0.095) * min(0.7, rippleLight * 0.55);`
         );
         waterMaterial.userData.waterShader = shader;
     };
-    waterMaterial.customProgramCacheKey = () => "swarmlord-water-displaced-normal-v6";
+    waterMaterial.customProgramCacheKey = () => "swarmlord-calm-directional-water-v7";
 
     const particleCount = 420;
     const particlePositions = new Float32Array(particleCount * 3);
