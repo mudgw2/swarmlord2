@@ -156,8 +156,25 @@ export async function createChunkDataCache({
         };
     }
 
+    // Compatibility with the current synchronous terrain sampler. The old
+    // sample cache is intentionally disabled: only complete chunk snapshots
+    // should enter the persistent cache. Chunk-builder integration is handled
+    // separately so IndexedDB is never awaited from a render callback.
+    function beginChunk() {}
+    function endChunk() {}
+    function sampleValue(_kind, _x, _z, calculate) {
+        return calculate();
+    }
+    function sampleHeight(x, z, calculate) {
+        return calculate(x, z);
+    }
+
     return {
         scope,
+        beginChunk,
+        endChunk,
+        sampleValue,
+        sampleHeight,
         getChunk,
         setChunk,
         deleteChunk,
