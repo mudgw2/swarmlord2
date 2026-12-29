@@ -57,7 +57,7 @@ const GAME_SETTINGS = await loadGameSettings();
 
 // Change this when procedural terrain/biome generation rules change. The
 // cache scope includes this version, world seed and chunk dimensions.
-const WORLD_GENERATOR_VERSION = 5;
+const WORLD_GENERATOR_VERSION = 6;
 const chunkDataCache = await createChunkDataCache({
     seed: GAME_SETTINGS.seed,
     chunkSize: GAME_SETTINGS.chunkSize,
@@ -751,7 +751,7 @@ async function buildWorldChunk(cx, cz) {
     // Environmental placement uses absolute world coordinates.
     // This keeps vegetation and geological regions continuous across chunks.
 
-    const treeCapacity = 520;
+    const treeCapacity = 1100;
 
     const trees = new THREE.InstancedMesh(
         worldTreeGeometry,
@@ -845,7 +845,7 @@ async function buildWorldChunk(cx, cz) {
     // Global placement grid prevents chunk-local random patterns.
     // ---------------------------------------------------------
 
-    const treeSpacing = 4.8;
+    const treeSpacing = 3.8;
     const treeMinX = Math.floor((cx * size - half) / treeSpacing);
     const treeMaxX = Math.ceil((cx * size + half) / treeSpacing);
     const treeMinZ = Math.floor((cz * size - half) / treeSpacing);
@@ -872,7 +872,7 @@ async function buildWorldChunk(cx, cz) {
             if (isInsideWaterTestExclusion(wx, wz) || riverDistanceAt(wx, wz) < 5.35) continue;
 
             const biome = getBiome(wx, wz);
-            if (biome === "highlands" || biome === "meadow") continue;
+            if (biome === "highlands") continue;
 
             // Trees occupy connected woodland patches. A broad grove field
             // establishes forest masses; a finer field creates glades and
@@ -884,13 +884,14 @@ async function buildWorldChunk(cx, cz) {
             const groveCoverage = THREE.MathUtils.smoothstep(groveField, 0.37, 0.68);
 
             let biomeTreeDensity = 0;
-            if (biome === "forest") biomeTreeDensity = 0.82;
-            else if (biome === "marsh") biomeTreeDensity = 0.20;
-            else if (biome === "grassland") biomeTreeDensity = 0.075;
+            if (biome === "forest") biomeTreeDensity = 0.94;
+            else if (biome === "marsh") biomeTreeDensity = 0.30;
+            else if (biome === "grassland") biomeTreeDensity = 0.13;
+            else if (biome === "meadow") biomeTreeDensity = 0.055;
 
             const density = biomeTreeDensity *
-                (0.025 + groveCoverage * 0.975) *
-                (0.28 + suitability * 0.72);
+                (0.12 + groveCoverage * 0.88) *
+                (0.42 + suitability * 0.58);
 
             if (worldHash(gx, gz, WORLD.seed + 303) > density) continue;
 
