@@ -14,7 +14,8 @@ if (is_file($configFile)) {
 $adminPassword = (string)($config['adminPassword'] ?? 'sundog2');
 $definitions = [
     'minion-types' => ['file' => $dataDirectory . '/minion-types.json', 'label' => 'Minion Types & Stages', 'root' => 'types'],
-    'player-classes' => ['file' => $dataDirectory . '/player-classes.json', 'label' => 'Player Classes', 'root' => 'classes']
+    'player-classes' => ['file' => $dataDirectory . '/player-classes.json', 'label' => 'Player Classes', 'root' => 'classes'],
+    'minion-titles' => ['file' => $dataDirectory . '/minion-titles.json', 'label' => 'Minion Titles', 'root' => 'titles']
 ];
 function h(string $value): string { return htmlspecialchars($value, ENT_QUOTES | ENT_SUBSTITUTE, 'UTF-8'); }
 function readJsonFile(string $file, array $fallback): array {
@@ -84,6 +85,7 @@ $loggedIn = !empty($_SESSION['swarmlord_admin']);
 $csrf = (string)($_SESSION['admin_csrf'] ?? '');
 $minionData = readJsonFile($definitions['minion-types']['file'], ['schemaVersion'=>1,'types'=>[]]);
 $classData = readJsonFile($definitions['player-classes']['file'], ['schemaVersion'=>1,'classes'=>[]]);
+$titleData = readJsonFile($definitions['minion-titles']['file'], ['schemaVersion'=>1,'titles'=>[]]);
 $config = readJsonFile($configFile, $config);
 $game = $config['game'] ?? [];
 $world = $config['world'] ?? [];
@@ -103,7 +105,7 @@ $world = $config['world'] ?? [];
 <?php else:?>
 <section class="page-intro"><p class="eyebrow">CONTROL CENTER</p><h1>Game Administration</h1><p>Manage game settings, minion species, evolution stages, and player classes using simple forms.</p></section>
 <?php if($error!==''):?><div class="message error"><?=h($error)?></div><?php endif;?><?php if($notice!==''):?><div class="message success"><?=h($notice)?></div><?php endif;?>
-<nav class="tabs"><button class="tab active" data-tab="settings" type="button">Game Settings</button><button class="tab" data-tab="minions" type="button">Minion Types & Stages</button><button class="tab" data-tab="classes" type="button">Player Classes</button></nav>
+<nav class="tabs"><button class="tab active" data-tab="settings" type="button">Game Settings</button><button class="tab" data-tab="minions" type="button">Minion Types & Stages</button><button class="tab" data-tab="classes" type="button">Player Classes</button><button class="tab" data-tab="titles" type="button">Minion Titles</button></nav>
 <section class="panel active" data-panel="settings"><div class="section-heading"><div><h2>General Settings</h2><p>Change the private game configuration.</p></div></div>
 <form method="post" class="settings-form"><input type="hidden" name="csrf" value="<?=h($csrf)?>"><input type="hidden" name="action" value="save-config">
 <div class="form-grid">
@@ -122,7 +124,9 @@ $world = $config['world'] ?? [];
 <section class="panel" data-panel="classes"><div class="section-heading"><div><h2>Player Classes</h2><p>Choose each class's starting species, stage, starting group size, and unlocked species.</p></div><button type="button" class="add-button" id="add-class">＋ Add Player Class</button></div>
 <form method="post" class="data-form" data-kind="player-classes"><input type="hidden" name="csrf" value="<?=h($csrf)?>"><input type="hidden" name="action" value="player-classes"><input type="hidden" name="payload">
 <div id="class-list" class="card-list"></div><div class="form-actions sticky-actions"><span>Changes are written to the player class definitions.</span><button type="submit">Save Player Classes</button></div></form></section>
+<section class="panel" data-panel="titles"><div class="section-heading"><div><h2>Minion Leadership Titles</h2><p>Set the display title for each leadership tier and associate it with a minion type.</p></div></div><form method="post" class="data-form" data-kind="minion-titles"><input type="hidden" name="csrf" value="<?=h($csrf)?>"><input type="hidden" name="action" value="minion-titles"><input type="hidden" name="payload"><div id="title-list" class="card-list"></div><div class="form-actions"><span>Each tier has one title and associated minion type.</span><button type="submit">Save Minion Titles</button></div></form></section>
 <script type="application/json" id="minion-data"><?=json_encode($minionData, JSON_HEX_TAG|JSON_HEX_AMP|JSON_HEX_APOS|JSON_HEX_QUOT)?></script>
+<script type="application/json" id="title-data"><?=json_encode($titleData, JSON_HEX_TAG|JSON_HEX_AMP|JSON_HEX_APOS|JSON_HEX_QUOT)?></script>
 <script type="application/json" id="class-data"><?=json_encode($classData, JSON_HEX_TAG|JSON_HEX_AMP|JSON_HEX_APOS|JSON_HEX_QUOT)?></script>
 <?php endif;?>
 <footer>SwarmLord II · Administration</footer></main>
