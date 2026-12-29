@@ -30,30 +30,46 @@ export function createWorldEnvironment({
         scene.add(foam);
     }
 
-    const waterUniforms = { uTime: { value: 0 } };
+    const waterUniforms = {
+        uTime: { value: 0 },
+        uSkyColor: { value: new THREE.Color(0x91a9bb) },
+        uPlayerUv: { value: new THREE.Vector2(-2, -2) },
+        uRippleStrength: { value: 0 },
+        uWindStrength: { value: 0.5 }
+    };
     const previousCompile = waterMaterial.onBeforeCompile;
     waterMaterial.onBeforeCompile = shader => {
         if (previousCompile) previousCompile(shader);
         shader.uniforms.uTime = waterUniforms.uTime;
         shader.vertexShader = shader.vertexShader.replace(
             "#include <common>",
-            "#include <common>\nuniform float uTime;"
+            "#include <common>\nuniform float uTime;\nuniform vec3 uSkyColor;\nuniform vec2 uPlayerUv;\nuniform float uRippleStrength;\nuniform float uWindStrength;"
         );
         shader.vertexShader = shader.vertexShader.replace(
             "#include <begin_vertex>",
-            "#include <begin_vertex>\nfloat waterWaveA = sin(position.x * 0.34 + position.z * 0.19 + uTime * 0.72);\nfloat waterWaveB = cos(position.z * 0.47 - position.x * 0.13 - uTime * 0.51);\nfloat waterRipple = sin((position.x - position.z) * 0.82 + uTime * 1.05);\ntransformed.y += waterWaveA * 0.038 + waterWaveB * 0.026 + waterRipple * 0.009;"
+            "#include <begin_vertex>\nfloat waterWaveA = sin(position.x * 0.34 + position.z * 0.19 + uTime * 0.72);\nfloat waterWaveB = cos(position.z * 0.47 - position.x * 0.13 - uTime * 0.51);\nfloat waterRipple = sin((position.x - position.z) * 0.82 + uTime * 1.05);\ntransformed.y += (waterWaveA * 0.045 + waterWaveB * 0.03 + waterRipple * 0.01) * (0.45 + uWindStrength * 0.8);"
         );
         shader.fragmentShader = shader.fragmentShader.replace(
             "#include <common>",
-            "#include <common>\nuniform float uTime;"
+            "#include <common>\nuniform float uTime;\nuniform vec3 uSkyColor;\nuniform vec2 uPlayerUv;\nuniform float uRippleStrength;\nuniform float uWindStrength;"
         );
         shader.fragmentShader = shader.fragmentShader.replace(
             "#include <color_fragment>",
-            "#include <color_fragment>\ndiffuseColor.rgb *= 0.975 + 0.025 * sin(uTime * 1.4 + gl_FragCoord.x * 0.012);"
+            `#include <color_fragment>
+            float waterViewFresnel = pow(1.0 - clamp(abs(dot(normalize(normal), normalize(vViewPosition))), 0.0, 1.0), 2.2);
+            vec3 waterReflection = mix(uSkyColor * 0.72, vec3(0.78, 0.86, 0.91), 0.22);
+            diffuseColor.rgb = mix(diffuseColor.rgb, waterReflection, 0.18 + waterViewFresnel * 0.58);
+            float rippleDistance = distance(vUv, uPlayerUv);
+            float rippleEnvelope = exp(-rippleDistance * 9.0) * uRippleStrength;
+            float rippleLines = pow(0.5 + 0.5 * sin(rippleDistance * 105.0 - uTime * 8.0), 10.0);
+            float windGlint = pow(0.5 + 0.5 * sin(vUv.x * 74.0 + vUv.y * 51.0 + uTime * 1.8), 12.0);
+            diffuseColor.rgb += vec3(0.24, 0.31, 0.34) * rippleLines * rippleEnvelope * 0.62;
+            diffuseColor.rgb += vec3(0.16, 0.2, 0.22) * windGlint * (0.08 + uWindStrength * 0.12);
+            diffuseColor.rgb *= 0.985 + 0.015 * sin(uTime * 1.1 + gl_FragCoord.x * 0.009);` 
         );
         waterMaterial.userData.waterShader = shader;
     };
-    waterMaterial.customProgramCacheKey = () => "swarmlord-water-waves-v1";
+    waterMaterial.customProgramCacheKey = () => "swarmlord-water-reflections-ripples-v2";
 
     const particleCount = 420;
     const particlePositions = new Float32Array(particleCount * 3);
@@ -102,7 +118,7 @@ export function createWorldEnvironment({
     const daytimeGroundColor = new THREE.Color(0x4c4935);
     let particleTimer = 0;
 
-    function update(delta, elapsed, playerPosition) {
+    function update(delta, elapsed, playerPosition, playerMoving = false) {
         // A complete day lasts eight real-time minutes; start in late morning.
         const dayPhase = (0.36 + elapsed / 480) % 1;
         const angle = (dayPhase - 0.25) * Math.PI * 2;
@@ -135,8 +151,18 @@ export function createWorldEnvironment({
         scene.background.copy(currentSky);
         if (scene.fog) scene.fog.color.copy(currentFog);
 
+        const windStrength = 0.48 + 0.34 * Math.sin(elapsed * 0.21) + 0.18 * Math.sin(elapsed * 0.47 + 1.3);
         const shader = waterMaterial.userData.waterShader;
         if (shader) shader.uniforms.uTime.value = elapsed;
+        waterUniforms.uSkyColor.value.copy(currentSky);
+        waterUniforms.uWindStrength.value = windStrength;
+        const localX = playerPosition.x - (waterMesh ? waterMesh.position.x : 0);
+        const localZ = playerPosition.z - (waterMesh ? waterMesh.position.z : 0);
+        const playerDistance = Math.hypot(localX, localZ);
+        const insideWater = waterMesh && playerDistance < 8.8;
+        const targetRipple = insideWater && playerMoving ? 1 : 0;
+        waterUniforms.uRippleStrength.value += (targetRipple - waterUniforms.uRippleStrength.value) * Math.min(1, delta * (targetRipple ? 9 : 2.2));
+        waterUniforms.uPlayerUv.value.set(0.5 + localX / 17.6, 0.5 + localZ / 17.6);
         if (treeWindUniforms) treeWindUniforms.uWindTime.value = elapsed;
         if (foam) foam.material.opacity = 0.13 + Math.sin(elapsed * 1.4) * 0.035;
 
