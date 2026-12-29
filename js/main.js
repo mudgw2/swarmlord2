@@ -308,6 +308,17 @@ worldTreeMaterial.onBeforeCompile = shader => {
         `#include <begin_vertex>
         #ifdef USE_INSTANCING
             float treeHeightFactor = clamp(position.y / 3.8, 0.0, 1.0);
+            float crownAspect = length(instanceMatrix[0].xyz) /
+                max(length(instanceMatrix[1].xyz), 0.001);
+            float crownProfile = 1.0;
+            if (crownAspect > 1.2) {
+                // Broad-crowned deciduous form: fuller upper canopy.
+                crownProfile = 1.0 + 0.62 * smoothstep(0.18, 0.82, treeHeightFactor);
+            } else if (crownAspect < 0.75) {
+                // Tall narrow form: tighter, more conical crown.
+                crownProfile = 0.82 + 0.18 * treeHeightFactor;
+            }
+            transformed.xz *= crownProfile;
             float treeWorldPhase = instanceMatrix[3].x * 0.071 + instanceMatrix[3].z * 0.053;
             float broadWind = sin(uWindTime * 0.48 + treeWorldPhase * 0.22);
             float gustPulse = smoothstep(0.25, 0.95,
