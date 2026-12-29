@@ -76,7 +76,7 @@ const GAME_SETTINGS = await loadGameSettings();
 
 // Change this when procedural terrain/biome generation rules change. The
 // cache scope includes this version, world seed and chunk dimensions.
-const WORLD_GENERATOR_VERSION = 11;
+const WORLD_GENERATOR_VERSION = 12;
 // Vegetation controls affect completed chunk snapshots too. Include their
 // normalized values in the cache scope so changing World Settings cannot
 // silently restore trees generated with the previous settings.
@@ -284,7 +284,10 @@ const worldGroundMaterial = new THREE.MeshStandardMaterial({
 
 
 
-const worldTreeGeometry = new THREE.ConeGeometry(1.05, 3.8, 5);
+// A shared low-poly canopy keeps tree rendering to one instanced draw call.
+// Per-instance proportions and foliage colors create distinct conifer, broadleaf,
+// and slender woodland silhouettes without multiplying draw calls.
+const worldTreeGeometry = new THREE.ConeGeometry(1.05, 3.8, 7);
 worldTreeGeometry.translate(0, 1.9, 0);
 
 const treeWindUniforms = { uWindTime: { value: 0 } };
@@ -940,6 +943,15 @@ async function buildWorldChunk(cx, cz) {
     }
 
     let placedTrees = 0;
+    const treeColor = new THREE.Color();
+    const trunkColor = new THREE.Color();
+    const foliagePalettes = {
+        forest: [0x24452f, 0x315b38, 0x3d6840, 0x496f43, 0x294d3a],
+        marsh: [0x465b36, 0x596b3b, 0x687443, 0x3c5940, 0x526744],
+        grassland: [0x496b37, 0x5e8040, 0x718b49, 0x3d633b, 0x66804b],
+        meadow: [0x557342, 0x6c8847, 0x7c9451, 0x4b6b3c, 0x71874c]
+    };
+    const trunkPalettes = [0x51402e, 0x604a34, 0x70553a, 0x493b2d];
 
     for (let gx = treeMinX; gx <= treeMaxX; gx++) {
         if (placedTrees >= treeCapacity) break;
@@ -1000,15 +1012,27 @@ async function buildWorldChunk(cx, cz) {
 
             const y = terrainHeight(wx, wz);
             const sizeVariation = worldHash(gx, gz, WORLD.seed + 404);
-            const scale = 0.78 + sizeVariation * 0.78;
+            const species = Math.floor(worldHash(gx, gz, WORLD.seed + 707) * 3);
+            const scale = 0.72 + sizeVariation * 0.82;
 
+            // Three recognizable growth forms: tall narrow trees, broad crowns,
+            // and balanced woodland trees. The shared cone geometry is reshaped
+            // by instance proportions, preserving a single canopy draw call.
+            const width = species === 0 ? 0.78 : species === 1 ? 1.30 : 1.0;
+            const height = species === 0 ? 1.28 : species === 1 ? 0.82 : 1.0;
             object.position.set(x, y, z);
             object.rotation.set(0, worldHash(gx, gz, WORLD.seed + 505) * Math.PI * 2, 0);
-            object.scale.setScalar(scale);
+            object.scale.set(scale * width, scale * height, scale * width);
             object.updateMatrix();
 
             trees.setMatrixAt(placedTrees, object.matrix);
             trunks.setMatrixAt(placedTrees, object.matrix);
+
+            const palette = foliagePalettes[biome] || foliagePalettes.forest;
+            treeColor.setHex(palette[Math.floor(worldHash(gx, gz, WORLD.seed + 708) * palette.length)]);
+            trees.setColorAt(placedTrees, treeColor);
+            trunkColor.setHex(trunkPalettes[Math.floor(worldHash(gx, gz, WORLD.seed + 709) * trunkPalettes.length)]);
+            trunks.setColorAt(placedTrees, trunkColor);
 
             const treeObstacle = { x: wx, z: wz, radius: 0.78 * scale, type: "tree" };
             chunkObstacles.push(treeObstacle);
