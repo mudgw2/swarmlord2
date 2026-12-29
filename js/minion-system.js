@@ -48,6 +48,7 @@ export class MinionRoster {
             name: overrides.name || "",
             swarmId: overrides.swarmId || this.swarm.id,
             type: overrides.type || "unassigned",
+            stageId: overrides.stageId || "",
             level: overrides.level || 1,
             xp: overrides.xp || 0,
             evolutionTier: overrides.evolutionTier || 1,
