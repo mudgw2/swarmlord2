@@ -1885,7 +1885,9 @@ makeWindowInteractive(document.getElementById("world-map-panel"), document.query
 makeWindowInteractive(orgPanel, orgPanel?.querySelector(".org-header"), {
     closeButton: document.getElementById("org-collapse")
 });
-makeWindowInteractive(minionDetails, minionDetails?.querySelector(".details-header"));
+makeWindowInteractive(minionDetails, minionDetails?.querySelector(".details-header"), {
+    closeButton: document.getElementById("detail-close")
+});
 
 function closeEscapeMenu() {
     escapeMenu?.classList.add("hidden");
