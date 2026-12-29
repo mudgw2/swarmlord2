@@ -4,7 +4,6 @@ import { RenderPass } from "../vendor/node_modules/three/examples/jsm/postproces
 import { SSAOPass } from "../vendor/node_modules/three/examples/jsm/postprocessing/SSAOPass.js";
 import { UnrealBloomPass } from "../vendor/node_modules/three/examples/jsm/postprocessing/UnrealBloomPass.js";
 import { OutlinePass } from "../vendor/node_modules/three/examples/jsm/postprocessing/OutlinePass.js";
-import { BokehPass } from "../vendor/node_modules/three/examples/jsm/postprocessing/BokehPass.js";
 
 export function createRenderPipeline(renderer, scene, camera) {
     const size = new THREE.Vector2(
@@ -40,18 +39,8 @@ export function createRenderPipeline(renderer, scene, camera) {
     bloom.threshold = 0.82;
     composer.addPass(bloom);
 
-    const depthOfField = new BokehPass(scene, camera, {
-        focus: 55,
-        aperture: 5.0,
-        maxblur: 0.01,
-        width: size.x,
-        height: size.y
-    });
-    // Keep the fullscreen composite from applying a second tone-mapping pass.
-    depthOfField.materialBokeh.toneMapped = false;
-    // Available as a cinematic option; disabled by default for gameplay clarity/performance.
-    depthOfField.enabled = false;
-    composer.addPass(depthOfField);
+    // Depth of field is intentionally omitted: Three.js BokehPass produces
+    // global blur and exposure shifts with this orthographic game camera.
 
     const outlineMaterial = new THREE.MeshBasicMaterial({
         color: 0xffffff,
@@ -103,13 +92,6 @@ export function createRenderPipeline(renderer, scene, camera) {
             // SSAO produces broad false dark bands with this large-far-plane
             // orthographic camera. Keep it disabled until its depth range is tuned.
             ambientOcclusion.enabled = false;
-        },
-        setDepthOfField(enabled) {
-            depthOfField.enabled = Boolean(enabled);
-        },
-        setDepthOfFieldFocus(distance) {
-            // BokehPass focus is measured along the camera view depth.
-            depthOfField.uniforms.focus.value = Math.max(0.1, Number(distance) || 0.1);
         },
         getSize() {
             return { width: lastWidth, height: lastHeight };
