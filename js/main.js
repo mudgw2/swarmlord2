@@ -1631,7 +1631,7 @@ function saveWorldChunkSnapshot(cx, cz, chunk) {
     void chunkDataCache.setChunk(cx, cz, snapshot);
 }
 
-async function loadWorldChunk(cx, cz) {
+async async function loadWorldChunk(cx, cz) {
     const cached = await chunkDataCache.getChunk(cx, cz);
     if (cached && cached.schema === 2) {
         try {
