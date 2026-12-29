@@ -57,7 +57,7 @@ const GAME_SETTINGS = await loadGameSettings();
 
 // Change this when procedural terrain/biome generation rules change. The
 // cache scope includes this version, world seed and chunk dimensions.
-const WORLD_GENERATOR_VERSION = 1;
+const WORLD_GENERATOR_VERSION = 2;
 const chunkDataCache = await createChunkDataCache({
     seed: GAME_SETTINGS.seed,
     chunkSize: GAME_SETTINGS.chunkSize,
@@ -310,41 +310,68 @@ const worldRockMaterial = new THREE.MeshStandardMaterial({
     roughness: 1
 });
 
-// Low-profile crossed grass blades. One instanced draw per terrain chunk
-// keeps ground detail inexpensive and leaves minion silhouettes readable.
+// Two crossed, alpha-tested grass cards replace the old 24-blade 3D tuft.
+// The tiny texture is generated once, so no external asset or extra draw call is needed.
+const grassTextureCanvas = document.createElement("canvas");
+grassTextureCanvas.width = 128;
+grassTextureCanvas.height = 128;
+const grassTextureContext = grassTextureCanvas.getContext("2d");
+{
+    const blades = [
+        [0.50, 0.98, 0.46, 0.12, "#476b32"],
+        [0.35, 0.98, 0.24, 0.36, "#638b3c"],
+        [0.66, 0.98, 0.78, 0.30, "#527a35"],
+        [0.44, 0.98, 0.39, 0.54, "#789b49"],
+        [0.58, 0.98, 0.62, 0.48, "#5e8439"],
+        [0.25, 0.98, 0.16, 0.64, "#456a31"],
+        [0.75, 0.98, 0.88, 0.58, "#6f9141"]
+    ];
+    for (const [baseX, baseY, tipX, tipY, color] of blades) {
+        const gradient = grassTextureContext.createLinearGradient(0, 128, 0, 12);
+        gradient.addColorStop(0, color);
+        gradient.addColorStop(1, "#9ab85a");
+        grassTextureContext.fillStyle = gradient;
+        grassTextureContext.beginPath();
+        grassTextureContext.moveTo(baseX * 128 - 5, baseY * 128);
+        grassTextureContext.quadraticCurveTo(
+            (baseX + tipX) * 64 - 2, (baseY + tipY) * 64,
+            tipX * 128, tipY * 128
+        );
+        grassTextureContext.quadraticCurveTo(
+            (baseX + tipX) * 64 + 4, (baseY + tipY) * 64 + 8,
+            baseX * 128 + 5, baseY * 128
+        );
+        grassTextureContext.closePath();
+        grassTextureContext.fill();
+    }
+}
+const worldGrassTexture = new THREE.CanvasTexture(grassTextureCanvas);
+worldGrassTexture.colorSpace = THREE.SRGBColorSpace;
+worldGrassTexture.magFilter = THREE.LinearFilter;
+worldGrassTexture.minFilter = THREE.LinearMipmapLinearFilter;
+worldGrassTexture.generateMipmaps = true;
+
 const worldGrassGeometry = new THREE.BufferGeometry();
 {
-    const positions = [];
-    const indices = [];
-    // A tuft is a small colony of overlapping, tapered blades rather than
-    // three identical crossed planes. The varied lean gives it a natural crown.
-    const bladeCount = 24;
-    for (let blade = 0; blade < bladeCount; blade++) {
-        const angle = blade * 2.399963;
-        const radial = blade % 3 === 0 ? 0.02 : 0.075 + (blade % 2) * 0.035;
-        const height = 0.72 + ((blade * 7) % 5) * 0.075;
-        const lean = 0.10 + (blade % 4) * 0.025;
-        const width = 0.045 + (blade % 3) * 0.009;
-        const ca = Math.cos(angle);
-        const sa = Math.sin(angle);
-        const base = positions.length / 3;
-        const centerX = Math.cos(angle) * radial;
-        const centerZ = Math.sin(angle) * radial;
-        const points = [
-            [centerX - width * ca, 0, centerZ - width * sa],
-            [centerX + width * ca, 0, centerZ + width * sa],
-            [centerX + lean * ca, height * 0.72, centerZ + lean * sa],
-            [centerX + (lean + 0.012) * ca, height, centerZ + (lean + 0.012) * sa]
-        ];
-        for (const [x, y, z] of points) positions.push(x, y, z);
-        indices.push(base, base + 1, base + 2, base + 2, base + 1, base + 3);
-    }
+    // One upright card on each axis: 8 vertices and 4 triangles total.
+    const positions = [
+        -0.34, 0, 0,  0.34, 0, 0,  0.34, 1, 0,  -0.34, 1, 0,
+        0, 0, -0.34,  0, 0, 0.34,  0, 1, 0.34,  0, 1, -0.34
+    ];
+    const uvs = [
+        0, 1,  1, 1,  1, 0,  0, 0,
+        0, 1,  1, 1,  1, 0,  0, 0
+    ];
     worldGrassGeometry.setAttribute("position", new THREE.Float32BufferAttribute(positions, 3));
-    worldGrassGeometry.setIndex(indices);
+    worldGrassGeometry.setAttribute("uv", new THREE.Float32BufferAttribute(uvs, 2));
+    worldGrassGeometry.setIndex([0, 1, 2, 0, 2, 3, 4, 5, 6, 4, 6, 7]);
     worldGrassGeometry.computeVertexNormals();
 }
 const worldGrassMaterial = new THREE.MeshStandardMaterial({
     color: 0xffffff,
+    map: worldGrassTexture,
+    alphaTest: 0.38,
+    transparent: false,
     roughness: 1,
     metalness: 0,
     vertexColors: false,
