@@ -123,6 +123,45 @@ function buildCrow() {
     return parts;
 }
 
+function buildSpider() {
+    const parts = [];
+    addPart(parts, new THREE.SphereGeometry(0.145, 7, 5), { position:[0,0.19,0.015], scale:[1.25,0.72,1.45] });
+    addPart(parts, new THREE.SphereGeometry(0.105, 7, 5), { position:[0,0.205,0.245], scale:[1,0.9,1.08], accent:true });
+    for (const side of [-1,1]) for (let i=0;i<4;i++) {
+        const z = 0.19 - i*0.105;
+        const kneeX = side*(0.25 + (i%2)*0.025);
+        addPart(parts,new THREE.CylinderGeometry(0.012,0.019,0.23,5),{
+            position:[side*0.16,0.17,z],rotation:[0,0,-side*0.82],accent:true
+        });
+        addPart(parts,new THREE.CylinderGeometry(0.009,0.014,0.22,5),{
+            position:[kneeX,0.105,z-0.055],rotation:[0,0,side*0.72],accent:true
+        });
+    }
+    addPairOfCones(parts,0.045,0.145,0.33,0.075,0.016,0.25,true);
+    return parts;
+}
+
+function buildWolf() {
+    const parts = [];
+    // Low, four-legged quadruped with a raised shoulder line and tapered muzzle.
+    addPart(parts,new THREE.OctahedronGeometry(0.18,1),{position:[0,0.245,-0.035],scale:[0.88,0.88,1.55]});
+    addPart(parts,new THREE.SphereGeometry(0.115,7,5),{position:[0,0.28,0.19],scale:[1,0.95,1.05],accent:true});
+    addPart(parts,new THREE.ConeGeometry(0.065,0.19,5),{position:[0,0.245,0.32],rotation:[Math.PI*0.52,0,0]});
+    for(const side of [-1,1]){
+        addPart(parts,new THREE.ConeGeometry(0.035,0.13,5),{position:[side*0.075,0.39,0.19],rotation:[0,0,-side*0.22],accent:true});
+        for(const z of [-0.17,0.16]){
+            addPart(parts,new THREE.CylinderGeometry(0.025,0.032,0.2,5),{
+                position:[side*0.105,0.105,z],rotation:[0,0,-side*0.08]
+            });
+            addPart(parts,new THREE.SphereGeometry(0.035,5,4),{position:[side*0.105,0.035,z+0.015]});
+        }
+    }
+    addPart(parts,new THREE.ConeGeometry(0.055,0.34,5),{
+        position:[0,0.27,-0.36],rotation:[Math.PI*0.34,0,0],scale:[0.75,1,0.8],accent:true
+    });
+    return parts;
+}
+
 function buildSnake() {
     const parts = [];
     const segments = 8;
@@ -147,7 +186,9 @@ const BUILDERS = {
     bug: buildInsect,
     vermin: buildInsect,
     rat: buildRat,
+    spider: buildSpider,
     crow: buildCrow,
+    wolf: buildWolf,
     snake: buildSnake,
     viper: buildSnake
 };
