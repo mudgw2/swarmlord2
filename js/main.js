@@ -3688,6 +3688,20 @@ function updateHUD(delta) {
     const commanderName = document.getElementById("commander-name");
     if (commanderName) commanderName.textContent = activeCharacter?.name || "COMMANDER";
 
+    const characterStats = activeCharacter?.stats || {};
+    const health = Math.max(0, Number(characterStats.hp ?? characterStats.maxHp ?? 100));
+    const maxHealth = Math.max(1, Number(characterStats.maxHp ?? 100));
+    const mana = Math.max(0, Number(characterStats.mana ?? characterStats.maxMana ?? 0));
+    const maxMana = Math.max(1, Number(characterStats.maxMana ?? 0));
+    const healthValue = document.getElementById("hud-health");
+    const manaValue = document.getElementById("hud-mana");
+    const healthFill = document.querySelector("#health-orb .orb-liquid");
+    const manaFill = document.querySelector("#mana-orb .orb-liquid");
+    if (healthValue) healthValue.textContent = Math.round(health) + " / " + Math.round(maxHealth);
+    if (manaValue) manaValue.textContent = Math.round(mana) + " / " + Math.round(maxMana);
+    if (healthFill) healthFill.style.height = (Math.max(0, Math.min(1, health / maxHealth)) * 100) + "%";
+    if (manaFill) manaFill.style.height = (Math.max(0, Math.min(1, mana / maxMana)) * 100) + "%";
+
     const minionLabel = document.getElementById("minion-count");
 
     if (minionLabel) {
