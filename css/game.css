@@ -598,3 +598,12 @@ body.menu-open .help-hint { opacity:.25; }
 .character-sheet{width:min(1120px,96vw);max-height:92vh;padding:clamp(20px,3vw,36px)}
 .character-sheet-content{grid-template-columns:minmax(280px,.8fr) minmax(420px,1.2fr);gap:clamp(22px,4vw,48px)}
 @media(max-width:760px){#character-creator-content .character-creator{grid-template-columns:1fr}#character-creator-content .character-creator>*{grid-column:1/-1}.character-sheet-content{grid-template-columns:1fr}.character-sheet{width:96vw}}
+
+
+/* Character UI follows the borderless interface rule. */
+.character-sheet,
+.character-sheet *,
+.character-creator-window,
+.character-creator-window * {
+    border: 0 !important;
+}
