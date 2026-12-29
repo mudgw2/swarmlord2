@@ -46,29 +46,43 @@ typeSelect.querySelector('select').addEventListener('change',updateStages);updat
 }
 types.forEach(renderType);(classData.classes||[]).forEach(renderClass);function renderTitles(){
  const existing=Array.isArray(titleData.titles)?titleData.titles:[];
- const known=new Set(existing.map(x=>x.minionTypeId));
- function renderRow(item){
+ const picker=document.getElementById('title-type-select');
+ const add=document.getElementById('add-title-set');
+ const form=titleList.closest('form');
+ function submitTitles(){form.requestSubmit();}
+ function refreshPicker(){
+  const used=new Set([...titleList.querySelectorAll('[data-title-type]')].map(row=>row.dataset.titleType));
+  const available=types.filter(t=>!used.has(t.id));
+  picker.replaceChildren();
+  available.forEach(t=>{const option=$('option','',t.name||t.id);option.value=t.id;picker.append(option)});
+  add.disabled=available.length===0;
+  if(!available.length){const option=$('option','','All types already have titles');picker.append(option);}
+ }
+ function renderRow(item,openEditor=false){
   const row=$('div','title-row');row.dataset.titleType=item.minionTypeId;
-  const summary=$('div','title-summary');
   const type=types.find(t=>t.id===item.minionTypeId);
+  const summary=$('div','title-summary');
   summary.append($('strong','',type?.name||item.minionTypeId));
-  const tierPreview=$('span','title-preview',['tier1Name','tier2Name','tier3Name'].map((k,i)=>item[k]||('Tier '+(i+1)+' Leader')).join(' · '));
+  const preview=$('span','title-preview');
+  const updatePreview=()=>preview.textContent=['tier1Name','tier2Name','tier3Name'].map((key,i)=>item[key]||('Tier '+(i+1)+' Leader')).join(' · ');
+  updatePreview();
   const actions=$('div','card-actions');
+  const editor=$('div','title-editor');editor.hidden=!openEditor;
   const edit=button('Edit','add-button',()=>{editor.hidden=!editor.hidden;edit.textContent=editor.hidden?'Edit':'Close';});
-  const del=button('Delete','remove-button',()=>{row.remove();});
-  actions.append(edit,del);summary.append(tierPreview,actions);row.append(summary);
-  const editor=$('div','title-editor');editor.hidden=true;
+  const remove=button('Delete','remove-button',()=>{row.remove();refreshPicker();submitTitles();});
+  actions.append(edit,remove);summary.append(preview,actions);row.append(summary);
   const grid=$('div','field-grid');
   [['tier1Name','Tier 1 title'],['tier2Name','Tier 2 title'],['tier3Name','Tier 3 title']].forEach(([key,label])=>{const field=input(label,item[key]||'','text');field.querySelector('input').dataset.key=key;grid.append(field)});
-  const save=button('Save','add-button',()=>{item.tier1Name=grid.querySelector('[data-key="tier1Name"]').value.trim();item.tier2Name=grid.querySelector('[data-key="tier2Name"]').value.trim();item.tier3Name=grid.querySelector('[data-key="tier3Name"]').value.trim();tierPreview.textContent=[item.tier1Name||'Tier 1 Leader',item.tier2Name||'Tier 2 Leader',item.tier3Name||'Tier 3 Leader'].join(' · ');editor.hidden=true;edit.textContent='Edit';});
+  const save=button('Save','add-button',()=>{['tier1Name','tier2Name','tier3Name'].forEach(key=>item[key]=grid.querySelector('[data-key="'+key+'"]').value.trim());updatePreview();editor.hidden=true;edit.textContent='Edit';submitTitles();});
   editor.append(grid,save);row.append(editor);titleList.append(row);
  }
- existing.forEach(renderRow);
- document.getElementById('add-title-set')?.addEventListener('click',()=>{
-  const available=types.filter(t=>!titleList.querySelector('[data-title-type="'+t.id+'"]'));
-  if(!available.length)return;
-  const chosen=available[0];renderRow({minionTypeId:chosen.id,tier1Name:'',tier2Name:'',tier3Name:''});
+ existing.forEach(item=>renderRow(item));
+ add.addEventListener('click',()=>{
+  const typeId=picker.value;if(!typeId)return;
+  renderRow({minionTypeId:typeId,tier1Name:'',tier2Name:'',tier3Name:''},true);
+  refreshPicker();
  });
+ refreshPicker();
 }
 
 document.getElementById('add-type')?.addEventListener('click',()=>renderType({id:'new-type',name:'New Minion Type',roles:[],stages:[]}));
