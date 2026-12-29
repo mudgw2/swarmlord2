@@ -96,6 +96,7 @@ const WORLD = {
     unloadRadius: 5,
     seed: 824731,
     chunks: new Map(),
+    obstacles: new Set(),
     lastChunkX: null,
     lastChunkZ: null,
     lastBoundsKey: null
@@ -318,6 +319,7 @@ function createWorldChunk(cx, cz) {
     const divisions = WORLD.subdivisions;
 
     const group = new THREE.Group();
+    const chunkObstacles = [];
     group.position.set(cx * size, 0, cz * size);
 
     const geometry = new THREE.PlaneGeometry(
@@ -530,6 +532,10 @@ function createWorldChunk(cx, cz) {
             trees.setMatrixAt(placedTrees, object.matrix);
             trunks.setMatrixAt(placedTrees, object.matrix);
 
+            const treeObstacle = { x: wx, z: wz, radius: 0.78 * scale, type: "tree" };
+            chunkObstacles.push(treeObstacle);
+            WORLD.obstacles.add(treeObstacle);
+
             placedTrees++;
         }
     }
@@ -605,6 +611,10 @@ function createWorldChunk(cx, cz) {
 
             object.updateMatrix();
             rocks.setMatrixAt(placedRocks, object.matrix);
+
+            const rockObstacle = { x: wx, z: wz, radius: scale * 0.82, type: "rock" };
+            chunkObstacles.push(rockObstacle);
+            WORLD.obstacles.add(rockObstacle);
 
             placedRocks++;
         }
@@ -999,12 +1009,17 @@ function createWorldChunk(cx, cz) {
         outcrops,
         outcropGeometry,
         lakes,
-        lakeGeometry
+        lakeGeometry,
+        obstacles: chunkObstacles
     };
 }
 
 function disposeWorldChunk(chunk) {
     scene.remove(chunk.group);
+
+    for (const obstacle of chunk.obstacles || []) {
+        WORLD.obstacles.delete(obstacle);
+    }
 
     chunk.geometry.dispose();
 
@@ -1240,12 +1255,110 @@ scene.add(minions);
 
 const minionPositions = [];
 
+const MINION_AWARENESS = {
+    speed: 3.4,
+    lookAhead: 6.5,
+    sensorWidth: 1.65,
+    bodyRadius: 0.38,
+    turnRate: 5.5,
+    obstacleMargin: 0.55,
+    waterCenterX: 0,
+    waterCenterZ: 45,
+    waterRadius: 10
+};
+
 for (let i = 0; i < CONFIG.maxMinions; i++) {
+    const angle = i * 2.399963229728653;
+    const radius = 3 + Math.sqrt(i) * 0.75;
     minionPositions.push({
-        angle: i * 2.399963229728653,
-        radius: 3 + Math.sqrt(i) * 0.75,
-        phase: Math.random() * Math.PI * 2
+        angle,
+        radius,
+        phase: Math.random() * Math.PI * 2,
+        x: Math.cos(angle) * radius,
+        z: Math.sin(angle) * radius,
+        vx: 0,
+        vz: 0,
+        heading: angle + Math.PI,
+        initialized: false
     });
+}
+
+function minionIsBlocked(x, z, radius = MINION_AWARENESS.bodyRadius) {
+    // The temporary test pond is a forbidden navigation surface for now.
+    if (Math.hypot(
+        x - MINION_AWARENESS.waterCenterX,
+        z - MINION_AWARENESS.waterCenterZ
+    ) < MINION_AWARENESS.waterRadius + radius) {
+        return true;
+    }
+
+    for (const obstacle of WORLD.obstacles) {
+        const combined = obstacle.radius + radius;
+        const dx = x - obstacle.x;
+        const dz = z - obstacle.z;
+
+        if (Math.abs(dx) > combined + 1 || Math.abs(dz) > combined + 1) continue;
+        if (dx * dx + dz * dz < combined * combined) return true;
+    }
+
+    return false;
+}
+
+function minionAvoidance(data, desiredX, desiredZ) {
+    const desiredLength = Math.hypot(desiredX, desiredZ);
+    if (desiredLength < 0.0001) return { x: 0, z: 0 };
+
+    const dx = desiredX / desiredLength;
+    const dz = desiredZ / desiredLength;
+    const look = MINION_AWARENESS.lookAhead;
+    const sideX = -dz;
+    const sideZ = dx;
+
+    // Three forward feelers: center and two angled side feelers.
+    const feelers = [
+        { x: dx, z: dz, weight: 1.0 },
+        { x: dx * 0.78 + sideX * 0.62, z: dz * 0.78 + sideZ * 0.62, weight: 0.72 },
+        { x: dx * 0.78 - sideX * 0.62, z: dz * 0.78 - sideZ * 0.62, weight: 0.72 }
+    ];
+
+    let steerX = dx;
+    let steerZ = dz;
+
+    for (const feeler of feelers) {
+        for (let step = 1; step <= 5; step++) {
+            const distance = look * step / 5;
+            const sx = data.x + feeler.x * distance;
+            const sz = data.z + feeler.z * distance;
+
+            if (!minionIsBlocked(sx, sz)) continue;
+
+            // Turn away from the blocked feeler, with stronger response
+            // for obstacles detected closer to the minion.
+            const strength = feeler.weight * (1.15 - distance / (look * 1.35));
+            steerX += -feeler.x * strength + sideX * Math.sign(
+                (data.x + sideX * 1.5) - sx
+            ) * strength * 0.45;
+            steerZ += -feeler.z * strength + sideZ * Math.sign(
+                (data.z + sideZ * 1.5) - sz
+            ) * strength * 0.45;
+            break;
+        }
+    }
+
+    // If the direct route is blocked, compare left and right probes and
+    // bias toward the side with more clearance to avoid indecisive wobble.
+    if (minionIsBlocked(data.x + dx * 2.2, data.z + dz * 2.2)) {
+        const leftClear = !minionIsBlocked(data.x + (dx + sideX) * 2.8, data.z + (dz + sideZ) * 2.8);
+        const rightClear = !minionIsBlocked(data.x + (dx - sideX) * 2.8, data.z + (dz - sideZ) * 2.8);
+        if (leftClear !== rightClear) {
+            const sign = leftClear ? 1 : -1;
+            steerX += sideX * sign * 1.8;
+            steerZ += sideZ * sign * 1.8;
+        }
+    }
+
+    const length = Math.hypot(steerX, steerZ) || 1;
+    return { x: steerX / length, z: steerZ / length };
 }
 
 function setMinionCount(count) {
@@ -1268,33 +1381,79 @@ function setMinionCount(count) {
 
 function updateMinionMatrices() {
     const matrixObject = new THREE.Object3D();
+    const delta = Math.min(clock.getDelta(), 0.033);
 
     for (let i = 0; i < currentMinionCount; i++) {
         const data = minionPositions[i];
+        const orbitAngle = data.angle + elapsedTime * 0.035;
+        const targetX = player.position.x + Math.cos(orbitAngle) * data.radius;
+        const targetZ = player.position.z + Math.sin(orbitAngle) * data.radius;
 
-        const angle = data.angle + elapsedTime * 0.035;
-        const radius = data.radius;
+        if (!data.initialized) {
+            data.x = targetX;
+            data.z = targetZ;
+            data.initialized = true;
+        }
 
-        const x = player.position.x + Math.cos(angle) * radius;
-        const z = player.position.z + Math.sin(angle) * radius;
+        const toTargetX = targetX - data.x;
+        const toTargetZ = targetZ - data.z;
+        const targetDistance = Math.hypot(toTargetX, toTargetZ);
+        const desired = targetDistance > 0.25
+            ? minionAvoidance(data, toTargetX, toTargetZ)
+            : { x: 0, z: 0 };
+
+        // Smooth acceleration and turning make units anticipate instead
+        // of snapping direction or teleporting through obstacles.
+        const desiredSpeed = Math.min(
+            MINION_AWARENESS.speed,
+            targetDistance * 1.8
+        );
+        const desiredVX = desired.x * desiredSpeed;
+        const desiredVZ = desired.z * desiredSpeed;
+        const blend = 1 - Math.exp(-MINION_AWARENESS.turnRate * delta);
+
+        data.vx += (desiredVX - data.vx) * blend;
+        data.vz += (desiredVZ - data.vz) * blend;
+
+        let nextX = data.x + data.vx * delta;
+        let nextZ = data.z + data.vz * delta;
+
+        // Final swept-step safety check: stop the component that would
+        // penetrate an obstacle, while retaining the clear axis.
+        if (minionIsBlocked(nextX, nextZ)) {
+            if (!minionIsBlocked(nextX, data.z)) {
+                nextZ = data.z;
+                data.vz *= 0.2;
+            } else if (!minionIsBlocked(data.x, nextZ)) {
+                nextX = data.x;
+                data.vx *= 0.2;
+            } else {
+                nextX = data.x;
+                nextZ = data.z;
+                data.vx *= -0.15;
+                data.vz *= -0.15;
+            }
+        }
+
+        data.x = nextX;
+        data.z = nextZ;
+
+        if (Math.hypot(data.vx, data.vz) > 0.08) {
+            const targetHeading = Math.atan2(data.vx, data.vz);
+            let angleDelta = targetHeading - data.heading;
+            angleDelta = Math.atan2(Math.sin(angleDelta), Math.cos(angleDelta));
+            data.heading += angleDelta * blend;
+        }
 
         const bob = Math.sin(elapsedTime * 2 + data.phase) * 0.035;
-
         matrixObject.position.set(
-            x,
-            terrainHeight(x, z) + 0.48 + bob,
-            z
+            data.x,
+            terrainHeight(data.x, data.z) + 0.48 + bob,
+            data.z
         );
-
-        matrixObject.rotation.set(
-            0,
-            -angle + Math.PI / 2,
-            0
-        );
-
+        matrixObject.rotation.set(0, data.heading, 0);
         matrixObject.scale.setScalar(0.85);
         matrixObject.updateMatrix();
-
         minions.setMatrixAt(i, matrixObject.matrix);
     }
 
