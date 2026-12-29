@@ -1,5 +1,8 @@
 import * as THREE from "../assets/vendor/three/0.170.0/build/three.module.js";
 import { MinionRoster, DEFAULT_SWARM, PERSONALITY_TRAITS } from "./minion-system.js";
+import { createRenderPipeline } from "./render-pipeline.js";
+import { createWorldEnvironment } from "./world-environment.js";
+import { initializeSimulationLibraries } from "./simulation-libraries.js";
 
 "use strict";
 
@@ -62,6 +65,9 @@ camera.position.copy(cameraOffset);
 camera.lookAt(0, 0, 0);
 camera.updateMatrixWorld(true);
 
+const renderPipeline = createRenderPipeline(renderer, scene, camera);
+let simulationLibraries = null;
+
 const clock = new THREE.Clock();
 
 let elapsedTime = 0;
@@ -79,7 +85,8 @@ let minionSimulationFrame = 0;
    LIGHTING
    ========================================================= */
 
-scene.add(new THREE.HemisphereLight(0xb9c7d8, 0x343027, 2.0));
+const hemisphereLight = new THREE.HemisphereLight(0xb9c7d8, 0x343027, 2.0);
+scene.add(hemisphereLight);
 
 const sunlight = new THREE.DirectionalLight(0xffe2b0, 2.2);
 sunlight.position.set(-35, 65, 25);
@@ -90,6 +97,7 @@ sunlight.shadow.camera.right = 90;
 sunlight.shadow.camera.top = 90;
 sunlight.shadow.camera.bottom = -90;
 scene.add(sunlight);
+scene.add(sunlight.target);
 
 /* =========================================================
    PROCEDURAL CHUNK WORLD
@@ -1262,7 +1270,7 @@ const worldWaterTestPond = new THREE.Mesh(
 
 worldWaterTestPond.position.set(
     0,
-    terrainHeight(0, 45) + 3.0,
+    terrainHeight(0, 45) + 0.25,
     45
 );
 
@@ -1271,6 +1279,13 @@ worldWaterTestPond.castShadow = false;
 worldWaterTestPond.receiveShadow = false;
 scene.add(worldWaterTestPond);
 
+const worldEnvironment = createWorldEnvironment({
+    scene,
+    hemisphereLight,
+    sunlight,
+    waterMaterial: worldWaterMaterial,
+    waterMesh: worldWaterTestPond
+});
 
 /* =========================================================
    MINION ARMY
@@ -1337,31 +1352,6 @@ function getMinionStageColor(minion, renderer) {
     return minionStageColorCache.get(key);
 }
 
-// Soft additive aura sprite that surrounds the selected minion's whole body.
-const glowCanvas = document.createElement("canvas");
-glowCanvas.width = 128;
-glowCanvas.height = 128;
-const glowContext = glowCanvas.getContext("2d");
-const glowGradient = glowContext.createRadialGradient(64, 64, 8, 64, 64, 62);
-glowGradient.addColorStop(0, "rgba(255,226,92,0.72)");
-glowGradient.addColorStop(0.28, "rgba(255,207,45,0.42)");
-glowGradient.addColorStop(0.58, "rgba(255,184,20,0.15)");
-glowGradient.addColorStop(1, "rgba(255,170,0,0)");
-glowContext.fillStyle = glowGradient;
-glowContext.fillRect(0, 0, 128, 128);
-const selectedGlowTexture = new THREE.CanvasTexture(glowCanvas);
-const selectedMinionGlow = new THREE.Sprite(new THREE.SpriteMaterial({
-    map: selectedGlowTexture,
-    color: 0xffed9a,
-    transparent: true,
-    opacity: 0.9,
-    blending: THREE.AdditiveBlending,
-    depthWrite: false
-}));
-selectedMinionGlow.scale.set(1.8, 2.15, 1);
-selectedMinionGlow.visible = false;
-selectedMinionGlow.renderOrder = 4;
-scene.add(selectedMinionGlow);
 let selectedMinionInstance = -1;
 
 const minionPositions = [];
@@ -1748,13 +1738,26 @@ function updateMinionMatrices(delta = 1 / 60) {
 
     if (selectedMinionInstance >= 0 && selectedMinionInstance < currentMinionCount) {
         const selectedPosition = minionPositions[selectedMinionInstance];
-        const pulse = 1 + Math.sin(elapsedTime * 4.5) * 0.07;
-        selectedMinionGlow.position.set(selectedPosition.x, selectedPosition.groundY + 0.72, selectedPosition.z);
-        selectedMinionGlow.scale.set(1.8 * pulse, 2.15 * pulse, 1);
-        selectedMinionGlow.material.opacity = 0.78 + Math.sin(elapsedTime * 4.5) * 0.12;
-        selectedMinionGlow.visible = true;
+        const selectedMinion = minionRoster.get("minion-" + (selectedMinionInstance + 1));
+        const selectedRenderer = minionRenderers.get(selectedMinion?.type) || minionRendererFallback;
+        const selectedStageScale = selectedMinion?.evolutionTier > 1
+            ? 1 + Math.min(0.42, (selectedMinion.evolutionTier - 1) * 0.14)
+            : 1;
+        const selectedBaseScale = selectedRenderer.baseScale || [1, 1, 1];
+        const selectedBob = Math.sin(elapsedTime * (selectedMinion?.personality?.traits?.includes("playful") ? 3.2 : 2) + selectedPosition.phase)
+            * (selectedMinion?.personality?.traits?.includes("playful") ? 0.075 : 0.035);
+        renderPipeline.setSelectedMinion(
+            selectedRenderer.geometry,
+            new THREE.Vector3(selectedPosition.x, selectedPosition.groundY + 0.48 + selectedBob, selectedPosition.z),
+            new THREE.Vector3(
+                0.85 * selectedBaseScale[0] * selectedStageScale,
+                0.85 * selectedBaseScale[1] * selectedStageScale,
+                0.85 * selectedBaseScale[2] * selectedStageScale
+            ),
+            new THREE.Euler(selectedMinion?.type === "crow" ? Math.PI / 2 : 0, selectedPosition.heading, 0)
+        );
     } else {
-        selectedMinionGlow.visible = false;
+        renderPipeline.clearSelection();
     }
 
     for (const renderer of minionRenderers.values()) {
@@ -2679,6 +2682,7 @@ function resize() {
     camera.updateProjectionMatrix();
 
     renderer.setSize(width, height);
+    renderPipeline.resize(width, height);
 }
 
 window.addEventListener("resize", resize);
@@ -2704,7 +2708,7 @@ function animate() {
     updateHUD(delta);
     updateWorldMap();
 
-    renderer.render(scene, camera);
+    renderPipeline.render(delta);
 }
 
 /* =========================================================
@@ -2712,6 +2716,12 @@ function animate() {
    ========================================================= */
 
 async function initializeGame() {
+    try {
+        simulationLibraries = await initializeSimulationLibraries();
+        console.info("Rapier physics and Yuka AI foundations initialized.");
+    } catch (error) {
+        console.warn("Rapier/Yuka initialization failed; visual systems remain available.", error);
+    }
     try {
         const [charactersResponse, typesResponse, classesResponse] = await Promise.all([
             fetch("data/characters.json", { cache: "no-store" }),
