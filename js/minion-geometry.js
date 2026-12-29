@@ -182,6 +182,48 @@ function buildSnake() {
     return parts;
 }
 
+
+function addStageFeatures(parts, typeId, stageId) {
+    const stage = String(stageId || "").toLowerCase();
+    const isAdvanced = ["warrior","builder","elite","stalker","raven","hunter","alpha","webber"].includes(stage);
+    const isElite = ["elite","stalker","alpha"].includes(stage);
+    if (typeId === "bug" || typeId === "vermin") {
+        if (["warrior","elite"].includes(stage)) {
+            addPairOfCones(parts, 0.105, 0.31, 0.17, 0.19, 0.045, 0.32, true);
+            addPart(parts,new THREE.OctahedronGeometry(0.105,0),{position:[0,0.29,-0.19],scale:[1.2,0.48,1.35],accent:true});
+        }
+        if (stage === "builder") {
+            addPart(parts,new THREE.BoxGeometry(0.24,0.055,0.16),{position:[0,0.31,0.02],rotation:[0.18,0,0],accent:true});
+            addPairOfCones(parts,0.13,0.22,0.31,0.13,0.035,0.65,false);
+        }
+        if (stage === "elite") {
+            addPart(parts,new THREE.ConeGeometry(0.045,0.32,5),{position:[0,0.22,-0.43],rotation:[Math.PI*0.42,0,0],accent:true});
+            addPart(parts,new THREE.OctahedronGeometry(0.13,0),{position:[0,0.30,-0.20],scale:[1.45,0.42,1.6]});
+        }
+    } else if (typeId === "spider") {
+        if (isAdvanced) {
+            for (const z of [-0.12,0.02]) addPairOfCones(parts,0.12,0.30,z,0.16,0.035,0.42,true);
+        }
+        if (isElite) {
+            addPairOfCones(parts,0.055,0.12,0.34,0.17,0.025,0.18,true);
+            addPart(parts,new THREE.OctahedronGeometry(0.17,0),{position:[0,0.28,-0.015],scale:[1.45,0.42,1.5],accent:true});
+        }
+    } else if (typeId === "crow") {
+        if (stage === "raven") {
+            addPart(parts,new THREE.ConeGeometry(0.075,0.24,5),{position:[0,0.40,-0.20],rotation:[-0.55,0,0],accent:true});
+            addPairOfCones(parts,0.10,0.24,-0.10,0.17,0.035,0.8,false);
+        }
+    } else if (typeId === "wolf") {
+        if (isAdvanced) {
+            for (const z of [-0.18,-0.04,0.10]) addPart(parts,new THREE.ConeGeometry(0.045,0.16,5),{position:[0,0.39,z],rotation:[0.22,0,0],accent:true});
+        }
+        if (isElite) {
+            addPairOfCones(parts,0.09,0.34,0.18,0.20,0.045,0.3,true);
+            addPart(parts,new THREE.OctahedronGeometry(0.13,0),{position:[0,0.31,-0.07],scale:[1.35,0.52,1.55],accent:true});
+        }
+    }
+}
+
 const BUILDERS = {
     bug: buildInsect,
     vermin: buildInsect,
@@ -198,12 +240,14 @@ const BUILDERS = {
  * Stage tint is supplied later by InstancedMesh.setColorAt; vertex colors
  * retain a subtle coat/accent distinction without adding another draw call.
  */
-export function createProceduralMinionGeometry(typeId = "bug") {
-    const key = String(typeId || "bug").toLowerCase();
+export function createProceduralMinionGeometry(typeId = "bug", stageId = "") {
+    const key = String(typeId || "bug").toLowerCase() + ":" + String(stageId || "");
     if (geometryCache.has(key)) return geometryCache.get(key);
 
-    const builder = BUILDERS[key] || buildInsect;
+    const normalizedType = String(typeId || "bug").toLowerCase();
+    const builder = BUILDERS[normalizedType] || buildInsect;
     const parts = builder();
+    addStageFeatures(parts, normalizedType, stageId);
     const merged = mergeGeometries(parts, false);
     for (const part of parts) part.dispose();
     if (!merged) throw new Error("Unable to build procedural minion geometry: " + key);
