@@ -1446,6 +1446,11 @@ function setMinionCount(count) {
 
     minions.count = currentMinionCount;
     minionRoster.ensureCount(currentMinionCount);
+    while (minionRoster.minions.size > currentMinionCount) {
+        const lastId = Array.from(minionRoster.minions.keys()).pop();
+        minionRoster.minions.delete(lastId);
+    }
+    refreshOrganization();
 
     const label = document.getElementById("minion-count");
 
