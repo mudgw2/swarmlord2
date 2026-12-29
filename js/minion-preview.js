@@ -48,7 +48,7 @@ export function mountMinionPreview(container, typeId = "bug", color = "#ffffff")
     observer.observe(container);
     function render(){if(disposed||raf)return;raf=requestAnimationFrame(()=>{raf=0;if(disposed)return;model.rotation.y+=pointerDown?0:0.003;model.rotation.y+=rotationVelocity;rotationVelocity*=0.88;renderer.render(scene,camera);render();});}
     render();
-    const cleanup=()=>{disposed=true;if(raf)cancelAnimationFrame(raf);observer.disconnect();resize.disconnect();renderer.domElement.removeEventListener("pointerdown",onDown);renderer.domElement.removeEventListener("pointermove",onMove);renderer.domElement.removeEventListener("pointerup",onUp);renderer.domElement.removeEventListener("pointercancel",onUp);renderer.domElement.removeEventListener("wheel",onWheel);geometry.dispose();material.dispose();renderer.dispose();renderer.domElement.remove();active.delete(container);};
+    const cleanup=()=>{disposed=true;if(raf)cancelAnimationFrame(raf);observer.disconnect();resize.disconnect();renderer.domElement.removeEventListener("pointerdown",onDown);renderer.domElement.removeEventListener("pointermove",onMove);renderer.domElement.removeEventListener("pointerup",onUp);renderer.domElement.removeEventListener("pointercancel",onUp);renderer.domElement.removeEventListener("wheel",onWheel);material.dispose();renderer.dispose();renderer.domElement.remove();active.delete(container);};
     active.set(container,cleanup);
     return cleanup;
 }
