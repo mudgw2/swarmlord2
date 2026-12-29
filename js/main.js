@@ -309,26 +309,34 @@ function baseTerrainHeight(x, z) {
     return broad * 18 + medium * 7 + ridges * 10 - 5 + fine * 0.8;
 }
 
-// The temporary test pond is carved into the terrain itself. Its inner
-// floor is level, then blends smoothly back into the surrounding landscape.
+// The temporary test pond is a true radial bowl. The water surface is
+// level, while the ground rises continuously from the deep center to the
+// shoreline, then blends back into the natural terrain.
 const WATER_BASIN_X = 0;
 const WATER_BASIN_Z = 45;
-const WATER_BASIN_FLOOR_RADIUS = 8.8;
+const WATER_BASIN_RADIUS = 8.8;
 const WATER_BASIN_RIM_RADIUS = 16;
 const WATER_BASIN_DEPTH = 3.6;
-const WATER_BASIN_FLOOR = baseTerrainHeight(WATER_BASIN_X, WATER_BASIN_Z) - WATER_BASIN_DEPTH;
+const WATER_BASIN_LEVEL = baseTerrainHeight(WATER_BASIN_X, WATER_BASIN_Z) - 0.6;
+const WATER_BASIN_FLOOR = WATER_BASIN_LEVEL - WATER_BASIN_DEPTH;
 
 function terrainHeight(x, z) {
     const naturalHeight = baseTerrainHeight(x, z);
     const distance = Math.hypot(x - WATER_BASIN_X, z - WATER_BASIN_Z);
+
+    if (distance <= WATER_BASIN_RADIUS) {
+        const radial = distance / WATER_BASIN_RADIUS;
+        return WATER_BASIN_LEVEL - WATER_BASIN_DEPTH * (1 - radial * radial);
+    }
+
     if (distance >= WATER_BASIN_RIM_RADIUS) return naturalHeight;
 
     const blend = THREE.MathUtils.smoothstep(
         distance,
-        WATER_BASIN_FLOOR_RADIUS,
+        WATER_BASIN_RADIUS,
         WATER_BASIN_RIM_RADIUS
     );
-    return THREE.MathUtils.lerp(WATER_BASIN_FLOOR, naturalHeight, blend);
+    return THREE.MathUtils.lerp(WATER_BASIN_LEVEL, naturalHeight, blend);
 }
 
 function getBiome(x, z) {
@@ -1287,7 +1295,7 @@ const worldWaterTestPond = new THREE.Mesh(
 
 worldWaterTestPond.position.set(
     WATER_BASIN_X,
-    WATER_BASIN_FLOOR + 1.35,
+    WATER_BASIN_LEVEL,
     WATER_BASIN_Z
 );
 
