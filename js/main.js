@@ -1292,6 +1292,16 @@ minions.frustumCulled = false;
 
 scene.add(minions);
 
+const selectedMinionGlow = new THREE.Mesh(
+    new THREE.TorusGeometry(0.62, 0.075, 8, 32),
+    new THREE.MeshBasicMaterial({ color: 0xffd84d, transparent: true, opacity: 0.95, depthWrite: false })
+);
+selectedMinionGlow.rotation.x = -Math.PI / 2;
+selectedMinionGlow.visible = false;
+selectedMinionGlow.renderOrder = 5;
+scene.add(selectedMinionGlow);
+let selectedMinionInstance = -1;
+
 const minionPositions = [];
 
 // Every active minion has an individual identity and persistent gameplay data.
@@ -1558,6 +1568,14 @@ function updateMinionMatrices(delta = 1 / 60) {
         minions.setMatrixAt(i, matrixObject.matrix);
     }
 
+    if (selectedMinionInstance >= 0 && selectedMinionInstance < currentMinionCount) {
+        const selectedPosition = minionPositions[selectedMinionInstance];
+        selectedMinionGlow.position.set(selectedPosition.x, selectedPosition.groundY + 0.035, selectedPosition.z);
+        selectedMinionGlow.visible = true;
+    } else {
+        selectedMinionGlow.visible = false;
+    }
+
     minions.instanceMatrix.needsUpdate = true;
     minionUpdateMs = performance.now() - updateStarted;
 }
@@ -1735,6 +1753,7 @@ function openMinionDetails(id) {
     const minion = minionRoster.get(id);
     if (!minion || !minionDetails) return;
     selectedMinionId = id;
+    selectedMinionInstance = Math.max(0, Number(String(id).replace(/^minion-/, "")) - 1);
     document.getElementById("detail-title").textContent = "MINION PROFILE — " + getMinionDisplayName(minion);
     document.getElementById("detail-type").textContent = minion.type;
     document.getElementById("detail-level").textContent = minion.level;
@@ -1758,8 +1777,8 @@ document.getElementById("detail-rank")?.addEventListener("change", event => {
 });
 
 document.getElementById("detail-close")?.addEventListener("click", () => {
-    minionDetails?.classList.add("hidden");
     selectedMinionId = null;
+    selectedMinionInstance = -1;
     refreshOrganization();
 });
 
@@ -1775,6 +1794,7 @@ document.getElementById("detail-save")?.addEventListener("click", () => {
         minionRoster.assign(minion.id, leaderId);
         minionDetails.classList.add("hidden");
         selectedMinionId = null;
+        selectedMinionInstance = -1;
         refreshOrganization();
     } catch (exception) {
         error.textContent = exception.message;
@@ -1798,37 +1818,44 @@ document.getElementById("org-hover-view")?.addEventListener("click", () => {
 });
 
 
-/* MOVABLE, COLLAPSIBLE HUD WINDOWS */
+/* MOVABLE WINDOWS: click title to collapse; X closes the window. */
 function makeWindowInteractive(panel, titlebar, options = {}) {
     if (!panel || !titlebar || panel.dataset.windowReady) return;
     panel.dataset.windowReady = "1";
     titlebar.classList.add("window-titlebar");
-    let collapseButton = options.collapseButton || null;
-    if (!collapseButton) {
-        collapseButton = document.createElement("button");
-        collapseButton.type = "button";
-        collapseButton.className = "icon-button window-collapse";
-        collapseButton.textContent = "−";
-        collapseButton.setAttribute("aria-label", "Collapse window");
-        titlebar.appendChild(collapseButton);
+
+    const closeButton = options.closeButton || document.createElement("button");
+    if (!options.closeButton) {
+        closeButton.type = "button";
+        closeButton.className = "icon-button window-close";
+        closeButton.textContent = "×";
+        closeButton.title = "Close window";
+        closeButton.setAttribute("aria-label", "Close window");
+        titlebar.appendChild(closeButton);
     } else {
-        collapseButton.classList.add("window-collapse");
-        collapseButton.setAttribute("aria-label", "Collapse window");
+        closeButton.classList.add("window-close");
+        closeButton.textContent = "×";
+        closeButton.title = "Close window";
+        closeButton.setAttribute("aria-label", "Close window");
     }
-    collapseButton.addEventListener("click", event => {
+    closeButton.addEventListener("click", event => {
         event.stopPropagation();
-        const collapsed = panel.classList.toggle("window-collapsed");
-        collapseButton.textContent = collapsed ? "+" : "−";
-        collapseButton.setAttribute("aria-label", collapsed ? "Expand window" : "Collapse window");
+        panel.classList.add("hidden");
+        panel.classList.remove("window-collapsed");
     });
 
-    let dragging = false;
+    let dragging = false, moved = false;
     let startX = 0, startY = 0, originLeft = 0, originTop = 0;
-    titlebar.addEventListener("pointerdown", event => {
+    titlebar.addEventListener("click", event => {
         if (event.target.closest("button, input, select, a")) return;
-        if (event.button !== 0) return;
+        if (moved) { moved = false; return; }
+        panel.classList.toggle("window-collapsed");
+    });
+    titlebar.addEventListener("pointerdown", event => {
+        if (event.target.closest("button, input, select, a") || event.button !== 0) return;
         const rect = panel.getBoundingClientRect();
         dragging = true;
+        moved = false;
         startX = event.clientX;
         startY = event.clientY;
         originLeft = rect.left;
@@ -1838,14 +1865,14 @@ function makeWindowInteractive(panel, titlebar, options = {}) {
         panel.style.right = "auto";
         panel.style.bottom = "auto";
         titlebar.setPointerCapture?.(event.pointerId);
-        event.preventDefault();
     });
     titlebar.addEventListener("pointermove", event => {
         if (!dragging) return;
-        const maxLeft = Math.max(0, window.innerWidth - (panel.classList.contains("window-collapsed") ? 90 : 80));
-        const maxTop = Math.max(0, window.innerHeight - 35);
-        panel.style.left = Math.max(0, Math.min(maxLeft, originLeft + event.clientX - startX)) + "px";
-        panel.style.top = Math.max(0, Math.min(maxTop, originTop + event.clientY - startY)) + "px";
+        const dx = event.clientX - startX, dy = event.clientY - startY;
+        if (Math.abs(dx) + Math.abs(dy) > 4) moved = true;
+        if (!moved) return;
+        panel.style.left = Math.max(0, Math.min(window.innerWidth - 70, originLeft + dx)) + "px";
+        panel.style.top = Math.max(0, Math.min(window.innerHeight - 32, originTop + dy)) + "px";
     });
     const stopDrag = () => { dragging = false; };
     titlebar.addEventListener("pointerup", stopDrag);
@@ -1854,14 +1881,11 @@ function makeWindowInteractive(panel, titlebar, options = {}) {
 
 makeWindowInteractive(document.querySelector(".status-panel"), document.querySelector(".status-panel .panel-heading"));
 makeWindowInteractive(document.querySelector(".army-panel"), document.querySelector(".army-panel .panel-heading"));
-makeWindowInteractive(document.getElementById("world-map-panel"), document.querySelector("#world-map-panel .world-map-heading"), {
-    collapseButton: document.getElementById("world-map-zoom-out")?.parentElement?.querySelector(".window-collapse")
-});
+makeWindowInteractive(document.getElementById("world-map-panel"), document.querySelector("#world-map-panel .world-map-heading"));
 makeWindowInteractive(orgPanel, orgPanel?.querySelector(".org-header"), {
-    collapseButton: document.getElementById("org-collapse")
+    closeButton: document.getElementById("org-collapse")
 });
 makeWindowInteractive(minionDetails, minionDetails?.querySelector(".details-header"));
-
 
 function closeEscapeMenu() {
     escapeMenu?.classList.add("hidden");
