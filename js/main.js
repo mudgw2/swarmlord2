@@ -3256,8 +3256,10 @@ function isFormElementFocused() {
     const active = document.activeElement;
     if (!active) return false;
 
+    // Buttons may retain focus after a click; that must not disable game hotkeys.
+    // Only text-entry controls should capture keyboard input.
     return active.matches(
-        "input, textarea, select, button, [contenteditable='true'], [role='textbox']"
+        "input, textarea, select, [contenteditable='true'], [role='textbox']"
     ) || Boolean(active.closest("[contenteditable='true'], [role='textbox']"));
 }
 
