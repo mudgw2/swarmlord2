@@ -22,6 +22,36 @@ export const LEADERSHIP = Object.freeze({
     TIER_3: 3
 });
 
+export const PERSONALITY_TRAITS = Object.freeze({
+    aggressive: { name: "Aggressive", description: "More eager to engage enemies.", effects: { aggression: 0.35 } },
+    fearless: { name: "Fearless", description: "Holds its ground and moves decisively.", effects: { fearResistance: 1, speed: 1.08 } },
+    guardian: { name: "Guardian", description: "Stays close to and prioritizes its assigned leader.", effects: { protectLeader: true } },
+    devoted: { name: "Devoted", description: "Strongly favors protecting its assigned leader.", effects: { protectLeader: true, loyalty: 0.5 } },
+    bodyguard: { name: "Bodyguard", description: "Keeps the Master as its highest protection priority.", effects: { protectMaster: true, loyalty: 0.35 } },
+    cautious: { name: "Cautious", description: "Moves carefully and avoids unnecessary danger.", effects: { speed: 0.88, caution: 0.35 } },
+    cowardly: { name: "Cowardly", description: "More likely to retreat when badly hurt.", effects: { retreatThreshold: 0.35 } },
+    independent: { name: "Independent", description: "Wanders farther from the main group.", effects: { formationRadius: 1.35 } },
+    playful: { name: "Playful", description: "Has a lively, bouncy idle manner.", effects: { playful: true } },
+    stubborn: { name: "Stubborn", description: "Reluctant to abandon its current focus.", effects: { stubbornness: 0.4 } },
+    pyrophobic: { name: "Pyrophobic", description: "Strongly avoids nearby fire.", effects: { avoidFire: true } },
+    pack_minded: { name: "Pack-minded", description: "Prefers staying near other allied minions.", effects: { packAffinity: 0.4 } }
+});
+
+const PERSONALITY_IDS = Object.keys(PERSONALITY_TRAITS);
+function stableHash(value) {
+    let hash = 2166136261;
+    for (let i = 0; i < String(value).length; i++) {
+        hash ^= String(value).charCodeAt(i);
+        hash = Math.imul(hash, 16777619);
+    }
+    return hash >>> 0;
+}
+function chooseNewTrait(minion, salt = 0) {
+    const available = PERSONALITY_IDS.filter(id => !minion.personality.traits.includes(id));
+    if (!available.length) return null;
+    return available[(stableHash(minion.id + ":" + minion.level + ":" + salt) % available.length)];
+}
+
 const DEFAULT_STATS = Object.freeze({
     maxHp: 100,
     hp: 100,
@@ -58,8 +88,17 @@ export class MinionRoster {
             abilities: Array.isArray(overrides.abilities)
                 ? [...overrides.abilities]
                 : [],
-            status: overrides.status || "alive"
+            status: overrides.status || "alive",
+            personality: {
+                traits: Array.isArray(overrides.personality?.traits)
+                    ? [...new Set(overrides.personality.traits.filter(id => PERSONALITY_TRAITS[id]))]
+                    : []
+            }
         };
+        if (!minion.personality.traits.length) {
+            const initialTrait = PERSONALITY_IDS[stableHash(id) % PERSONALITY_IDS.length];
+            minion.personality.traits.push(initialTrait);
+        }
 
         this.validateMinion(minion);
         this.minions.set(id, minion);
@@ -72,6 +111,30 @@ export class MinionRoster {
 
     get(id) {
         return this.minions.get(id) || null;
+    }
+
+    addExperience(id, amount) {
+        const minion = this.require(id);
+        minion.xp += Math.max(0, Number(amount) || 0);
+        const newTraits = [];
+        while (minion.xp >= minion.level * 100) {
+            minion.xp -= minion.level * 100;
+            minion.level++;
+            const trait = chooseNewTrait(minion, newTraits.length);
+            if (trait) {
+                minion.personality.traits.push(trait);
+                newTraits.push(trait);
+            }
+        }
+        return { minion, levelsGained: newTraits.length, newTraits };
+    }
+
+    getPersonality(id) {
+        const minion = this.require(id);
+        return minion.personality.traits.map(traitId => ({
+            id: traitId,
+            ...PERSONALITY_TRAITS[traitId]
+        }));
     }
 
     getLeadershipTitle(tier) {
