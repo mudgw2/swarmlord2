@@ -27,8 +27,8 @@ const DEFAULT_GAME_SETTINGS = {
         forestDensity: 78,
         groveSize: 65,
         openCopses: 32,
-        treeSpacing: 4.2,
-        maxTreesPerChunk: 1600
+        treeSpacing: 3.2,
+        maxTreesPerChunk: 3000
     }
 };
 
@@ -60,7 +60,7 @@ async function loadGameSettings() {
                 openCopses: integer(world.vegetation?.openCopses, DEFAULT_GAME_SETTINGS.vegetation.openCopses, 0, 100),
                 treeSpacing: (() => {
                     const value = Number(world.vegetation?.treeSpacing);
-                    return Number.isFinite(value) ? Math.max(2.5, Math.min(8, value)) : DEFAULT_GAME_SETTINGS.vegetation.treeSpacing;
+                    return Number.isFinite(value) ? Math.max(2.2, Math.min(8, value)) : DEFAULT_GAME_SETTINGS.vegetation.treeSpacing;
                 })(),
                 maxTreesPerChunk: integer(world.vegetation?.maxTreesPerChunk, DEFAULT_GAME_SETTINGS.vegetation.maxTreesPerChunk, 300, 4000)
             }
@@ -76,7 +76,7 @@ const GAME_SETTINGS = await loadGameSettings();
 
 // Change this when procedural terrain/biome generation rules change. The
 // cache scope includes this version, world seed and chunk dimensions.
-const WORLD_GENERATOR_VERSION = 8;
+const WORLD_GENERATOR_VERSION = 9;
 // Vegetation controls affect completed chunk snapshots too. Include their
 // normalized values in the cache scope so changing World Settings cannot
 // silently restore trees generated with the previous settings.
@@ -867,51 +867,57 @@ async function buildWorldChunk(cx, cz) {
     }
 
     // ---------------------------------------------------------
-    // WOODLAND ECOLOGY
-    // Broad habitat regions contain overlapping groves. Each grove has a
-    // dense core and a ragged thinning edge; open biomes get smaller copses.
-    // Candidate positions use one global jittered grid, so chunk boundaries
-    // remain deterministic and vegetation never restarts at a chunk edge.
+    // FOREST STAND GENERATION
+    // Forests are continuous spatial regions first; trees populate those
+    // regions at high density. Local noise creates irregular clearings and
+    // ragged edges, rather than independently scattering isolated trees.
+    // All fields and candidate positions use absolute world coordinates.
     // ---------------------------------------------------------
 
-    const treeSpacing = GAME_SETTINGS.vegetation.treeSpacing;
+    const vegetation = GAME_SETTINGS.vegetation;
+    const treeSpacing = vegetation.treeSpacing;
     const treeMinX = Math.floor((cx * size - half) / treeSpacing);
     const treeMaxX = Math.ceil((cx * size + half) / treeSpacing);
     const treeMinZ = Math.floor((cz * size - half) / treeSpacing);
     const treeMaxZ = Math.ceil((cz * size + half) / treeSpacing);
-    const vegetation = GAME_SETTINGS.vegetation;
     const forestCoverage = vegetation.forestCoverage / 100;
     const forestDensity = vegetation.forestDensity / 100;
     const groveSize = vegetation.groveSize / 100;
     const openCopses = vegetation.openCopses / 100;
-    const forestStart = 0.64 - forestCoverage * 0.20;
-    const forestEnd = forestStart + 0.19;
-    const groveCellSize = 46 + groveSize * 12;
-    const groveRadius = 17 + groveSize * 12;
-    const copseRadius = 7 + groveSize * 5;
 
-    function groveInfluence(wx, wz, cellSize, radius, salt) {
-        const cellX = Math.floor(wx / cellSize);
-        const cellZ = Math.floor(wz / cellSize);
+    // Large connected habitat regions, with a broad irregular boundary.
+    const forestRegionScale = 390 + groveSize * 150;
+    const forestThreshold = 0.29 + (1 - forestCoverage) * 0.30;
+    const forestEdgeWidth = 0.13;
+
+    // Smaller-scale canopy variation creates glades and uneven stand density.
+    const clearingScale = 30 + groveSize * 48;
+    const clearingThreshold = 0.19 + (1 - forestDensity) * 0.12;
+
+    const copseCellSize = 72 + groveSize * 42;
+    const copseRadius = 10 + groveSize * 11;
+
+    function nearestCopseInfluence(wx, wz) {
+        const cellX = Math.floor(wx / copseCellSize);
+        const cellZ = Math.floor(wz / copseCellSize);
         let nearest = Infinity;
         for (let ox = -1; ox <= 1; ox++) {
             for (let oz = -1; oz <= 1; oz++) {
                 const gx = cellX + ox;
                 const gz = cellZ + oz;
                 const centerX = (gx + 0.5 +
-                    (worldHash(gx, gz, WORLD.seed + salt) - 0.5) * 0.52) * cellSize;
+                    (worldHash(gx, gz, WORLD.seed + 611) - 0.5) * 0.76) * copseCellSize;
                 const centerZ = (gz + 0.5 +
-                    (worldHash(gx, gz, WORLD.seed + salt + 1) - 0.5) * 0.52) * cellSize;
+                    (worldHash(gx, gz, WORLD.seed + 612) - 0.5) * 0.76) * copseCellSize;
                 nearest = Math.min(nearest, Math.hypot(wx - centerX, wz - centerZ));
             }
         }
-        return 1 - THREE.MathUtils.smoothstep(nearest, radius * 0.48, radius);
+        return 1 - THREE.MathUtils.smoothstep(nearest, copseRadius * 0.52, copseRadius);
     }
 
-    // Deterministic blue-noise thinning prevents neighboring candidates from
-    // bunching into collisions or retaining a visible square-grid rhythm.
-    // The same world-space test is used by every chunk, including at seams.
-    const minimumTreeDistance = treeSpacing * 0.58;
+    // Deterministic blue-noise thinning enforces physical spacing while
+    // retaining a globally consistent result across adjacent chunks.
+    const minimumTreeDistance = treeSpacing * 0.60;
     const minimumTreeDistanceSq = minimumTreeDistance * minimumTreeDistance;
     function winsTreeSpacing(gx, gz, wx, wz) {
         const priority = worldHash(gx, gz, WORLD.seed + 303);
@@ -944,61 +950,60 @@ async function buildWorldChunk(cx, cz) {
                 (worldHash(gx, gz, WORLD.seed + 101) - 0.5) * 0.94) * treeSpacing;
             const wz = (gz + 0.5 +
                 (worldHash(gx, gz, WORLD.seed + 202) - 0.5) * 0.94) * treeSpacing;
-
             const x = wx - cx * size;
             const z = wz - cz * size;
 
-            if (x < -half + 2 || x > half - 2 ||
-                z < -half + 2 || z > half - 2) continue;
+            // Half-open chunk ownership prevents both seams and duplicate trees.
+            if (x < -half || x >= half || z < -half || z >= half) continue;
             if (Math.hypot(wx, wz) < 14) continue;
             if (isInsideWaterTestExclusion(wx, wz) || riverDistanceAt(wx, wz) < 5.35) continue;
 
             const biome = getBiome(wx, wz);
             if (biome === "highlands") continue;
 
-            const suitability = forestSuitability(wx, wz);
-            const forestMass = valueNoise(wx + 7200, wz - 6100, 310);
-            const forestRegion = THREE.MathUtils.smoothstep(forestMass, forestStart, forestEnd);
-            const grove = groveInfluence(wx, wz, groveCellSize, groveRadius, 611);
-            const copse = groveInfluence(wx, wz, groveCellSize, copseRadius, 811);
-            const ecologicalSuitability = 0.28 + suitability * 0.72;
+            const slope = environmentalSlope(wx, wz);
+            if (slope > 1.45) continue;
 
             let density = 0;
+
             if (biome === "forest") {
-                // Forest regions are broad habitat zones. Grove centers create
-                // dense stands; overlapping edges and occasional glades break
-                // up the canopy instead of producing a uniform carpet.
-                density = forestRegion * (0.12 + grove * 0.88) *
-                    (0.28 + forestDensity * 0.72) * ecologicalSuitability;
+                // A broad stand mask establishes where the forest exists.
+                const standField = valueNoise(wx + 7200, wz - 6100, forestRegionScale);
+                const stand = THREE.MathUtils.smoothstep(
+                    standField, forestThreshold, forestThreshold + forestEdgeWidth
+                );
+
+                // Irregular clearings break up the canopy without reducing the
+                // whole forest to isolated random survivors.
+                const clearingField = valueNoise(wx - 8300, wz + 4900, clearingScale);
+                const canopy = THREE.MathUtils.smoothstep(
+                    clearingField, clearingThreshold, clearingThreshold + 0.20
+                );
+
+                const { temperature, moisture, elevation } = biomeClimate(wx, wz);
+                let habitat = THREE.MathUtils.clamp((moisture - 0.48) / 0.30, 0.62, 1);
+                habitat *= THREE.MathUtils.clamp(1 - Math.max(0, elevation - 13) / 30, 0.55, 1);
+                habitat *= THREE.MathUtils.clamp(1 - Math.max(0, temperature - 0.88) * 1.5, 0.75, 1);
+
+                const interiorDensity = 0.76 + forestDensity * 0.22;
+                density = stand * canopy * interiorDensity * habitat;
             } else if (biome === "marsh") {
-                density = 0.30 * copse * ecologicalSuitability;
+                density = nearestCopseInfluence(wx, wz) * openCopses * 0.52;
             } else if (biome === "grassland") {
-                density = 0.34 * openCopses * copse * ecologicalSuitability;
+                density = nearestCopseInfluence(wx, wz) * openCopses * 0.78;
             } else if (biome === "meadow") {
-                density = 0.075 * openCopses * copse * ecologicalSuitability;
+                density = nearestCopseInfluence(wx, wz) * openCopses * 0.24;
             }
 
-            if (worldHash(gx, gz, WORLD.seed + 333) > density) continue;
+            if (density <= 0.015 || worldHash(gx, gz, WORLD.seed + 333) > density) continue;
             if (!winsTreeSpacing(gx, gz, wx, wz)) continue;
-
-            // Avoid bare rock and extreme slopes, but allow trees along
-            // realistic forest margins and on gentle upland terrain.
-            const groundColor = getBiomeColor(wx, wz);
-            const groundHsl = { h: 0, s: 0, l: 0 };
-            groundColor.getHSL(groundHsl);
-            if (groundHsl.s < 0.16 ||
-                groundHsl.h < 0.15 || groundHsl.h > 0.46) continue;
 
             const y = terrainHeight(wx, wz);
             const sizeVariation = worldHash(gx, gz, WORLD.seed + 404);
-            const scale = 0.72 + sizeVariation * 0.88;
+            const scale = 0.78 + sizeVariation * 0.78;
 
             object.position.set(x, y, z);
-            object.rotation.set(
-                0,
-                worldHash(gx, gz, WORLD.seed + 505) * Math.PI * 2,
-                0
-            );
+            object.rotation.set(0, worldHash(gx, gz, WORLD.seed + 505) * Math.PI * 2, 0);
             object.scale.setScalar(scale);
             object.updateMatrix();
 
@@ -1008,11 +1013,9 @@ async function buildWorldChunk(cx, cz) {
             const treeObstacle = { x: wx, z: wz, radius: 0.78 * scale, type: "tree" };
             chunkObstacles.push(treeObstacle);
             registerWorldObstacle(treeObstacle);
-
             placedTrees++;
         }
     }
-
     trees.count = placedTrees;
     trunks.count = placedTrees;
 
