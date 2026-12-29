@@ -28,7 +28,18 @@ export async function createChunkDataCache({
         max: MEMORY_CHUNK_LIMIT,
         maxSize: MAX_MEMORY_BYTES,
         sizeCalculation(value) {
-            return value?.byteLength || 0;
+            // Estimate structured-clone memory for plain objects and typed arrays.
+            const seen = new Set();
+            function measure(item) {
+                if (item == null || typeof item !== "object" || seen.has(item)) return 0;
+                seen.add(item);
+                if (ArrayBuffer.isView(item)) return item.byteLength;
+                if (item instanceof ArrayBuffer) return item.byteLength;
+                let total = 0;
+                for (const child of Object.values(item)) total += measure(child);
+                return total;
+            }
+            return measure(value);
         }
     });
 
