@@ -1,4 +1,4 @@
-import * as THREE from "../assets/vendor/three/0.170.0/build/three.module.js";
+import * as THREE from "three";
 
 const deerGeometry = buildAnimalGeometry([
     ["sphere", [0, 0.92, 0], [0.82, 0.36, 0.29]],
