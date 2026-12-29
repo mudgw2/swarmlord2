@@ -67,15 +67,11 @@ camera.updateMatrixWorld(true);
 
 const renderPipeline = createRenderPipeline(renderer, scene, camera);
 let simulationLibraries = null;
-let depthOfFieldEnabled = false;
 const depthOfFieldToggle = document.getElementById("dof-toggle");
 if (depthOfFieldToggle) {
-    depthOfFieldToggle.addEventListener("click", () => {
-        depthOfFieldEnabled = !depthOfFieldEnabled;
-        renderPipeline.setDepthOfField(depthOfFieldEnabled);
-        depthOfFieldToggle.setAttribute("aria-pressed", String(depthOfFieldEnabled));
-        depthOfFieldToggle.textContent = "CINEMATIC: " + (depthOfFieldEnabled ? "ON" : "OFF");
-    });
+    depthOfFieldToggle.disabled = true;
+    depthOfFieldToggle.textContent = "CINEMATIC: UNAVAILABLE";
+    depthOfFieldToggle.title = "Depth of field is disabled until a camera-correct implementation is ready.";
 }
 
 const clock = new THREE.Clock();
@@ -2700,9 +2696,6 @@ function animate() {
     updateHUD(delta);
     updateWorldMap();
 
-    if (depthOfFieldEnabled) {
-        renderPipeline.setDepthOfFieldFocus(camera.position.distanceTo(player.position));
-    }
     renderPipeline.render(delta);
 }
 
