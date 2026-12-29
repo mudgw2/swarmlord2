@@ -96,7 +96,13 @@ let minionSimulationFrame = 0;
    LIGHTING
    ========================================================= */
 
-const hemisphereLight = new THREE.HemisphereLight(0xb9c7d8, 0x343027, 2.0);
+// Broad ambient fill prevents terrain facing away from the directional
+// light from collapsing into near-black. This is deliberately independent
+// of shadow maps, which remain disabled.
+const ambientFillLight = new THREE.AmbientLight(0xffffff, 0.85);
+scene.add(ambientFillLight);
+
+const hemisphereLight = new THREE.HemisphereLight(0xcbd8e8, 0x514a38, 2.0);
 scene.add(hemisphereLight);
 
 const sunlight = new THREE.DirectionalLight(0xffe2b0, 2.2);
