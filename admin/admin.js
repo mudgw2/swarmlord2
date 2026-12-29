@@ -1,6 +1,6 @@
 (()=>{
 const parse=id=>JSON.parse(document.getElementById(id)?.textContent||'{}');
-const minionData=parse('minion-data'),classData=parse('class-data'),titleData=parse('title-data'),characterData=parse('character-data');
+const minionData=parse('minion-data'),classData=parse('class-data'),raceData=parse('race-data'),titleData=parse('title-data'),characterData=parse('character-data');
 const $=(tag,cls,text)=>{const n=document.createElement(tag);if(cls)n.className=cls;if(text!==undefined)n.textContent=text;return n};
 const input=(label,value,type='text',cls='')=>{const wrap=$('label','field '+cls,label),el=$('input');el.type=type;el.value=value??'';wrap.append(el);return wrap};
 const select=(label,value,options,cls='')=>{const wrap=$('label','field '+cls,label),el=$('select');options.forEach(o=>{const op=$('option','',o.label);op.value=o.value;el.append(op)});el.value=value??'';wrap.append(el);return wrap};
@@ -12,6 +12,8 @@ const classList=document.getElementById('class-list');
 const titleList=document.getElementById('title-list');
 const characterList=document.getElementById('character-list');
 const playerClasses=Array.isArray(classData.classes)?classData.classes:[];
+const races=Array.isArray(raceData.races)?raceData.races:[];
+const raceList=document.getElementById('race-list');
 function renderStage(stage={},typeCard){
 const card=$('div','stage-card'),title=$('div','stage-title','Evolution Stage');
 const remove=button('Remove stage','remove-button',()=>card.remove());title.append(remove);card.append(title);
@@ -34,6 +36,21 @@ const sub=$('div','subheading','Evolution Stages');const add=button('＋ Add Sta
 const stageList=$('div','stage-list');(type.stages||[]).forEach(s=>stageList.append(renderStage(s,card)));card.append(stageList);
 typeList.append(card);
 }
+function renderRace(item={}){
+ const card=$('article','editor-card race-card');card.dataset.race='1';
+ const top=$('div','card-top'),heading=$('h3','',item.name||'New Race');
+ top.append(heading,button('Remove race','remove-button',()=>card.remove()));card.append(top);
+ const grid=$('div','field-grid');
+ const add=(key,label,value,type='text',wide=false)=>{const w=input(label,value,type,wide?'wide':'');w.querySelector('input').dataset.key=key;grid.append(w);};
+ add('id','Race ID',item.id||'new-race');add('name','Race name',item.name||'New Race');add('description','Description',item.description||'', 'text',true);
+ const stats=item.statModifiers||{};
+ [['maxHp','Maximum health'],['attack','Attack'],['defense','Defense'],['speed','Movement speed']].forEach(([key,label])=>add('modifier:'+key,label+' modifier',stats[key]??0,'number'));
+ add('traits','Racial traits (comma separated)',(item.traits||[]).join(','),'text',true);
+ add('appearance','Appearance profile',item.appearance||item.id||'human');
+ card.append(grid);raceList.append(card);
+}
+races.forEach(renderRace);
+document.getElementById('add-race')?.addEventListener('click',()=>renderRace({id:'new-race-'+Date.now(),name:'New Race',statModifiers:{},traits:[]}));
 function renderClass(item={}){
 const card=$('article','editor-card');card.dataset.class='1';const top=$('div','card-top'),heading=$('h3','',item.name||'New Player Class');top.append(heading,button('Remove class','remove-button',()=>card.remove()));card.append(top);
 const typeOptions=types.map(t=>({value:t.id,label:t.name||t.id}));const typeSelect=select('Primary starting minion type',item.primaryMinionType||typeOptions[0]?.value,typeOptions);typeSelect.querySelector('select').dataset.key='primaryMinionType';
@@ -98,6 +115,7 @@ function renderCharacter(item={}){
  const grid=$('div','field-grid');
  const addField=(key,label,value,type='text')=>{const w=input(label,value,type);w.querySelector('input').dataset.key=key;grid.append(w);};
  addField('id','Character ID',item.id||'new-character');addField('name','Character name',item.name||'New Character');
+ const raceField=select('Character race',item.raceId||races[0]?.id||'',races.map(r=>({value:r.id,label:r.name||r.id})));raceField.querySelector('select').dataset.key='raceId';grid.append(raceField);
  const classField=select('Player class',item.classId||playerClasses[0]?.id||'',playerClasses.map(c=>({value:c.id,label:c.name||c.id})));const classSelect=classField.querySelector('select');classSelect.dataset.key='classId';grid.append(classField);
  addField('level','Level',item.level??1,'number');addField('xp','Experience',item.xp??0,'number');
  const stats=item.stats||{};addField('maxHp','Maximum health',stats.maxHp??100,'number');addField('hp','Current health',stats.hp??stats.maxHp??100,'number');addField('attack','Attack',stats.attack??10,'number');addField('defense','Defense',stats.defense??5,'number');addField('speed','Movement speed',stats.speed??9,'number');
@@ -124,8 +142,8 @@ function renderCharacter(item={}){
  secondaryHeading.append(button('＋ Add Minion Choice','add-button',()=>addSecondary()));card.append(secondaryHeading,secondaryList);characterList.append(card);
 }
 (characterData.characters||[]).forEach(renderCharacter);
-if(!characterList.children.length)renderCharacter({id:'test-commander',name:'Test Commander',level:1,xp:0,stats:{maxHp:100,hp:100,attack:10,defense:5,speed:9},primaryMinionType:'bug',startingStage:'larva',startingQuantity:100});
-document.getElementById('add-character')?.addEventListener('click',()=>renderCharacter({id:'new-character-'+Date.now(),name:'New Character',level:1,xp:0,stats:{maxHp:100,hp:100,attack:10,defense:5,speed:9},primaryMinionType:types[0]?.id,startingStage:types[0]?.stages?.[0]?.id,startingQuantity:100}));
+if(!characterList.children.length)renderCharacter({id:'test-commander',raceId:races[0]?.id||'human',name:'Test Commander',level:1,xp:0,stats:{maxHp:100,hp:100,attack:10,defense:5,speed:9},primaryMinionType:'bug',startingStage:'larva',startingQuantity:100});
+document.getElementById('add-character')?.addEventListener('click',()=>renderCharacter({id:'new-character-'+Date.now(),raceId:races[0]?.id||'human',name:'New Character',level:1,xp:0,stats:{maxHp:100,hp:100,attack:10,defense:5,speed:9},primaryMinionType:types[0]?.id,startingStage:types[0]?.stages?.[0]?.id,startingQuantity:100}));
 
 
 document.getElementById('add-type')?.addEventListener('click',()=>renderType({id:'new-type',name:'New Minion Type',roles:[],stages:[]}));
@@ -134,7 +152,14 @@ document.querySelectorAll('[data-tab]').forEach(b=>b.addEventListener('click',()
 document.querySelectorAll('.data-form').forEach(form=>form.addEventListener('submit',event=>{
 const kind=form.dataset.kind;
 let data;
-if(kind==='characters'){
+if(kind==='races'){
+ const result=[...raceList.querySelectorAll('[data-race]')].map(card=>{
+  const v=Object.fromEntries([...card.querySelectorAll('[data-key]')].map(el=>[el.dataset.key,el.type==='number'?Number(el.value):el.value]));
+  const statModifiers={};['maxHp','attack','defense','speed'].forEach(key=>{statModifiers[key]=Number(v['modifier:'+key])||0;delete v['modifier:'+key];});
+  return {...v,statModifiers,traits:(v.traits||'').split(',').map(x=>x.trim()).filter(Boolean)};
+ });
+ data={schemaVersion:1,races:result};
+}else if(kind==='characters'){
  const cards=[...characterList.querySelectorAll('[data-character]')];
  const characters=cards.map(card=>{const v=Object.fromEntries([...card.querySelectorAll('[data-key]')].map(el=>[el.dataset.key,el.type==='number'?Number(el.value):el.value]));
  v.level=Math.max(1,Math.floor(v.level||1));v.xp=Math.max(0,v.xp||0);v.startingQuantity=Math.max(0,Math.floor(v.startingQuantity||0));
