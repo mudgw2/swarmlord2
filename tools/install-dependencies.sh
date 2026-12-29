@@ -41,6 +41,6 @@ test -s node_modules/three/build/three.module.js
 test -s node_modules/@dimforge/rapier3d-compat/dist/rapier.mjs
 test -s node_modules/yuka/build/yuka.module.js
 test -s node_modules/idb/build/index.js
-test -s node_modules/lru-cache/dist/commonjs/index.js
+test -s node_modules/lru-cache/dist/esm/index.js
 
 echo "SwarmLord II dependencies installed and verified."
