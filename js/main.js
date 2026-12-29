@@ -1135,8 +1135,10 @@ function getVisibleWorldBounds() {
         return null;
     }
 
-    // Expand for terrain elevation, chunk edges and camera movement.
-    const padding = WORLD.chunkSize * 4.0;
+    // Keep a very deep streaming apron beyond the camera frustum. The old
+    // four-chunk margin could expose the world boundary at extreme zoom-out
+    // and low screen angles, especially when fog is disabled.
+    const padding = WORLD.chunkSize * 12.0;
 
     return {
         minX: minX - padding,
@@ -1185,8 +1187,9 @@ function updateWorld() {
         }
     }
 
-    // Retain an additional two-chunk buffer outside the viewing area.
-    const unloadPadding = 3;
+    // Retain a matching safety apron so a chunk is never discarded near
+    // the visible horizon while the camera is moving or zooming.
+    const unloadPadding = 12;
 
     for (const [key, chunk] of WORLD.chunks) {
         const [cx, cz] = key.split(",").map(Number);
