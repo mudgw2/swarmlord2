@@ -141,6 +141,6 @@ declare(strict_types=1);
         }
     }
     </script>
-    <script type="module" src="js/main.js"></script>
+    <script type="module" src="js/main.js?v=98405a2"></script>
 </body>
 </html>
