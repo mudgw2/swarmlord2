@@ -2550,7 +2550,7 @@ function openMinionDetails(id) {
     const minion = minionRoster.get(id);
     if (!minion || !minionDetails) return;
     selectedMinionId = id;
-    selectedMinionInstance = Math.max(0, Number(String(id).replace(/^minion-/, "")) - 1);
+    selectedMinionInstance = minionSlotById.get(id) ?? -1;
     document.getElementById("detail-title").textContent = "MINION PROFILE — " + getMinionDisplayName(minion);
     document.getElementById("detail-type").textContent = minion.type;
     document.getElementById("detail-level").textContent = minion.level;
