@@ -1747,6 +1747,9 @@ const minionPositions = [];
 // Every active minion has an individual identity and persistent gameplay data.
 // The roster is separate from transient movement/rendering state.
 const minionRoster = new MinionRoster(DEFAULT_SWARM);
+// Stable render/simulation slot mapping. Entity IDs are never inferred from array indices.
+let activeMinions = [];
+const minionSlotById = new Map();
 
 const MINION_AWARENESS = {
     speed: 13.5,
@@ -1899,6 +1902,10 @@ function setMinionCount(count) {
         const lastId = Array.from(minionRoster.minions.keys()).pop();
         minionRoster.minions.delete(lastId);
     }
+    activeMinions = Array.from(minionRoster.minions.values());
+    minionSlotById.clear();
+    activeMinions.forEach((minion, slot) => minionSlotById.set(minion.id, slot));
+    if (selectedMinionInstance >= currentMinionCount) selectedMinionInstance = -1;
     refreshOrganization();
 
     const label = document.getElementById("minion-count");
@@ -1946,7 +1953,7 @@ canvas.addEventListener("pointerdown", event => {
     }
 
     if (nearestIndex >= 0) {
-        openMinionDetails("minion-" + (nearestIndex + 1));
+        openMinionDetails(activeMinions[nearestIndex]?.id);
         event.preventDefault();
         return;
     }
@@ -2003,7 +2010,7 @@ function updateMinionMatrices(delta = 1 / 60) {
 
     for (let i = 0; i < currentMinionCount; i++) {
         const data = minionPositions[i];
-        const minion = minionRoster.get("minion-" + (i + 1));
+        const minion = activeMinions[i] || null;
         const traits = minion?.personality?.traits || [];
         const hasTrait = traitId => traits.includes(traitId);
         let anchorX = player.position.x;
@@ -2011,8 +2018,8 @@ function updateMinionMatrices(delta = 1 / 60) {
         // Guardians and devoted minions orbit their assigned leader instead
         // of the Master. Bodyguards retain the Master as their anchor.
         if ((hasTrait("guardian") || hasTrait("devoted")) && minion?.leaderId) {
-            const leaderIndex = Number(String(minion.leaderId).replace(/^minion-/, "")) - 1;
-            const leaderPosition = minionPositions[leaderIndex];
+            const leaderIndex = minionSlotById.get(minion.leaderId);
+            const leaderPosition = leaderIndex === undefined ? null : minionPositions[leaderIndex];
             if (leaderPosition && leaderIndex >= 0 && leaderIndex < currentMinionCount) {
                 anchorX = leaderPosition.x;
                 anchorZ = leaderPosition.z;
@@ -2211,7 +2218,7 @@ function updateMinionMatrices(delta = 1 / 60) {
 
     if (selectedMinionInstance >= 0 && selectedMinionInstance < currentMinionCount) {
         const selectedPosition = minionPositions[selectedMinionInstance];
-        const selectedMinion = minionRoster.get("minion-" + (selectedMinionInstance + 1));
+        const selectedMinion = activeMinions[selectedMinionInstance] || null;
         const selectedRenderer = minionRenderers.get(selectedMinion?.type) || minionRendererFallback;
         const selectedStageScale = selectedMinion?.evolutionTier > 1
             ? 1 + Math.min(0.42, (selectedMinion.evolutionTier - 1) * 0.14)
@@ -3296,7 +3303,7 @@ async function initializeGame() {
             const stage = type?.stages?.find(item => item.id === group.stageId) || type?.stages?.[0];
             const quantity = Math.max(0, Math.floor(Number(group.quantity) || 0));
             for (let i = offset; i < Math.min(currentMinionCount, offset + quantity); i++) {
-                const minion = minionRoster.get("minion-" + (i + 1));
+                const minion = activeMinions[i] || null;
                 if (!minion) continue;
                 minion.type = group.typeId || "unassigned";
                 minion.stageId = stage?.id || "";
