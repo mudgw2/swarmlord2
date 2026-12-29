@@ -361,13 +361,17 @@ function valueNoise(x, z, scale) {
 }
 
 function baseTerrainHeight(x, z) {
-    const broad = (valueNoise(x, z, 190) - 0.5) * 2;
-    const medium = (valueNoise(x + 300, z - 200, 85) - 0.5) * 2;
-    const ridgeNoise = valueNoise(x - 850, z + 620, 115);
+    // Large landforms first, then rolling hills, ridge systems and restrained
+    // local detail. The old similarly-sized noise layers made the terrain
+    // read as unrelated bumps instead of connected geographic features.
+    const continental = (valueNoise(x + 1800, z - 1200, 520) - 0.5) * 2;
+    const rolling = (valueNoise(x - 900, z + 2400, 245) - 0.5) * 2;
+    const ridgeNoise = valueNoise(x - 850, z + 620, 360);
     const ridges = 1 - Math.abs(ridgeNoise * 2 - 1);
-    const fine = (valueNoise(x - 500, z + 400, 30) - 0.5) * 2;
+    const ridgeRelief = (ridges - 0.5) * 12;
+    const detail = (valueNoise(x - 500, z + 400, 78) - 0.5) * 2;
 
-    return broad * 18 + medium * 7 + ridges * 10 - 5 + fine * 0.8;
+    return continental * 17 + rolling * 6.5 + ridgeRelief + detail * 0.65;
 }
 
 // The temporary test pond is a true radial bowl. The water surface is
@@ -400,22 +404,30 @@ function terrainHeight(x, z) {
     return THREE.MathUtils.lerp(WATER_BASIN_LEVEL, naturalHeight, blend);
 }
 
-function getBiome(x, z) {
-    const temperature = valueNoise(x + 1700, z - 900, 260);
-    const moisture = valueNoise(x - 1200, z + 2100, 210);
-    const elevation = terrainHeight(x, z);
+function biomeClimate(x, z) {
+    const temperature =
+        valueNoise(x + 1700, z - 900, 460) * 0.72 +
+        valueNoise(x - 2300, z + 1400, 190) * 0.28;
+    const moisture =
+        valueNoise(x - 1200, z + 2100, 390) * 0.74 +
+        valueNoise(x + 2800, z - 1600, 165) * 0.26;
+    return { temperature, moisture, elevation: terrainHeight(x, z) };
+}
 
-    if (elevation > 1.25 && temperature < 0.58) return "highlands";
-    if (moisture > 0.76) return "marsh";
-    if (moisture > 0.57 && temperature > 0.35) return "forest";
-    if (moisture < 0.34) return "meadow";
+function getBiome(x, z) {
+    const { temperature, moisture, elevation } = biomeClimate(x, z);
+
+    // Climate regions are broad and connected; local noise only softens
+    // their borders rather than changing biome every few dozen metres.
+    if (elevation > 9 && temperature < 0.64) return "highlands";
+    if (moisture > 0.79 && elevation < 8) return "marsh";
+    if (moisture > 0.57 && temperature > 0.34) return "forest";
+    if (moisture < 0.32) return "meadow";
     return "grassland";
 }
 
 function getBiomeColor(x, z) {
-    const temperature = valueNoise(x + 1700, z - 900, 260);
-    const moisture = valueNoise(x - 1200, z + 2100, 210);
-    const elevation = terrainHeight(x, z);
+    const { temperature, moisture, elevation } = biomeClimate(x, z);
 
     const grassland = new THREE.Color(0x687c4c);
     const meadow = new THREE.Color(0x91a65d);
@@ -424,21 +436,19 @@ function getBiomeColor(x, z) {
     const highlands = new THREE.Color(0x77776c);
 
     let color;
-
-    if (elevation > 1.25 && temperature < 0.58) {
+    if (elevation > 9 && temperature < 0.64) {
         color = highlands;
-    } else if (moisture > 0.76) {
+    } else if (moisture > 0.79 && elevation < 8) {
         color = marsh;
-    } else if (moisture > 0.57 && temperature > 0.35) {
+    } else if (moisture > 0.57 && temperature > 0.34) {
         color = forest;
-    } else if (moisture < 0.34) {
+    } else if (moisture < 0.32) {
         color = meadow;
     } else {
         color = grassland;
     }
 
-    // Subtle local variation prevents large uniform color patches.
-    const variation = (valueNoise(x + 4000, z - 3000, 13) - 0.5) * 0.10;
+    const variation = (valueNoise(x + 4000, z - 3000, 24) - 0.5) * 0.075;
     return color.clone().multiplyScalar(1 + variation);
 }
 
@@ -536,7 +546,7 @@ function createWorldChunk(cx, cz) {
     // Environmental placement uses absolute world coordinates.
     // This keeps vegetation and geological regions continuous across chunks.
 
-    const treeCapacity = 220;
+    const treeCapacity = 520;
 
     const trees = new THREE.InstancedMesh(
         worldTreeGeometry,
@@ -575,34 +585,19 @@ function createWorldChunk(cx, cz) {
     }
 
     function forestSuitability(wx, wz) {
-        const temperature = valueNoise(wx + 1700, wz - 900, 260);
-        const moisture = valueNoise(wx - 1200, wz + 2100, 210);
-        const forestRegion = valueNoise(wx + 3200, wz - 2400, 190);
-        const forestVariation = valueNoise(wx - 4100, wz + 1700, 65);
-        const elevation = terrainHeight(wx, wz);
+        const { temperature, moisture, elevation } = biomeClimate(wx, wz);
+        const forestRegion = valueNoise(wx + 3200, wz - 2400, 360);
+        const forestVariation = valueNoise(wx - 4100, wz + 1700, 115);
         const slope = environmentalSlope(wx, wz);
 
-        // Forest regions form large connected areas, with smaller
-        // environmental variations creating irregular boundaries.
-        const woodland = forestRegion * 0.72 +
-                         forestVariation * 0.28;
+        const woodland = forestRegion * 0.76 + forestVariation * 0.24;
+        let suitability =
+            THREE.MathUtils.clamp((moisture - 0.43) / 0.34, 0, 1) * 0.46 +
+            THREE.MathUtils.clamp((woodland - 0.35) / 0.38, 0, 1) * 0.42 +
+            THREE.MathUtils.clamp((temperature - 0.22) / 0.58, 0, 1) * 0.12;
 
-        let suitability = 0;
-
-        suitability += THREE.MathUtils.clamp(
-            (moisture - 0.43) / 0.34, 0, 1
-        ) * 0.48;
-
-        suitability += THREE.MathUtils.clamp(
-            (woodland - 0.39) / 0.32, 0, 1
-        ) * 0.42;
-
-        suitability += THREE.MathUtils.clamp(
-            (temperature - 0.25) / 0.55, 0, 1
-        ) * 0.10;
-
-        if (elevation > 15) suitability *= 0.65;
-        if (elevation > 24) suitability *= 0.30;
+        if (elevation > 12) suitability *= 0.55;
+        if (elevation > 20) suitability *= 0.20;
         if (slope > 1.0) suitability *= 0.35;
         if (slope > 1.7) suitability = 0;
 
@@ -645,7 +640,7 @@ function createWorldChunk(cx, cz) {
     // Global placement grid prevents chunk-local random patterns.
     // ---------------------------------------------------------
 
-    const treeSpacing = 6.5;
+    const treeSpacing = 4.8;
     const treeMinX = Math.floor((cx * size - half) / treeSpacing);
     const treeMaxX = Math.ceil((cx * size + half) / treeSpacing);
     const treeMinZ = Math.floor((cz * size - half) / treeSpacing);
@@ -654,40 +649,56 @@ function createWorldChunk(cx, cz) {
     let placedTrees = 0;
 
     for (let gx = treeMinX; gx <= treeMaxX; gx++) {
+        if (placedTrees >= treeCapacity) break;
         for (let gz = treeMinZ; gz <= treeMaxZ; gz++) {
             if (placedTrees >= treeCapacity) break;
 
-            const wx = (gx + 0.15 +
-                worldHash(gx, gz, WORLD.seed + 101) * 0.70) * treeSpacing;
-
-            const wz = (gz + 0.15 +
-                worldHash(gx, gz, WORLD.seed + 202) * 0.70) * treeSpacing;
+            const wx = (gx + 0.5 +
+                (worldHash(gx, gz, WORLD.seed + 101) - 0.5) * 0.82) * treeSpacing;
+            const wz = (gz + 0.5 +
+                (worldHash(gx, gz, WORLD.seed + 202) - 0.5) * 0.82) * treeSpacing;
 
             const x = wx - cx * size;
             const z = wz - cz * size;
 
             if (x < -half + 2 || x > half - 2 ||
                 z < -half + 2 || z > half - 2) continue;
-
             if (Math.hypot(wx, wz) < 14) continue;
             if (isInsideWaterTestExclusion(wx, wz)) continue;
 
+            const biome = getBiome(wx, wz);
+            if (biome === "highlands" || biome === "meadow") continue;
+
+            // Trees occupy connected woodland patches. A broad grove field
+            // establishes forest masses; a finer field creates glades and
+            // irregular edges. Open grassland receives only occasional trees.
             const suitability = forestSuitability(wx, wz);
-            const selection = worldHash(gx, gz, WORLD.seed + 303);
+            const groveLarge = valueNoise(wx + 7200, wz - 6100, 235);
+            const groveDetail = valueNoise(wx - 8300, wz + 4900, 82);
+            const groveField = groveLarge * 0.72 + groveDetail * 0.28;
+            const groveCoverage = THREE.MathUtils.smoothstep(groveField, 0.37, 0.68);
 
-            // Low suitability produces open woodland edges.
-            // High suitability produces dense forest interiors.
-            if (selection > suitability * 0.94) continue;
+            let biomeTreeDensity = 0;
+            if (biome === "forest") biomeTreeDensity = 0.82;
+            else if (biome === "marsh") biomeTreeDensity = 0.20;
+            else if (biome === "grassland") biomeTreeDensity = 0.075;
 
-            const localBiome = getBiome(wx, wz);
+            const density = biomeTreeDensity *
+                (0.025 + groveCoverage * 0.975) *
+                (0.28 + suitability * 0.72);
 
-            if (localBiome === "marsh" && suitability < 0.78) continue;
-            if (localBiome === "meadow" && suitability < 0.72) continue;
+            if (worldHash(gx, gz, WORLD.seed + 303) > density) continue;
+
+            // Reject low-saturation ground so trees follow green terrain,
+            // not exposed grey rock or barren high ground.
+            const groundColor = getBiomeColor(wx, wz);
+            const groundHsl = { h: 0, s: 0, l: 0 };
+            groundColor.getHSL(groundHsl);
+            if (groundHsl.s < 0.18 ||
+                groundHsl.h < 0.17 || groundHsl.h > 0.43) continue;
 
             const y = terrainHeight(wx, wz);
-
-            const scale = 0.72 +
-                worldHash(gx, gz, WORLD.seed + 404) * 0.62;
+            const scale = 0.78 + worldHash(gx, gz, WORLD.seed + 404) * 0.78;
 
             object.position.set(x, y, z);
             object.rotation.set(
