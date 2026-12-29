@@ -6,6 +6,7 @@ import { initializeSimulationLibraries } from "./simulation-libraries.js";
 import { createWildlifeChunk, updateWildlifeChunk, disposeWildlifeChunk } from "./wildlife-system.js";
 import { createChunkDataCache } from "./chunk-cache.js";
 import { generateTerrainChunk } from "./chunk-generation.js";
+import { createProceduralMinionGeometry } from "./minion-geometry.js";
 
 "use strict";
 
@@ -2045,9 +2046,10 @@ const worldEnvironment = createWorldEnvironment({
 const minionRenderers = new Map();
 const minionRendererDefinitions = {
     bug: {
-        geometry: new THREE.SphereGeometry(0.34, 7, 5),
+        geometry: createProceduralMinionGeometry("bug"),
         color: 0x8d9a55,
-        baseScale: [1.18, 0.72, 1.42]
+        baseScale: [1.18, 0.82, 1.42],
+        vertexColors: true
     },
     spider: {
         geometry: new THREE.SphereGeometry(0.31, 7, 5),
@@ -2068,7 +2070,11 @@ const minionRendererDefinitions = {
 for (const [typeId, definition] of Object.entries(minionRendererDefinitions)) {
     const mesh = new THREE.InstancedMesh(
         definition.geometry,
-        new THREE.MeshStandardMaterial({ color: 0xffffff, roughness: 0.92 }),
+        new THREE.MeshStandardMaterial({
+            color: 0xffffff,
+            roughness: 0.92,
+            vertexColors: Boolean(definition.vertexColors)
+        }),
         CONFIG.maxMinions
     );
     mesh.count = 0;
