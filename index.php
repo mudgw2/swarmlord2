@@ -58,6 +58,56 @@ declare(strict_types=1);
             </div>
         </section>
 
+
+        <aside id="organization-panel" class="organization-panel">
+            <div class="org-header">
+                <div><div class="panel-heading">SWARM ORGANIZATION</div><div class="org-subtitle"><span id="org-count">0</span> MINIONS</div></div>
+                <button type="button" id="org-collapse" class="icon-button" aria-label="Collapse organization panel">−</button>
+            </div>
+            <div class="org-legend"><span><i class="health-dot healthy"></i>Healthy</span><span><i class="health-dot wounded"></i>Wounded</span><span><i class="health-dot critical"></i>Critical</span></div>
+            <div id="org-scroll" class="org-scroll">
+                <div id="org-spacer" class="org-spacer"></div>
+                <div id="org-rows" class="org-rows"></div>
+            </div>
+            <div class="org-footer">Select a minion to inspect or promote it.</div>
+        </aside>
+
+        <section id="minion-details" class="minion-details hidden" role="dialog" aria-modal="true">
+            <div class="details-header"><div><div class="panel-heading">MINION PROFILE</div><div id="detail-title" class="detail-title">Minion</div></div><button type="button" id="detail-close" class="icon-button">×</button></div>
+            <div class="detail-grid">
+                <div><span>Type</span><strong id="detail-type">Unassigned</strong></div>
+                <div><span>Level</span><strong id="detail-level">1</strong></div>
+                <div><span>Evolution</span><strong id="detail-evolution">Tier 1</strong></div>
+                <div><span>Experience</span><strong id="detail-xp">0 XP</strong></div>
+                <div><span>Health</span><strong id="detail-hp">100 / 100</strong></div>
+                <div><span>Attack</span><strong id="detail-attack">10</strong></div>
+                <div><span>Defense</span><strong id="detail-defense">5</strong></div>
+                <div><span>Speed</span><strong id="detail-speed">13.5</strong></div>
+            </div>
+            <label class="detail-label">Name <input id="detail-name" type="text" maxlength="32" placeholder="Give this minion a name"></label>
+            <label class="detail-label">Leadership position
+                <select id="detail-rank"><option value="0">Follower</option><option value="1">Leadership Tier 1</option><option value="2">Leadership Tier 2</option><option value="3">Leadership Tier 3</option></select>
+            </label>
+            <label class="detail-label">Reports to <select id="detail-leader"></select></label>
+            <div id="detail-error" class="detail-error" aria-live="polite"></div>
+            <button type="button" id="detail-save" class="primary-button">Save Changes</button>
+        </section>
+
+        <section id="escape-menu" class="escape-overlay hidden" role="dialog" aria-modal="true" aria-labelledby="escape-title">
+            <div class="escape-card">
+                <div class="panel-heading">SWARMLORD II</div>
+                <h1 id="escape-title">Game Menu</h1>
+                <div class="escape-actions">
+                    <button type="button" id="menu-resume" class="primary-button">Resume Game</button>
+                    <button type="button" id="menu-settings">Game Settings</button>
+                    <button type="button" id="menu-keybindings">Key Bindings</button>
+                    <button type="button" id="menu-exit" class="danger-button">Exit Game</button>
+                </div>
+                <div id="menu-subpanel" class="menu-subpanel hidden"></div>
+                <div class="menu-hint">Press ESC to resume</div>
+            </div>
+        </section>
+
         <div class="help-hint">WASD / Arrow Keys: Move <span>•</span> Mouse wheel: Zoom</div>
         <div id="loading-message">Preparing the world…</div>
     </main>
