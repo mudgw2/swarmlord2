@@ -513,3 +513,20 @@ body.menu-open .help-hint { opacity:.25; }
 .org-tools input::placeholder { color:#849080; }
 .org-tools select { cursor:pointer; }
 .org-hover-stat + .org-hover-stat { border-top:1px solid rgba(255,255,255,.05); }
+
+
+/* Grouped swarm organization: leaders first, assigned minion dots beneath. */
+.org-rows { display:block; }
+.org-leader-row {
+    width:100%; height:25px; display:flex; align-items:center; gap:8px;
+    padding:0 9px; border:0; border-bottom:1px solid rgba(255,255,255,.035);
+    background:transparent; color:#e8d3a0; text-align:left; cursor:pointer;
+    font-size:10px; font-weight:700; white-space:nowrap;
+}
+.org-leader-row:hover, .org-leader-row.selected { background:rgba(190,163,99,.13); }
+.org-leader-rank { flex:0 0 36px; color:#c5a45e; font-size:8px; letter-spacing:.08em; }
+.org-leader-name { overflow:hidden; text-overflow:ellipsis; }
+.org-dot-line { min-height:22px; display:flex; flex-wrap:nowrap; align-items:center; gap:0; padding:0 9px 0 18px; }
+.org-dot-line.assigned { background:rgba(255,255,255,.012); }
+.org-dot-line.unassigned { padding-left:9px; }
+.org-section-divider { height:8px; margin:3px 8px; border-top:1px solid rgba(190,198,190,.24); }
