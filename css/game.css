@@ -530,3 +530,9 @@ body.menu-open .help-hint { opacity:.25; }
 .org-dot-line.assigned { background:rgba(255,255,255,.012); }
 .org-dot-line.unassigned { padding-left:9px; }
 .org-section-divider { height:8px; margin:3px 8px; border-top:1px solid rgba(190,198,190,.24); }
+
+
+/* Nested reporting lines: indentation communicates who each leader reports to. */
+.org-leader-row { position:relative; }
+.org-leader-rank { flex-basis:22px; }
+.org-dot-line.assigned { position:relative; }
