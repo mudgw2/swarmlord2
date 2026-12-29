@@ -210,6 +210,8 @@ button.clear-button { color: #d9a1a1; }
 .detail-grid div { display:flex; flex-direction:column; gap:3px; }
 .detail-grid span { color:#899488; font-size:9px; text-transform:uppercase; letter-spacing:.08em; }
 .detail-grid strong { color:#e5e8df; font-size:12px; }
+.detail-grid .detail-personality-row { grid-column:1 / -1; padding:9px 10px; background:rgba(126,101,52,.12); border-radius:5px; }
+.detail-grid .detail-personality-row strong { color:#e8c77e; font-size:13px; }
 .detail-label { display:flex; flex-direction:column; gap:5px; margin:10px 0; color:#aeb7a9; font-size:10px; }
 .detail-label input,.detail-label select { width:100%; min-height:32px; padding:6px 8px; border:1px solid rgba(194,169,111,.3); background:#171e19; color:#eee8d8; }
 .primary-button { width:100%; background:rgba(126,101,52,.55); border-color:#c5a45e; color:#fff1d0; padding:10px; }
