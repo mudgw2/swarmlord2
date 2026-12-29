@@ -1,6 +1,6 @@
 (()=>{
 const parse=id=>JSON.parse(document.getElementById(id)?.textContent||'{}');
-const minionData=parse('minion-data'),classData=parse('class-data'),titleData=parse('title-data');
+const minionData=parse('minion-data'),classData=parse('class-data'),titleData=parse('title-data'),characterData=parse('character-data');
 const $=(tag,cls,text)=>{const n=document.createElement(tag);if(cls)n.className=cls;if(text!==undefined)n.textContent=text;return n};
 const input=(label,value,type='text',cls='')=>{const wrap=$('label','field '+cls,label),el=$('input');el.type=type;el.value=value??'';wrap.append(el);return wrap};
 const select=(label,value,options,cls='')=>{const wrap=$('label','field '+cls,label),el=$('select');options.forEach(o=>{const op=$('option','',o.label);op.value=o.value;el.append(op)});el.value=value??'';wrap.append(el);return wrap};
@@ -10,6 +10,8 @@ const types=Array.isArray(minionData.types)?minionData.types:[];
 const typeList=document.getElementById('type-list');
 const classList=document.getElementById('class-list');
 const titleList=document.getElementById('title-list');
+const characterList=document.getElementById('character-list');
+const playerClasses=Array.isArray(classData.classes)?classData.classes:[];
 function renderStage(stage={},typeCard){
 const card=$('div','stage-card'),title=$('div','stage-title','Evolution Stage');
 const remove=button('Remove stage','remove-button',()=>card.remove());title.append(remove);card.append(title);
@@ -87,13 +89,57 @@ types.forEach(renderType);(classData.classes||[]).forEach(renderClass);function 
 
 renderTitles();
 
+function renderCharacter(item={}){
+ const card=$('article','editor-card character-card');card.dataset.character='1';
+ const top=$('div','card-top'),heading=$('h3','',item.name||'New Character');
+ top.append(heading,button('Remove character','remove-button',()=>card.remove()));card.append(top);
+ const activeWrap=$('label','active-character-choice');const active=$('input');active.type='radio';active.name='active-character';active.checked=(item.id||'')===(characterData.activeCharacterId||'');active.dataset.active='1';activeWrap.append(active,document.createTextNode(' Use as active test character'));card.append(activeWrap);
+ const grid=$('div','field-grid');
+ const addField=(key,label,value,type='text')=>{const w=input(label,value,type);w.querySelector('input').dataset.key=key;grid.append(w);};
+ addField('id','Character ID',item.id||'new-character');addField('name','Character name',item.name||'New Character');
+ const classField=select('Player class',item.classId||playerClasses[0]?.id||'',playerClasses.map(c=>({value:c.id,label:c.name||c.id})));classField.querySelector('select').dataset.key='classId';grid.append(classField);
+ addField('level','Level',item.level??1,'number');addField('xp','Experience',item.xp??0,'number');
+ const stats=item.stats||{};addField('maxHp','Maximum health',stats.maxHp??100,'number');addField('hp','Current health',stats.hp??stats.maxHp??100,'number');addField('attack','Attack',stats.attack??10,'number');addField('defense','Defense',stats.defense??5,'number');addField('speed','Movement speed',stats.speed??9,'number');
+ card.append(grid);
+ const primaryHeading=$('div','subheading','Starting Minion Group'),primaryGrid=$('div','field-grid');
+ const typeOptions=types.map(t=>({value:t.id,label:t.name||t.id}));
+ const primary=select('Primary minion type',item.primaryMinionType||typeOptions[0]?.value,typeOptions);primary.querySelector('select').dataset.key='primaryMinionType';primaryGrid.append(primary);
+ const stage=select('Starting evolution stage',item.startingStage||'',[]);stage.querySelector('select').dataset.key='startingStage';primaryGrid.append(stage);
+ const qty=input('Starting quantity',item.startingQuantity??100,'number');qty.querySelector('input').dataset.key='startingQuantity';primaryGrid.append(qty);
+ function updatePrimaryStages(){const found=types.find(t=>t.id===primary.querySelector('select').value),el=stage.querySelector('select'),keep=el.value;el.replaceChildren(...(found?.stages||[]).map(s=>{const o=$('option','',s.name||s.id);o.value=s.id;return o}));if([...el.options].some(o=>o.value===keep))el.value=keep;else if(el.options.length)el.selectedIndex=0;}
+ primary.querySelector('select').addEventListener('change',updatePrimaryStages);updatePrimaryStages();card.append(primaryHeading,primaryGrid);
+ const secondaryHeading=$('div','subheading','Additional Minion Choices'),secondaryList=$('div','character-secondary-list');
+ function addSecondary(choice={}){const row=$('div','character-secondary-row'),typeSelect=$('select'),stageSelect=$('select'),amount=$('input');
+ typeOptions.forEach(o=>{const option=$('option','',o.label);option.value=o.value;typeSelect.append(option)});typeSelect.value=choice.typeId||typeOptions[0]?.value||'';
+ amount.type='number';amount.min='0';amount.value=choice.quantity??10;
+ const typeLabel=$('label','field','Minion type');typeLabel.append(typeSelect);const stageLabel=$('label','field','Starting stage');stageLabel.append(stageSelect);const qtyLabel=$('label','field','Quantity');qtyLabel.append(amount);
+ function updateStages(){const found=types.find(t=>t.id===typeSelect.value),keep=stageSelect.value;stageSelect.replaceChildren(...(found?.stages||[]).map(s=>{const o=$('option','',s.name||s.id);o.value=s.id;return o}));if([...stageSelect.options].some(o=>o.value===keep))stageSelect.value=keep;else if(stageSelect.options.length)stageSelect.selectedIndex=0;}
+ typeSelect.addEventListener('change',updateStages);updateStages();if(choice.stageId)stageSelect.value=choice.stageId;
+ row.append(typeLabel,stageLabel,qtyLabel,button('Remove','remove-button',()=>row.remove()));row.dataset.secondary='1';secondaryList.append(row);
+ }
+ (item.secondaryMinions||[]).forEach(addSecondary);
+ secondaryHeading.append(button('＋ Add Minion Choice','add-button',()=>addSecondary()));card.append(secondaryHeading,secondaryList);characterList.append(card);
+}
+(characterData.characters||[]).forEach(renderCharacter);
+if(!characterList.children.length)renderCharacter({id:'test-commander',name:'Test Commander',level:1,xp:0,stats:{maxHp:100,hp:100,attack:10,defense:5,speed:9},primaryMinionType:'bug',startingStage:'larva',startingQuantity:100});
+document.getElementById('add-character')?.addEventListener('click',()=>renderCharacter({id:'new-character-'+Date.now(),name:'New Character',level:1,xp:0,stats:{maxHp:100,hp:100,attack:10,defense:5,speed:9},primaryMinionType:types[0]?.id,startingStage:types[0]?.stages?.[0]?.id,startingQuantity:100}));
+
+
 document.getElementById('add-type')?.addEventListener('click',()=>renderType({id:'new-type',name:'New Minion Type',roles:[],stages:[]}));
 document.getElementById('add-class')?.addEventListener('click',()=>renderClass({id:'new-class',name:'New Player Class',startingQuantity:25,startingSkills:[],unlockedMinionTypes:[]}));
 document.querySelectorAll('[data-tab]').forEach(b=>b.addEventListener('click',()=>{document.querySelectorAll('[data-tab]').forEach(x=>x.classList.toggle('active',x===b));document.querySelectorAll('[data-panel]').forEach(p=>p.classList.toggle('active',p.dataset.panel===b.dataset.tab))}));
 document.querySelectorAll('.data-form').forEach(form=>form.addEventListener('submit',event=>{
 const kind=form.dataset.kind;
 let data;
-if(kind==='minion-titles'){
+if(kind==='characters'){
+ const cards=[...characterList.querySelectorAll('[data-character]')];
+ const characters=cards.map(card=>{const v=Object.fromEntries([...card.querySelectorAll('[data-key]')].map(el=>[el.dataset.key,el.type==='number'?Number(el.value):el.value]));
+ v.level=Math.max(1,Math.floor(v.level||1));v.xp=Math.max(0,v.xp||0);v.startingQuantity=Math.max(0,Math.floor(v.startingQuantity||0));
+ v.stats={maxHp:v.maxHp,hp:v.hp,attack:v.attack,defense:v.defense,speed:v.speed};delete v.maxHp;delete v.hp;delete v.attack;delete v.defense;delete v.speed;
+ v.secondaryMinions=[...card.querySelectorAll('[data-secondary]')].map(row=>({typeId:row.children[0].querySelector('select').value,stageId:row.children[1].querySelector('select').value,quantity:Math.max(0,Number(row.children[2].querySelector('input').value)||0)}));return v;});
+ const active=cards.find(card=>card.querySelector('[data-active]:checked'));
+ data={schemaVersion:1,activeCharacterId:active?.querySelector('[data-key="id"]')?.value||characters[0]?.id||'',characters};
+}else if(kind==='minion-titles'){
  const result=[...titleList.querySelectorAll('[data-title-type]')].map(row=>({minionTypeId:row.dataset.titleType,...Object.fromEntries(['tier1Name','tier2Name','tier3Name'].map(key=>[key,row.querySelector('[data-key="'+key+'"]').value.trim()]))}));
  data={schemaVersion:2,titles:result};
 }else if(kind==='minion-types'){
