@@ -1,10 +1,10 @@
 import * as THREE from "../assets/vendor/three/0.170.0/build/three.module.js";
-import { EffectComposer } from "../assets/vendor/three/0.170.0/examples/jsm/postprocessing/EffectComposer.js";
-import { RenderPass } from "../assets/vendor/three/0.170.0/examples/jsm/postprocessing/RenderPass.js";
-import { SSAOPass } from "../assets/vendor/three/0.170.0/examples/jsm/postprocessing/SSAOPass.js";
-import { UnrealBloomPass } from "../assets/vendor/three/0.170.0/examples/jsm/postprocessing/UnrealBloomPass.js";
-import { OutlinePass } from "../assets/vendor/three/0.170.0/examples/jsm/postprocessing/OutlinePass.js";
-import { BokehPass } from "../assets/vendor/three/0.170.0/examples/jsm/postprocessing/BokehPass.js";
+import { EffectComposer } from "../node_modules/three/examples/jsm/postprocessing/EffectComposer.js";
+import { RenderPass } from "../node_modules/three/examples/jsm/postprocessing/RenderPass.js";
+import { SSAOPass } from "../node_modules/three/examples/jsm/postprocessing/SSAOPass.js";
+import { UnrealBloomPass } from "../node_modules/three/examples/jsm/postprocessing/UnrealBloomPass.js";
+import { OutlinePass } from "../node_modules/three/examples/jsm/postprocessing/OutlinePass.js";
+import { BokehPass } from "../node_modules/three/examples/jsm/postprocessing/BokehPass.js";
 
 export function createRenderPipeline(renderer, scene, camera) {
     const size = new THREE.Vector2(
