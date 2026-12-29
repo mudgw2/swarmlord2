@@ -3,7 +3,14 @@ declare(strict_types=1);
 
 session_start();
 
-$adminPassword = (string) (getenv('SWARMLORD_ADMIN_PASSWORD') ?: '');
+$configFile = dirname(__DIR__) . '/config.json';
+$config = [];
+if (is_file($configFile)) {
+    $configContent = file_get_contents($configFile);
+    $decodedConfig = $configContent === false ? null : json_decode($configContent, true);
+    if (is_array($decodedConfig)) $config = $decodedConfig;
+}
+$adminPassword = (string) ($config['adminPassword'] ?? 'sundog2');
 $dataDirectory = dirname(__DIR__) . '/data';
 $definitions = [
     'minion-types' => ['file' => $dataDirectory . '/minion-types.json', 'label' => 'Minion Types & Stages'],
@@ -33,7 +40,7 @@ if (isset($_GET['logout'])) {
 
 if ($_SERVER['REQUEST_METHOD'] === 'POST') {
     if ($adminPassword === '') {
-        $error = 'Administration is not configured. Set the SWARMLORD_ADMIN_PASSWORD environment variable in Apache.';
+        $error = 'Admin password is missing from config.json. Set adminPassword in the root config.json file.';
     } elseif (!$loggedIn && isset($_POST['password'])) {
         if (hash_equals($adminPassword, (string) $_POST['password'])) {
             session_regenerate_id(true);
@@ -102,7 +109,7 @@ $csrf = (string) ($_SESSION['admin_csrf'] ?? '');
             <p class="eyebrow">SECURE ACCESS</p>
             <h1>Administration</h1>
             <?php if ($adminPassword === ''): ?>
-                <div class="message error">Admin login is not configured. Set the Apache environment variable <code>SWARMLORD_ADMIN_PASSWORD</code> before signing in.</div>
+                <div class="message error">Admin password is missing from <code>config.json</code>. Set <code>adminPassword</code> in the project root config file.</div>
             <?php endif; ?>
             <?php if ($error !== ''): ?><div class="message error"><?= h($error) ?></div><?php endif; ?>
             <form method="post">
