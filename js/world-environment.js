@@ -48,11 +48,21 @@ export function createWorldEnvironment({
         );
         shader.vertexShader = shader.vertexShader.replace(
             "#include <begin_vertex>",
-            "#include <begin_vertex>\nvec4 waterWorldPosition = modelMatrix * vec4(position, 1.0);\nvWaterWorldPosition = waterWorldPosition.xyz;\nfloat waveA = sin(waterWorldPosition.x * 0.31 + waterWorldPosition.z * 0.17 + uTime * 0.85);\nfloat waveB = cos(waterWorldPosition.z * 0.42 - waterWorldPosition.x * 0.19 - uTime * 0.62);\nfloat waveC = sin((waterWorldPosition.x - waterWorldPosition.z) * 0.58 + uTime * 1.15);\ntransformed.y += (waveA * 0.035 + waveB * 0.022 + waveC * 0.009) * (0.55 + uWindStrength * 0.8);"
+            "#include <begin_vertex>\nvec4 waterWorldPosition = modelMatrix * vec4(position, 1.0);\nfloat waveA = sin(waterWorldPosition.x * 0.31 + waterWorldPosition.z * 0.17 + uTime * 0.85);\nfloat waveB = cos(waterWorldPosition.z * 0.42 - waterWorldPosition.x * 0.19 - uTime * 0.62);\nfloat waveC = sin((waterWorldPosition.x - waterWorldPosition.z) * 0.58 + uTime * 1.15);\ntransformed.y += (waveA * 0.075 + waveB * 0.043 + waveC * 0.018) * (0.45 + uWindStrength * 0.65);\nwaterWorldPosition = modelMatrix * vec4(transformed, 1.0);\nvWaterWorldPosition = waterWorldPosition.xyz;"
         );
         shader.fragmentShader = shader.fragmentShader.replace(
             "#include <common>",
             "#include <common>\nuniform float uTime;\nuniform vec3 uSkyColor;\nuniform float uWindStrength;\nuniform vec4 uRipples[24];\nvarying vec3 vWaterWorldPosition;"
+        );
+        shader.fragmentShader = shader.fragmentShader.replace(
+            "#include <normal_fragment_maps>",
+            `#include <normal_fragment_maps>
+            vec3 waterDx = dFdx(vWaterWorldPosition);
+            vec3 waterDy = dFdy(vWaterWorldPosition);
+            vec3 waterWorldNormal = normalize(cross(waterDx, waterDy));
+            if (waterWorldNormal.y < 0.0) waterWorldNormal = -waterWorldNormal;
+            vec3 waterViewNormal = normalize(mat3(viewMatrix) * waterWorldNormal);
+            normal = normalize(mix(normal, waterViewNormal, 0.58));`
         );
         shader.fragmentShader = shader.fragmentShader.replace(
             "#include <color_fragment>",
@@ -85,7 +95,7 @@ export function createWorldEnvironment({
         );
         waterMaterial.userData.waterShader = shader;
     };
-    waterMaterial.customProgramCacheKey = () => "swarmlord-water-moving-reflections-v5";
+    waterMaterial.customProgramCacheKey = () => "swarmlord-water-displaced-normal-v6";
 
     const particleCount = 420;
     const particlePositions = new Float32Array(particleCount * 3);
