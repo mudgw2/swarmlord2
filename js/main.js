@@ -1429,7 +1429,8 @@ function minionIsBlocked(x, z, radius = MINION_AWARENESS.bodyRadius) {
     return false;
 }
 
-function minionAvoidance(data, desiredX, desiredZ) {
+function minionAvoidance(data, desiredX, desiredZ, intelligence = 5) {
+    intelligence = THREE.MathUtils.clamp(Number(intelligence) || 5, 1, 10);
     const desiredLength = Math.hypot(desiredX, desiredZ);
     if (desiredLength < 0.0001) {
         data.steerX = 0;
@@ -1440,7 +1441,7 @@ function minionAvoidance(data, desiredX, desiredZ) {
 
     const dx = desiredX / desiredLength;
     const dz = desiredZ / desiredLength;
-    const look = MINION_AWARENESS.lookAhead;
+    const look = MINION_AWARENESS.lookAhead * (0.7 + intelligence * 0.06);
     const sideX = -dz;
     const sideZ = dx;
 
@@ -1449,7 +1450,7 @@ function minionAvoidance(data, desiredX, desiredZ) {
 
     // Stagger the three forward feelers across minions without allocating
     // temporary arrays or feeler objects.
-    for (let feeler = 0; feeler < 3; feeler++) {
+    for (let feeler = 0; feeler < (intelligence <= 3 ? 1 : 3); feeler++) {
         let feelerX = dx;
         let feelerZ = dz;
         let weight = 1.0;
@@ -1566,7 +1567,7 @@ function updateMinionMatrices(delta = 1 / 60) {
             // Each minion refreshes its obstacle sensors every third frame,
             // with a different phase, spreading the work across the frame.
             if (!data.hasSteering || (minionSimulationFrame + i) % 3 === 0) {
-                minionAvoidance(data, toTargetX, toTargetZ);
+                minionAvoidance(data, toTargetX, toTargetZ, minion?.stats?.intelligence ?? 5);
             }
             // A short committed sidestep prevents repeated head-on retries.
             if (data.detourUntil > minionSimulationFrame) {
@@ -1614,7 +1615,9 @@ function updateMinionMatrices(delta = 1 / 60) {
 
             // After two blocked movement attempts, commit to the clearer side
             // for a fraction of a second rather than repeatedly bouncing.
-            if (data.collisionFrames >= 2 && data.detourUntil <= minionSimulationFrame) {
+            const intelligence = THREE.MathUtils.clamp(Number(minion?.stats?.intelligence) || 5, 1, 10);
+            const collisionRetryLimit = Math.max(2, 6 - Math.ceil(intelligence / 2));
+            if (data.collisionFrames >= collisionRetryLimit && data.detourUntil <= minionSimulationFrame) {
                 const toLength = Math.hypot(toTargetX, toTargetZ) || 1;
                 const forwardX = toTargetX / toLength;
                 const forwardZ = toTargetZ / toLength;
@@ -2021,6 +2024,7 @@ function openMinionDetails(id) {
     document.getElementById("detail-attack").textContent = minion.stats.attack;
     document.getElementById("detail-defense").textContent = minion.stats.defense;
     document.getElementById("detail-speed").textContent = minion.stats.speed;
+    document.getElementById("detail-intelligence").textContent = minion.stats.intelligence ?? 5;
     const personalityElement = document.getElementById("detail-personality");
     if (personalityElement) {
         personalityElement.textContent = (minion.personality?.traits || [])
