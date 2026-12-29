@@ -1,5 +1,5 @@
 // Persistent, seed-isolated chunk snapshot store.
-// idb handles IndexedDB transactions; lru-cache bounds decoded snapshots in RAM.
+// idb handles IndexedDB transactions; a bounded browser-native LRU holds decoded snapshots in RAM.
 import { openDB } from "idb";
 
 const DATABASE_NAME = "swarmlord2-world-cache";
@@ -45,7 +45,7 @@ export async function createChunkDataCache({
     function memoryGet(key) {
         const entry = memory.get(key);
         if (!entry) return null;
-        memoryDelete(key);
+        memory.delete(key);
         memory.set(key, entry);
         return entry.value;
     }
