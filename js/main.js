@@ -2827,7 +2827,7 @@ function positionOrganizationTooltip(dot, minion) {
     document.getElementById("org-hover-level").textContent =
         "Lv. " + minion.level + " · Evolution " + minion.evolutionTier;
     document.getElementById("org-hover-attack").textContent =
-        "ATK " + minion.stats.attack + " · DEF " + minion.stats.defense;
+        "Attack " + minion.stats.attack + " · Defense " + minion.stats.defense;
     const reportCount = minionRoster.getDirectReports(minion.id).length;
     document.getElementById("org-hover-reports").textContent =
         reportCount.toLocaleString() + (reportCount === 1 ? " direct report" : " direct reports");
@@ -3176,8 +3176,8 @@ document.getElementById("menu-character")?.addEventListener("click", () => {
         preview.innerHTML = '<strong>' + escapeHtml(race.name) + ' · ' + escapeHtml(role.name) + '</strong>' +
             '<p>' + escapeHtml(race.description || "") + '</p><p>' + escapeHtml(role.description || "") + '</p>' +
             '<p><b>Racial traits:</b> ' + escapeHtml(traits) + '</p>' +
-            '<p><b>Attribute modifiers:</b> HP ' + Number(mods.maxHp || 0) + ' · ATK ' + Number(mods.attack || 0) +
-            ' · DEF ' + Number(mods.defense || 0) + ' · Speed ' + Number(mods.speed || 0) + '</p>' +
+            '<p><b>Attribute modifiers:</b> HP ' + Number(mods.maxHp || 0) + ' · Attack ' + Number(mods.attack || 0) +
+            ' · Defense ' + Number(mods.defense || 0) + ' · Speed ' + Number(mods.speed || 0) + '</p>' +
             '<p><b>Starting swarm:</b> ' + Number(role.startingQuantity || 0) + ' ' + escapeHtml(role.primaryMinionType || "Unassigned") +
             ' · Stage ' + escapeHtml(role.startingStage || "default") + '</p>';
     };
