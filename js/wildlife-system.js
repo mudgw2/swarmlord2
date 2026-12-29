@@ -108,6 +108,7 @@ function makeHerd(species, count, cx, cz, size, terrainHeight, getBiome, seed) {
         mesh.setMatrixAt(placed, dummy.matrix);
         records.push({
             x, z, worldX: wx, worldZ: wz, y, yaw, scale,
+            health: species === "deer" ? 18 : 8,
             targetX: x, targetZ: z,
             speed: species === "deer" ? 1.1 : 0.65,
             timer: hash(gx, gz, seed + 7) * 3,
@@ -136,6 +137,13 @@ export function updateWildlifeChunk(chunk, delta, playerPosition, terrainHeight)
     for (const herd of [chunk.deer, chunk.rabbits]) {
         for (let i = 0; i < herd.records.length; i++) {
             const animal = herd.records[i];
+            if (animal.health <= 0) {
+                dummy.position.set(animal.x, -1000, animal.z);
+                dummy.scale.setScalar(0);
+                dummy.updateMatrix();
+                herd.mesh.setMatrixAt(i, dummy.matrix);
+                continue;
+            }
             const worldX = animal.worldX;
             const worldZ = animal.worldZ;
             const playerDx = worldX - playerPosition.x;
