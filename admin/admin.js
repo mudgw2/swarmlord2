@@ -46,17 +46,30 @@ typeSelect.querySelector('select').addEventListener('change',updateStages);updat
 }
 types.forEach(renderType);(classData.classes||[]).forEach(renderClass);function renderTitles(){
  const existing=Array.isArray(titleData.titles)?titleData.titles:[];
- for(let tier=1;tier<=3;tier++){
-  const item=existing.find(x=>Number(x.tier)===tier)||{tier,name:'Tier '+tier+' Leader',minionTypeId:types[0]?.id||''};
-  const card=$('article','editor-card');card.dataset.titleTier=String(tier);
-  const top=$('div','card-top');top.append($('h3','','Leadership Tier '+tier));card.append(top);
+ const known=new Set(existing.map(x=>x.minionTypeId));
+ function renderRow(item){
+  const row=$('div','title-row');row.dataset.titleType=item.minionTypeId;
+  const summary=$('div','title-summary');
+  const type=types.find(t=>t.id===item.minionTypeId);
+  summary.append($('strong','',type?.name||item.minionTypeId));
+  const tierPreview=$('span','title-preview',['tier1Name','tier2Name','tier3Name'].map((k,i)=>item[k]||('Tier '+(i+1)+' Leader')).join(' · '));
+  const actions=$('div','card-actions');
+  const edit=button('Edit','add-button',()=>{editor.hidden=!editor.hidden;edit.textContent=editor.hidden?'Edit':'Close';});
+  const del=button('Delete','remove-button',()=>{row.remove();});
+  actions.append(edit,del);summary.append(tierPreview,actions);row.append(summary);
+  const editor=$('div','title-editor');editor.hidden=true;
   const grid=$('div','field-grid');
-  const name=input('Display title',item.name||'','text');name.querySelector('input').dataset.key='name';grid.append(name);
-  const type=select('Associated minion type',item.minionTypeId||'',types.map(t=>({value:t.id,label:t.name||t.id})));type.querySelector('select').dataset.key='minionTypeId';grid.append(type);
-  card.append(grid);titleList.append(card);
+  [['tier1Name','Tier 1 title'],['tier2Name','Tier 2 title'],['tier3Name','Tier 3 title']].forEach(([key,label])=>{const field=input(label,item[key]||'','text');field.querySelector('input').dataset.key=key;grid.append(field)});
+  const save=button('Save','add-button',()=>{item.tier1Name=grid.querySelector('[data-key="tier1Name"]').value.trim();item.tier2Name=grid.querySelector('[data-key="tier2Name"]').value.trim();item.tier3Name=grid.querySelector('[data-key="tier3Name"]').value.trim();tierPreview.textContent=[item.tier1Name||'Tier 1 Leader',item.tier2Name||'Tier 2 Leader',item.tier3Name||'Tier 3 Leader'].join(' · ');editor.hidden=true;edit.textContent='Edit';});
+  editor.append(grid,save);row.append(editor);titleList.append(row);
  }
+ existing.forEach(renderRow);
+ document.getElementById('add-title-set')?.addEventListener('click',()=>{
+  const available=types.filter(t=>!titleList.querySelector('[data-title-type="'+t.id+'"]'));
+  if(!available.length)return;
+  const chosen=available[0];renderRow({minionTypeId:chosen.id,tier1Name:'',tier2Name:'',tier3Name:''});
+ });
 }
-renderTitles();
 
 document.getElementById('add-type')?.addEventListener('click',()=>renderType({id:'new-type',name:'New Minion Type',roles:[],stages:[]}));
 document.getElementById('add-class')?.addEventListener('click',()=>renderClass({id:'new-class',name:'New Player Class',startingQuantity:25,startingSkills:[],unlockedMinionTypes:[]}));
@@ -65,8 +78,8 @@ document.querySelectorAll('.data-form').forEach(form=>form.addEventListener('sub
 const kind=form.dataset.kind;
 let data;
 if(kind==='minion-titles'){
- const result=[...titleList.querySelectorAll('[data-title-tier]')].map(card=>({tier:Number(card.dataset.titleTier),...values(card)}));
- data={schemaVersion:1,titles:result};
+ const result=[...titleList.querySelectorAll('[data-title-type]')].map(row=>({minionTypeId:row.dataset.titleType,...Object.fromEntries(['tier1Name','tier2Name','tier3Name'].map(key=>[key,row.querySelector('[data-key="'+key+'"]').value.trim()]))}));
+ data={schemaVersion:2,titles:result};
 }else if(kind==='minion-types'){
 const result=[...typeList.querySelectorAll('[data-type]')].map(card=>{
 const base=values(card),stats={};card.querySelectorAll('[data-stat]').forEach(el=>stats[el.dataset.stat]=Number(el.value));
