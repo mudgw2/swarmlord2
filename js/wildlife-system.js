@@ -165,6 +165,21 @@ export function createWildlifeChunk(group, cx, cz, size, terrainHeight, getBiome
     return { deer, rabbits, clock: 0 };
 }
 
+export function disposeWildlifeChunk(chunk) {
+    if (!chunk) return;
+    for (const herd of [chunk.deer, chunk.rabbits]) {
+        herd.mesh.dispose();
+        for (const animal of herd.records) {
+            if (!animal.healthBar) continue;
+            animal.healthBar.background.material.dispose();
+            animal.healthBar.fill.material.dispose();
+            animal.healthBar.background.removeFromParent();
+            animal.healthBar.fill.removeFromParent();
+            animal.healthBar = null;
+        }
+    }
+}
+
 export function updateWildlifeChunk(chunk, delta, playerPosition, terrainHeight) {
     chunk.clock += delta;
     if (chunk.clock < 0.35) return;
