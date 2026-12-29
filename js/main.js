@@ -1293,11 +1293,11 @@ scene.add(minions);
 const minionPositions = [];
 
 const MINION_AWARENESS = {
-    speed: 3.4,
-    lookAhead: 6.5,
+    speed: 13.5,
+    lookAhead: 8.5,
     sensorWidth: 1.65,
     bodyRadius: 0.38,
-    turnRate: 5.5,
+    turnRate: 8.5,
     obstacleMargin: 0.55,
     waterCenterX: 0,
     waterCenterZ: 45,
@@ -1443,7 +1443,7 @@ function updateMinionMatrices(delta = 1 / 60) {
         // of snapping direction or teleporting through obstacles.
         const desiredSpeed = Math.min(
             MINION_AWARENESS.speed,
-            targetDistance * 1.8
+            targetDistance * 2.8
         );
         const desiredVX = desired.x * desiredSpeed;
         const desiredVZ = desired.z * desiredSpeed;
