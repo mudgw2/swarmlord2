@@ -49,7 +49,8 @@ gameViewport.appendChild(canvas);
 
 const scene = new THREE.Scene();
 scene.background = new THREE.Color(0x171b20);
-scene.fog = new THREE.Fog(0x171b20, 220, 900);
+// Temporarily disable distance fog while isolating the persistent dark terrain band.
+scene.fog = null;
 
 const camera = new THREE.OrthographicCamera(
     -30, 30, 30, -30, 0.1, 5000
