@@ -2027,11 +2027,15 @@ function openMinionDetails(id) {
     document.getElementById("detail-intelligence").textContent = minion.stats.intelligence ?? 5;
     const personalityElement = document.getElementById("detail-personality");
     if (personalityElement) {
-        personalityElement.textContent = (minion.personality?.traits || [])
-            .map(id => PERSONALITY_TRAITS[id]?.name || id)
+        const personalityTraits = (minion.personality?.traits || [])
+            .map(id => PERSONALITY_TRAITS[id])
+            .filter(Boolean);
+        personalityElement.textContent = personalityTraits
+            .map(trait => trait.name)
             .join(" · ") || "Undetermined";
-        personalityElement.title = (minion.personality?.traits || [])
-            .map(id => PERSONALITY_TRAITS[id]?.description || id).join("\n");
+        personalityElement.title = personalityTraits
+            .map(trait => trait.description)
+            .join("\n") || "No personality traits assigned";
     }
     document.getElementById("detail-name").value = minion.name;
     document.getElementById("detail-rank").value = String(minion.leadershipTier);
