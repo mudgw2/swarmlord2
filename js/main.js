@@ -57,7 +57,7 @@ const GAME_SETTINGS = await loadGameSettings();
 
 // Change this when procedural terrain/biome generation rules change. The
 // cache scope includes this version, world seed and chunk dimensions.
-const WORLD_GENERATOR_VERSION = 2;
+const WORLD_GENERATOR_VERSION = 3;
 const chunkDataCache = await createChunkDataCache({
     seed: GAME_SETTINGS.seed,
     chunkSize: GAME_SETTINGS.chunkSize,
@@ -355,8 +355,8 @@ const worldGrassGeometry = new THREE.BufferGeometry();
 {
     // One upright card on each axis: 8 vertices and 4 triangles total.
     const positions = [
-        -0.34, 0, 0,  0.34, 0, 0,  0.34, 1, 0,  -0.34, 1, 0,
-        0, 0, -0.34,  0, 0, 0.34,  0, 1, 0.34,  0, 1, -0.34
+        -0.58, 0, 0,  0.58, 0, 0,  0.58, 1, 0,  -0.58, 1, 0,
+        0, 0, -0.58,  0, 0, 0.58,  0, 1, 0.58,  0, 1, -0.58
     ];
     const uvs = [
         0, 1,  1, 1,  1, 0,  0, 0,
@@ -1018,7 +1018,7 @@ async function buildWorldChunk(cx, cz) {
     // the main minion silhouette for clear battlefield readability.
     // ---------------------------------------------------------
 
-    const grassCapacity = 15000;
+    const grassCapacity = 20000;
     const grass = new THREE.InstancedMesh(
         worldGrassGeometry,
         worldGrassMaterial,
