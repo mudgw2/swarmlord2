@@ -70,6 +70,9 @@ let frameCounter = 0;
 let fpsTimer = 0;
 let displayedFPS = 0;
 let minionUpdateMs = 0;
+let activeCharacter = null;
+let minionDefinitions = { types: [] };
+let playerClasses = { classes: [] };
 let minionSimulationFrame = 0;
 
 /* =========================================================
@@ -2463,8 +2466,11 @@ function updateHUD(delta) {
     const commanderLabel = document.getElementById("commander-level");
 
     if (commanderLabel) {
-        commanderLabel.textContent = "1";
+        commanderLabel.textContent = String(activeCharacter?.level ?? 1);
     }
+
+    const commanderName = document.getElementById("commander-name");
+    if (commanderName) commanderName.textContent = activeCharacter?.name || "COMMANDER";
 
     const minionLabel = document.getElementById("minion-count");
 
@@ -2527,17 +2533,67 @@ function animate() {
    INITIALIZATION
    ========================================================= */
 
-setMinionCount(CONFIG.initialMinions);
-updateCamera();
+async function initializeGame() {
+    try {
+        const [charactersResponse, typesResponse, classesResponse] = await Promise.all([
+            fetch("data/characters.json", { cache: "no-store" }),
+            fetch("data/minion-types.json", { cache: "no-store" }),
+            fetch("data/player-classes.json", { cache: "no-store" })
+        ]);
+        if (charactersResponse.ok) {
+            const data = await charactersResponse.json();
+            activeCharacter = (data.characters || []).find(character => character.id === data.activeCharacterId)
+                || (data.characters || [])[0] || null;
+        }
+        if (typesResponse.ok) minionDefinitions = await typesResponse.json();
+        if (classesResponse.ok) playerClasses = await classesResponse.json();
+    } catch (error) {
+        console.warn("Character data could not be loaded; using the fallback test setup.", error);
+    }
 
-const loadingElement = document.getElementById("loading-message");
+    let startingGroups = [];
+    if (activeCharacter) {
+        const classDefinition = (playerClasses.classes || []).find(item => item.id === activeCharacter.classId);
+        const primaryType = activeCharacter.primaryMinionType || classDefinition?.primaryMinionType || "bug";
+        const primaryStage = activeCharacter.startingStage || classDefinition?.startingStage || "";
+        startingGroups.push({ typeId: primaryType, stageId: primaryStage, quantity: activeCharacter.startingQuantity ?? classDefinition?.startingQuantity ?? CONFIG.initialMinions });
+        startingGroups.push(...(activeCharacter.secondaryMinions || []));
+        CONFIG.initialMinions = startingGroups.reduce((sum, group) => sum + Math.max(0, Number(group.quantity) || 0), 0);
+        CONFIG.playerSpeed = Number(activeCharacter.stats?.speed) || CONFIG.playerSpeed;
+    }
 
-if (loadingElement) {
-    loadingElement.classList.add("hidden");
+    setMinionCount(CONFIG.initialMinions);
+    if (activeCharacter && startingGroups.length) {
+        let offset = 0;
+        for (const group of startingGroups) {
+            const type = (minionDefinitions.types || []).find(item => item.id === group.typeId);
+            const stage = type?.stages?.find(item => item.id === group.stageId) || type?.stages?.[0];
+            const quantity = Math.max(0, Math.floor(Number(group.quantity) || 0));
+            for (let i = offset; i < Math.min(currentMinionCount, offset + quantity); i++) {
+                const minion = minionRoster.get("minion-" + (i + 1));
+                if (!minion) continue;
+                minion.type = group.typeId || "unassigned";
+                minion.evolutionTier = Number(stage?.order) || 1;
+                if (stage?.stats) {
+                    minion.stats.maxHp = Number(stage.stats.maxHp) || minion.stats.maxHp;
+                    minion.stats.hp = minion.stats.maxHp;
+                    minion.stats.attack = Number(stage.stats.attack) || minion.stats.attack;
+                    minion.stats.defense = Number(stage.stats.defense) || minion.stats.defense;
+                    minion.stats.speed = Number(stage.stats.speed) || minion.stats.speed;
+                }
+                minion.abilities = Array.isArray(stage?.abilities) ? [...stage.abilities] : [];
+            }
+            offset += quantity;
+        }
+        refreshOrganization();
+    }
+
+    updateCamera();
+    const loadingElement = document.getElementById("loading-message");
+    if (loadingElement) loadingElement.classList.add("hidden");
+    animate();
+    console.info("SwarmLord II initialized.");
+    console.info("WASD movement: camera-relative.");
+    console.info("Maximum supported minions:", CONFIG.maxMinions);
 }
-
-animate();
-
-console.info("SwarmLord II initialized.");
-console.info("WASD movement: camera-relative.");
-console.info("Maximum supported minions:", CONFIG.maxMinions);
+initializeGame();
