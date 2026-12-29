@@ -187,14 +187,12 @@ worldGroundTexture.repeat.set(12, 12);
 worldGroundTexture.colorSpace = THREE.SRGBColorSpace;
 worldGroundTexture.anisotropy = renderer.capabilities.getMaxAnisotropy();
 
-const worldGroundMaterial = new THREE.MeshStandardMaterial({
-    color: 0xffffff,
-    map: worldGroundTexture,
-    bumpMap: worldGroundTexture,
-    bumpScale: 0.12,
-    vertexColors: true,
-    roughness: 1,
-    metalness: 0
+const worldGroundMaterial = new THREE.MeshBasicMaterial({
+    // Temporary diagnostic: terrain must remain visibly green regardless
+    // of lights, shadows, textures, vertex colors, or face orientation.
+    color: 0x78934f,
+    side: THREE.DoubleSide,
+    toneMapped: false
 });
 
 
