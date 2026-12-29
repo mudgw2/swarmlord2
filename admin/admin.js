@@ -5,7 +5,7 @@ const $=(tag,cls,text)=>{const n=document.createElement(tag);if(cls)n.className=
 const input=(label,value,type='text',cls='')=>{const wrap=$('label','field '+cls,label),el=$('input');el.type=type;el.value=value??'';wrap.append(el);return wrap};
 const select=(label,value,options,cls='')=>{const wrap=$('label','field '+cls,label),el=$('select');options.forEach(o=>{const op=$('option','',o.label);op.value=o.value;el.append(op)});el.value=value??'';wrap.append(el);return wrap};
 const button=(label,cls,fn)=>{const b=$('button',cls,label);b.type='button';b.addEventListener('click',fn);return b};
-const values=card=>Object.fromEntries([...card.querySelectorAll('[data-key]')].map(el=>[el.dataset.key,el.type==='number'?Number(el.value):el.value]));
+const values=card=>Object.fromEntries([...card.querySelectorAll('[data-key]')].filter(el=>el.closest('[data-stage]')===(card.matches('[data-stage]')?card:null)).map(el=>[el.dataset.key,el.type==='number'?Number(el.value):el.value]));
 const types=Array.isArray(minionData.types)?minionData.types:[];
 const typeList=document.getElementById('type-list');
 const classList=document.getElementById('class-list');
