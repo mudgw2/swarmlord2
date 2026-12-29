@@ -4,8 +4,9 @@
 const DATABASE_NAME = "swarmlord2-world-cache";
 const DATABASE_VERSION = 1;
 const STORE_NAME = "chunk-samples";
-const MAX_MEMORY_CHUNKS = 48;
-const MAX_PERSISTED_CHUNKS = 160;
+const MAX_MEMORY_CHUNKS = 32;
+const MAX_SAMPLES_PER_CHUNK = 8000;
+const MAX_PERSISTED_CHUNKS = 96;
 
 function openDatabase() {
     if (!globalThis.indexedDB) return Promise.resolve(null);
@@ -102,6 +103,7 @@ export async function createChunkDataCache({
     let activeSamples = null;
     let cacheHits = 0;
     let cacheMisses = 0;
+    let persistCount = 0;
 
     function touch(chunk, samples) {
         memory.delete(chunk);
@@ -133,7 +135,9 @@ export async function createChunkDataCache({
                 samples: Array.from(samples.entries()),
                 updatedAt: Date.now()
             };
-            writeRecord(db, record).then(() => trimRecords(db, scope));
+            writeRecord(db, record).then(saved => {
+                if (saved && ++persistCount % 8 === 0) trimRecords(db, scope);
+            });
         },
 
         sampleValue(kind, x, z, calculate) {
@@ -145,7 +149,9 @@ export async function createChunkDataCache({
             }
             cacheMisses++;
             const value = calculate();
-            activeSamples.set(key, value);
+            if (activeSamples.size < MAX_SAMPLES_PER_CHUNK) {
+                activeSamples.set(key, value);
+            }
             return value;
         },
 
