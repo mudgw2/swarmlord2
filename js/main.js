@@ -4012,8 +4012,17 @@ async function initializeGame() {
                     activeCharacter.level = Math.max(1, Number(progress.level) || 1);
                     activeCharacter.xp = Math.max(0, Number(progress.xp) || 0);
                     activeCharacter.stats ||= {};
-                    if (Number.isFinite(Number(progress.stats?.maxMana))) activeCharacter.stats.maxMana = Number(progress.stats.maxMana);
-                    if (Number.isFinite(Number(progress.stats?.mana))) activeCharacter.stats.mana = Number(progress.stats.mana);
+
+                    // Only restore mana values that were actually saved as numbers.
+                    // Missing or null values must not be converted into zero.
+                    const savedMaxMana = progress.stats?.maxMana;
+                    const savedMana = progress.stats?.mana;
+                    if (savedMaxMana !== null && savedMaxMana !== undefined && savedMaxMana !== "" && Number.isFinite(Number(savedMaxMana))) {
+                        activeCharacter.stats.maxMana = Math.max(0, Number(savedMaxMana));
+                    }
+                    if (savedMana !== null && savedMana !== undefined && savedMana !== "" && Number.isFinite(Number(savedMana))) {
+                        activeCharacter.stats.mana = Math.max(0, Number(savedMana));
+                    }
                 }
             } catch (error) {
                 console.warn("Saved character progression could not be restored.", error);
@@ -4030,12 +4039,34 @@ async function initializeGame() {
         activeCharacter.xp = Math.max(0, Number(activeCharacter.xp) || 0);
         activeCharacter.manaPerLevel = Math.max(0, Number(classDefinition?.manaPerLevel ?? activeCharacter.manaPerLevel) || 0);
         activeCharacter.stats ||= {};
-        if (!Number.isFinite(Number(activeCharacter.stats.maxMana))) {
+
+        // Character data is authoritative. Race and class values are only
+        // used to create defaults when the character has no valid saved value.
+        const hasSavedMaxMana = activeCharacter.stats.maxMana !== null
+            && activeCharacter.stats.maxMana !== undefined
+            && activeCharacter.stats.maxMana !== ""
+            && Number.isFinite(Number(activeCharacter.stats.maxMana));
+        const hasSavedMana = activeCharacter.stats.mana !== null
+            && activeCharacter.stats.mana !== undefined
+            && activeCharacter.stats.mana !== ""
+            && Number.isFinite(Number(activeCharacter.stats.mana));
+
+        if (hasSavedMaxMana) {
+            activeCharacter.stats.maxMana = Math.max(0, Number(activeCharacter.stats.maxMana));
+        } else {
             const racialMana = Math.max(0, Number(raceDefinition?.statModifiers?.mana) || 0);
-            activeCharacter.stats.maxMana = racialMana + Math.max(0, activeCharacter.level - 1) * activeCharacter.manaPerLevel;
+            activeCharacter.stats.maxMana = racialMana
+                + Math.max(0, activeCharacter.level - 1) * activeCharacter.manaPerLevel;
+        }
+
+        if (hasSavedMana) {
+            activeCharacter.stats.mana = Math.min(
+                activeCharacter.stats.maxMana,
+                Math.max(0, Number(activeCharacter.stats.mana))
+            );
+        } else {
             activeCharacter.stats.mana = activeCharacter.stats.maxMana;
         }
-        if (!Number.isFinite(Number(activeCharacter.stats.mana))) activeCharacter.stats.mana = activeCharacter.stats.maxMana;
     }
     const primaryType = activeCharacter?.primaryMinionType || classDefinition?.primaryMinionType || "bug";
     const primaryStage = activeCharacter?.startingStage || classDefinition?.startingStage
