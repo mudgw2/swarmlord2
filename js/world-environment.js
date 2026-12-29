@@ -45,15 +45,15 @@ export function createWorldEnvironment({
         Object.assign(shader.uniforms, waterUniforms);
         shader.vertexShader = shader.vertexShader.replace(
             "#include <common>",
-            "#include <common>\\nuniform float uTime;\\nuniform float uWindStrength;\\nvarying vec3 vWaterLocalPosition;"
+            "#include <common>\nuniform float uTime;\nuniform float uWindStrength;\nvarying vec3 vWaterLocalPosition;"
         );
         shader.vertexShader = shader.vertexShader.replace(
             "#include <begin_vertex>",
-            "#include <begin_vertex>\\nvWaterLocalPosition = position;\\nfloat waveA = sin(position.x * 0.31 + position.z * 0.17 + uTime * 0.85);\\nfloat waveB = cos(position.z * 0.42 - position.x * 0.19 - uTime * 0.62);\\nfloat waveC = sin((position.x - position.z) * 0.58 + uTime * 1.15);\\ntransformed.y += (waveA * 0.035 + waveB * 0.022 + waveC * 0.009) * (0.55 + uWindStrength * 0.8);"
+            "#include <begin_vertex>\nvWaterLocalPosition = position;\nfloat waveA = sin(position.x * 0.31 + position.z * 0.17 + uTime * 0.85);\nfloat waveB = cos(position.z * 0.42 - position.x * 0.19 - uTime * 0.62);\nfloat waveC = sin((position.x - position.z) * 0.58 + uTime * 1.15);\ntransformed.y += (waveA * 0.035 + waveB * 0.022 + waveC * 0.009) * (0.55 + uWindStrength * 0.8);"
         );
         shader.fragmentShader = shader.fragmentShader.replace(
             "#include <common>",
-            "#include <common>\\nuniform float uTime;\\nuniform vec3 uSkyColor;\\nuniform vec2 uPlayerUv;\\nuniform float uRippleStrength;\\nuniform float uWindStrength;\\nvarying vec3 vWaterLocalPosition;"
+            "#include <common>\nuniform float uTime;\nuniform vec3 uSkyColor;\nuniform vec2 uPlayerUv;\nuniform float uRippleStrength;\nuniform float uWindStrength;\nvarying vec3 vWaterLocalPosition;"
         );
         shader.fragmentShader = shader.fragmentShader.replace(
             "#include <color_fragment>",
