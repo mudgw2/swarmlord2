@@ -88,6 +88,7 @@ let minionDefinitions = { types: [] };
 let playerClasses = { classes: [] };
 let minionSimulationFrame = 0;
 let nextMinionWaterRippleTime = 0;
+let swarmCommand = { mode: "follow", x: 0, z: 0, target: null };
 
 /* =========================================================
    LIGHTING
@@ -1886,6 +1887,49 @@ canvas.addEventListener("pointerdown", event => {
     if (nearestIndex >= 0) {
         openMinionDetails("minion-" + (nearestIndex + 1));
         event.preventDefault();
+        return;
+    }
+
+    // Click a visible animal to order the swarm to attack it.
+    let target = null;
+    let targetDistanceSq = 22 * 22;
+    for (const chunk of WORLD.chunks.values()) {
+        for (const herd of [chunk.wildlife?.deer, chunk.wildlife?.rabbits]) {
+            if (!herd) continue;
+            for (const animal of herd.records) {
+                if (animal.health <= 0) continue;
+                projected.set(chunk.group.position.x + animal.x,
+                    animal.y + (animal.species === "deer" ? 1.0 : 0.45),
+                    chunk.group.position.z + animal.z).project(camera);
+                if (projected.z < -1 || projected.z > 1) continue;
+                const sx = rect.left + (projected.x * 0.5 + 0.5) * rect.width;
+                const sy = rect.top + (-projected.y * 0.5 + 0.5) * rect.height;
+                const dx = sx - pointerX, dy = sy - pointerY;
+                const distanceSq = dx * dx + dy * dy;
+                if (distanceSq < targetDistanceSq) {
+                    targetDistanceSq = distanceSq;
+                    target = { animal, chunk };
+                }
+            }
+        }
+    }
+    if (target) {
+        swarmCommand = { mode: "attack", target, x: 0, z: 0 };
+        event.preventDefault();
+        return;
+    }
+
+    // Otherwise, a ground click sends the swarm to regroup at that location.
+    minionPickPointer.set(
+        ((pointerX - rect.left) / rect.width) * 2 - 1,
+        -((pointerY - rect.top) / rect.height) * 2 + 1
+    );
+    const commandRay = new THREE.Raycaster();
+    commandRay.setFromCamera(minionPickPointer, camera);
+    const hit = new THREE.Vector3();
+    if (commandRay.ray.intersectPlane(new THREE.Plane(new THREE.Vector3(0, 1, 0), 0), hit)) {
+        swarmCommand = { mode: "move", x: hit.x, z: hit.z, target: null };
+        event.preventDefault();
     }
 });
 
@@ -1916,8 +1960,22 @@ function updateMinionMatrices(delta = 1 / 60) {
         const orbitAngle = data.angle + elapsedTime * 0.035;
         const formationScale = hasTrait("independent") ? 1.35 : 1;
         const formationRadius = data.radius * formationScale;
-        const targetX = anchorX + Math.cos(orbitAngle) * formationRadius;
-        const targetZ = anchorZ + Math.sin(orbitAngle) * formationRadius;
+        const liveAttackTarget = swarmCommand.mode === "attack" && swarmCommand.target?.animal?.health > 0
+            ? swarmCommand.target : null;
+        if (swarmCommand.mode === "attack" && !liveAttackTarget) {
+            swarmCommand = { mode: "follow", x: player.position.x, z: player.position.z, target: null };
+        }
+        const commandX = liveAttackTarget
+            ? liveAttackTarget.chunk.group.position.x + liveAttackTarget.animal.x : swarmCommand.x;
+        const commandZ = liveAttackTarget
+            ? liveAttackTarget.chunk.group.position.z + liveAttackTarget.animal.z : swarmCommand.z;
+        const commandActive = swarmCommand.mode === "move" || !!liveAttackTarget;
+        const targetX = commandActive
+            ? commandX + Math.cos(orbitAngle) * (liveAttackTarget ? 4 + (i % 4) * 0.5 : formationRadius)
+            : anchorX + Math.cos(orbitAngle) * formationRadius;
+        const targetZ = commandActive
+            ? commandZ + Math.sin(orbitAngle) * (liveAttackTarget ? 4 + (i % 4) * 0.5 : formationRadius)
+            : anchorZ + Math.sin(orbitAngle) * formationRadius;
 
         if (!data.initialized) {
             data.x = targetX;
@@ -2017,6 +2075,12 @@ function updateMinionMatrices(delta = 1 / 60) {
 
         data.x = nextX;
         data.z = nextZ;
+        if (liveAttackTarget && Math.hypot(data.x - commandX, data.z - commandZ) < 5 &&
+            elapsedTime >= (data.nextAttackTime || 0)) {
+            const animal = liveAttackTarget.animal;
+            animal.health = Math.max(0, animal.health - Math.max(0.15, (minion?.stats?.attack || 1) * 0.035));
+            data.nextAttackTime = elapsedTime + 0.85;
+        }
 
         if (Math.hypot(data.vx, data.vz) > 0.08) {
             const targetHeading = Math.atan2(data.vx, data.vz);
