@@ -1,0 +1,10 @@
+{
+  "name": "swarmlord2",
+  "private": true,
+  "type": "module",
+  "description": "Local browser-side simulation dependencies for SwarmLord II",
+  "dependencies": {
+    "@dimforge/rapier3d-compat": "0.21.0",
+    "yuka": "0.7.8"
+  }
+}
