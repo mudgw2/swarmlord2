@@ -3,47 +3,274 @@
   "types": [
     {
       "id": "bug",
-      "name": "Bug",
+      "name": "Vermin",
       "description": "A versatile ground creature suited to work and combat.",
-      "roles": ["worker", "combat", "guardian"],
+      "roles": [
+        "worker",
+        "combat",
+        "guardian"
+      ],
       "stages": [
-        {"id":"larva","name":"Larva","order":1,"nextStages":["worker"],"stats":{"maxHp":35,"attack":3,"defense":1,"speed":7},"abilities":[],"model":"bug-larva"},
-        {"id":"worker","name":"Worker Bug","order":2,"nextStages":["warrior","builder"],"stats":{"maxHp":75,"attack":7,"defense":4,"speed":10},"abilities":["gather"],"model":"bug-worker"},
-        {"id":"warrior","name":"Warrior Bug","order":3,"nextStages":["elite"],"stats":{"maxHp":135,"attack":19,"defense":12,"speed":11},"abilities":["gather","bite"],"model":"bug-warrior"},
-        {"id":"builder","name":"Builder Bug","order":3,"nextStages":["elite"],"stats":{"maxHp":110,"attack":8,"defense":10,"speed":9},"abilities":["gather","construct"],"model":"bug-builder"},
-        {"id":"elite","name":"Elite Bug","order":4,"nextStages":[],"stats":{"maxHp":220,"attack":30,"defense":22,"speed":12},"abilities":["bite","charge"],"model":"bug-elite"}
+        {
+          "id": "larva",
+          "name": "Larva",
+          "order": 1,
+          "nextStages": [
+            "worker"
+          ],
+          "stats": {
+            "maxHp": 35,
+            "attack": 3,
+            "defense": 1,
+            "speed": 7
+          },
+          "abilities": [],
+          "model": "bug-larva"
+        },
+        {
+          "id": "worker",
+          "name": "Worker Bug",
+          "order": 2,
+          "nextStages": [
+            "warrior",
+            "builder"
+          ],
+          "stats": {
+            "maxHp": 75,
+            "attack": 7,
+            "defense": 4,
+            "speed": 10
+          },
+          "abilities": [
+            "gather"
+          ],
+          "model": "bug-worker"
+        },
+        {
+          "id": "warrior",
+          "name": "Warrior Bug",
+          "order": 3,
+          "nextStages": [
+            "elite"
+          ],
+          "stats": {
+            "maxHp": 135,
+            "attack": 19,
+            "defense": 12,
+            "speed": 11
+          },
+          "abilities": [
+            "gather",
+            "bite"
+          ],
+          "model": "bug-warrior"
+        },
+        {
+          "id": "builder",
+          "name": "Builder Bug",
+          "order": 3,
+          "nextStages": [
+            "elite"
+          ],
+          "stats": {
+            "maxHp": 110,
+            "attack": 8,
+            "defense": 10,
+            "speed": 9
+          },
+          "abilities": [
+            "gather",
+            "construct"
+          ],
+          "model": "bug-builder"
+        },
+        {
+          "id": "elite",
+          "name": "Elite Bug",
+          "order": 4,
+          "nextStages": [],
+          "stats": {
+            "maxHp": 220,
+            "attack": 30,
+            "defense": 22,
+            "speed": 12
+          },
+          "abilities": [
+            "bite",
+            "charge"
+          ],
+          "model": "bug-elite"
+        }
       ]
     },
     {
       "id": "spider",
       "name": "Spider",
       "description": "A control-oriented creature with web and trap potential.",
-      "roles": ["scout", "guardian", "control"],
+      "roles": [
+        "scout",
+        "guardian",
+        "control"
+      ],
       "stages": [
-        {"id":"spiderling","name":"Spiderling","order":1,"nextStages":["webber"],"stats":{"maxHp":30,"attack":5,"defense":2,"speed":12},"abilities":[],"model":"spiderling"},
-        {"id":"webber","name":"Webber","order":2,"nextStages":["stalker"],"stats":{"maxHp":85,"attack":12,"defense":7,"speed":13},"abilities":["web"],"model":"spider-webber"},
-        {"id":"stalker","name":"Stalker Spider","order":3,"nextStages":[],"stats":{"maxHp":150,"attack":24,"defense":14,"speed":16},"abilities":["web","ambush"],"model":"spider-stalker"}
+        {
+          "id": "spiderling",
+          "name": "Spiderling",
+          "order": 1,
+          "nextStages": [
+            "webber"
+          ],
+          "stats": {
+            "maxHp": 30,
+            "attack": 5,
+            "defense": 2,
+            "speed": 12
+          },
+          "abilities": [],
+          "model": "spiderling"
+        },
+        {
+          "id": "webber",
+          "name": "Webber",
+          "order": 2,
+          "nextStages": [
+            "stalker"
+          ],
+          "stats": {
+            "maxHp": 85,
+            "attack": 12,
+            "defense": 7,
+            "speed": 13
+          },
+          "abilities": [
+            "web"
+          ],
+          "model": "spider-webber"
+        },
+        {
+          "id": "stalker",
+          "name": "Stalker Spider",
+          "order": 3,
+          "nextStages": [],
+          "stats": {
+            "maxHp": 150,
+            "attack": 24,
+            "defense": 14,
+            "speed": 16
+          },
+          "abilities": [
+            "web",
+            "ambush"
+          ],
+          "model": "spider-stalker"
+        }
       ]
     },
     {
       "id": "crow",
       "name": "Crow",
       "description": "A fast aerial scout with strong perception.",
-      "roles": ["scout"],
+      "roles": [
+        "scout"
+      ],
       "stages": [
-        {"id":"chick","name":"Crow Chick","order":1,"nextStages":["raven"],"stats":{"maxHp":25,"attack":3,"defense":1,"speed":11},"abilities":[],"model":"crow-chick"},
-        {"id":"raven","name":"Raven","order":2,"nextStages":[],"stats":{"maxHp":70,"attack":10,"defense":5,"speed":22},"abilities":["scout","mark-target"],"model":"raven"}
+        {
+          "id": "chick",
+          "name": "Crow Chick",
+          "order": 1,
+          "nextStages": [
+            "raven"
+          ],
+          "stats": {
+            "maxHp": 25,
+            "attack": 3,
+            "defense": 1,
+            "speed": 11
+          },
+          "abilities": [],
+          "model": "crow-chick"
+        },
+        {
+          "id": "raven",
+          "name": "Raven",
+          "order": 2,
+          "nextStages": [],
+          "stats": {
+            "maxHp": 70,
+            "attack": 10,
+            "defense": 5,
+            "speed": 22
+          },
+          "abilities": [
+            "scout",
+            "mark-target"
+          ],
+          "model": "raven"
+        }
       ]
     },
     {
       "id": "wolf",
       "name": "Wolf",
       "description": "A mobile pack hunter suited to pursuit and combat.",
-      "roles": ["combat", "scout"],
+      "roles": [
+        "combat",
+        "scout"
+      ],
       "stages": [
-        {"id":"pup","name":"Wolf Pup","order":1,"nextStages":["hunter"],"stats":{"maxHp":40,"attack":6,"defense":3,"speed":13},"abilities":[],"model":"wolf-pup"},
-        {"id":"hunter","name":"Hunter","order":2,"nextStages":["alpha"],"stats":{"maxHp":115,"attack":18,"defense":9,"speed":19},"abilities":["track","bite"],"model":"wolf-hunter"},
-        {"id":"alpha","name":"Alpha Wolf","order":3,"nextStages":[],"stats":{"maxHp":190,"attack":28,"defense":16,"speed":21},"abilities":["track","bite","pack-command"],"model":"wolf-alpha"}
+        {
+          "id": "pup",
+          "name": "Wolf Pup",
+          "order": 1,
+          "nextStages": [
+            "hunter"
+          ],
+          "stats": {
+            "maxHp": 40,
+            "attack": 6,
+            "defense": 3,
+            "speed": 13
+          },
+          "abilities": [],
+          "model": "wolf-pup"
+        },
+        {
+          "id": "hunter",
+          "name": "Hunter",
+          "order": 2,
+          "nextStages": [
+            "alpha"
+          ],
+          "stats": {
+            "maxHp": 115,
+            "attack": 18,
+            "defense": 9,
+            "speed": 19
+          },
+          "abilities": [
+            "track",
+            "bite"
+          ],
+          "model": "wolf-hunter"
+        },
+        {
+          "id": "alpha",
+          "name": "Alpha Wolf",
+          "order": 3,
+          "nextStages": [],
+          "stats": {
+            "maxHp": 190,
+            "attack": 28,
+            "defense": 16,
+            "speed": 21
+          },
+          "abilities": [
+            "track",
+            "bite",
+            "pack-command"
+          ],
+          "model": "wolf-alpha"
+        }
       ]
     }
   ]
