@@ -3344,32 +3344,6 @@ async function initializeGame() {
     if (activeCharacter) CONFIG.playerSpeed = Number(activeCharacter.stats?.speed) || CONFIG.playerSpeed;
 
     setMinionCount(CONFIG.initialMinions);
-    if (activeCharacter && startingGroups.length) {
-        let offset = 0;
-        for (const group of startingGroups) {
-            const type = (minionDefinitions.types || []).find(item => item.id === group.typeId);
-            const stage = type?.stages?.find(item => item.id === group.stageId) || type?.stages?.[0];
-            const quantity = Math.max(0, Math.floor(Number(group.quantity) || 0));
-            for (let i = offset; i < Math.min(currentMinionCount, offset + quantity); i++) {
-                const minion = activeMinions[i] || null;
-                if (!minion) continue;
-                minion.type = type?.id || group.typeId;
-                minion.stageId = stage?.id || "";
-                minion.evolutionTier = Number(stage?.order) || 1;
-                if (stage?.stats) {
-                    minion.stats.maxHp = Number(stage.stats.maxHp) || minion.stats.maxHp;
-                    minion.stats.hp = minion.stats.maxHp;
-                    minion.stats.attack = Number(stage.stats.attack) || minion.stats.attack;
-                    minion.stats.defense = Number(stage.stats.defense) || minion.stats.defense;
-                    minion.stats.speed = Number(stage.stats.speed) || minion.stats.speed;
-                }
-                minion.abilities = Array.isArray(stage?.abilities) ? [...stage.abilities] : [];
-            }
-            offset += quantity;
-        }
-        refreshOrganization();
-    }
-
     updateCamera();
     const loadingElement = document.getElementById("loading-message");
     if (loadingElement) loadingElement.classList.add("hidden");
