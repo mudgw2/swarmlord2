@@ -57,7 +57,7 @@ const GAME_SETTINGS = await loadGameSettings();
 
 // Change this when procedural terrain/biome generation rules change. The
 // cache scope includes this version, world seed and chunk dimensions.
-const WORLD_GENERATOR_VERSION = 3;
+const WORLD_GENERATOR_VERSION = 4;
 const chunkDataCache = await createChunkDataCache({
     seed: GAME_SETTINGS.seed,
     chunkSize: GAME_SETTINGS.chunkSize,
@@ -1018,7 +1018,7 @@ async function buildWorldChunk(cx, cz) {
     // the main minion silhouette for clear battlefield readability.
     // ---------------------------------------------------------
 
-    const grassCapacity = 20000;
+    const grassCapacity = 30000;
     const grass = new THREE.InstancedMesh(
         worldGrassGeometry,
         worldGrassMaterial,
@@ -1031,7 +1031,7 @@ async function buildWorldChunk(cx, cz) {
     // Fine candidate spacing creates a continuous ground-cover layer.
     // Multi-scale fields form broad vegetation patches, dense clumps and
     // naturally open pockets instead of evenly scattered isolated tufts.
-    const grassSpacing = 1.05;
+    const grassSpacing = 0.82;
     const grassMinX = Math.floor((cx * size - half) / grassSpacing);
     const grassMaxX = Math.ceil((cx * size + half) / grassSpacing);
     const grassMinZ = Math.floor((cz * size - half) / grassSpacing);
