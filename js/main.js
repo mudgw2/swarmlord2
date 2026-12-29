@@ -5,6 +5,7 @@ import { createWorldEnvironment } from "./world-environment.js";
 import { initializeSimulationLibraries } from "./simulation-libraries.js";
 import { createWildlifeChunk, updateWildlifeChunk, disposeWildlifeChunk } from "./wildlife-system.js";
 import { createChunkDataCache } from "./chunk-cache.js";
+import { generateTerrainChunk } from "./chunk-generation.js";
 
 "use strict";
 
@@ -618,7 +619,7 @@ function chunkKey(cx, cz) {
     return `${cx},${cz}`;
 }
 
-function buildWorldChunk(cx, cz) {
+async function buildWorldChunk(cx, cz) {
     const size = WORLD.chunkSize;
     const half = size / 2;
     const divisions = WORLD.subdivisions;
@@ -627,38 +628,41 @@ function buildWorldChunk(cx, cz) {
     const chunkObstacles = [];
     group.position.set(cx * size, 0, cz * size);
 
-    const geometry = new THREE.PlaneGeometry(
-        size,
-        size,
-        divisions,
-        divisions
-    );
-
-    geometry.rotateX(-Math.PI / 2);
-
-    const positions = geometry.attributes.position;
-    const colors = [];
-
-    for (let i = 0; i < positions.count; i++) {
-        const x = positions.getX(i);
-        const z = positions.getZ(i);
-        const worldX = cx * size + x;
-        const worldZ = cz * size + z;
-
-        positions.setY(
-            i,
-            terrainHeight(worldX, worldZ)
-        );
-
-        const color = getBiomeColor(worldX, worldZ);
-        colors.push(color.r, color.g, color.b);
+    // Terrain heights and biome colors are sampled off-thread. Geometry creation
+    // remains on the main thread because Three.js renderer resources belong here.
+    let terrainSamples = null;
+    try {
+        terrainSamples = await generateTerrainChunk({
+            cx, cz, size, divisions, seed: WORLD.seed
+        });
+    } catch (error) {
+        console.warn("Terrain worker failed; using synchronous terrain sampling.", error);
     }
 
-    geometry.setAttribute(
-        "color",
-        new THREE.Float32BufferAttribute(colors, 3)
-    );
+    const geometry = new THREE.PlaneGeometry(size, size, divisions, divisions);
+    geometry.rotateX(-Math.PI / 2);
+    const positions = geometry.attributes.position;
+    const colors = new Float32Array(positions.count * 3);
 
+    if (terrainSamples && terrainSamples.heights.length === positions.count) {
+        for (let i = 0; i < positions.count; i++) {
+            positions.setY(i, terrainSamples.heights[i]);
+        }
+        colors.set(terrainSamples.colors);
+    } else {
+        // Compatibility fallback for browsers without Worker support.
+        for (let i = 0; i < positions.count; i++) {
+            const worldX = cx * size + positions.getX(i);
+            const worldZ = cz * size + positions.getZ(i);
+            positions.setY(i, terrainHeight(worldX, worldZ));
+            const color = getBiomeColor(worldX, worldZ);
+            colors[i * 3] = color.r;
+            colors[i * 3 + 1] = color.g;
+            colors[i * 3 + 2] = color.b;
+        }
+    }
+
+    geometry.setAttribute("color", new THREE.BufferAttribute(colors, 3));
     geometry.computeVertexNormals();
 
     const groundMesh = new THREE.Mesh(
@@ -1605,10 +1609,10 @@ function createWorldChunkFromSnapshot(cx, cz, snapshot) {
         lakes, lakeGeometry, riverGeometry, grass, wildlife, obstacles };
 }
 
-function createWorldChunk(cx, cz) {
+async function createWorldChunk(cx, cz) {
     chunkDataCache.beginChunk(cx, cz);
     try {
-        return buildWorldChunk(cx, cz);
+        return await buildWorldChunk(cx, cz);
     } finally {
         chunkDataCache.endChunk();
     }
@@ -1650,7 +1654,7 @@ async function loadWorldChunk(cx, cz) {
             void chunkDataCache.deleteChunk(cx, cz);
         }
     }
-    const chunk = createWorldChunk(cx, cz);
+    const chunk = await createWorldChunk(cx, cz);
     saveWorldChunkSnapshot(cx, cz, chunk);
     return chunk;
 }
@@ -1770,7 +1774,7 @@ function updateWorld(frameDelta = 0) {
             }).catch(error => {
                 console.error("World chunk load failed; retrying with procedural generation.", key, error);
                 try {
-                    const chunk = createWorldChunk(next.cx, next.cz);
+                    const chunk = await createWorldChunk(next.cx, next.cz);
                     WORLD.chunks.set(key, chunk);
                     saveWorldChunkSnapshot(next.cx, next.cz, chunk);
                 } catch (buildError) {
