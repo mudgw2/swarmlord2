@@ -42,11 +42,13 @@ export function createRenderPipeline(renderer, scene, camera) {
 
     const depthOfField = new BokehPass(scene, camera, {
         focus: 55,
-        aperture: 0.000012,
-        maxblur: 0.003,
+        aperture: 5.0,
+        maxblur: 0.01,
         width: size.x,
         height: size.y
     });
+    // Keep the fullscreen composite from applying a second tone-mapping pass.
+    depthOfField.materialBokeh.toneMapped = false;
     // Available as a cinematic option; disabled by default for gameplay clarity/performance.
     depthOfField.enabled = false;
     composer.addPass(depthOfField);
