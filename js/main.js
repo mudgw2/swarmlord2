@@ -2378,8 +2378,10 @@ window.addEventListener("blur", () => {
    ========================================================= */
 
 const moveVector = new THREE.Vector3();
+let playerIsMoving = false;
 
 function updateMovement(delta) {
+    playerIsMoving = false;
     if (escapeMenu && !escapeMenu.classList.contains("hidden")) return;
     let forward = 0;
     let sideways = 0;
@@ -2390,6 +2392,7 @@ function updateMovement(delta) {
     if (keys.has("a") || keys.has("arrowleft")) sideways -= 1;
 
     if (forward === 0 && sideways === 0) return;
+    playerIsMoving = true;
 
     // Derive horizontal forward from the actual camera direction.
     camera.getWorldDirection(cameraForward);
@@ -2746,7 +2749,7 @@ function animate() {
     updateMovement(delta);
     updateCamera();
     updateWorld();
-    worldEnvironment.update(delta, elapsedTime, player.position);
+    worldEnvironment.update(delta, elapsedTime, player.position, playerIsMoving);
     simulationLibraries?.update(delta, player.position);
     if (!escapeMenu || escapeMenu.classList.contains("hidden")) {
         updateMinionMatrices(delta);
