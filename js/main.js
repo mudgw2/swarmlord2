@@ -1629,48 +1629,53 @@ function getMinionHealthClass(minion) {
 }
 
 function buildOrganizationRows() {
-    const children = new Map();
-    for (const minion of minionRoster.minions.values()) {
-        const parent = minion.leaderId || null;
-        if (!children.has(parent)) children.set(parent, []);
-        children.get(parent).push(minion);
-    }
-    const flattened = [];
-    const visited = new Set();
-    const walk = (leaderId, depth) => {
-        const reports = (children.get(leaderId) || []).sort((a, b) =>
-            b.leadershipTier - a.leadershipTier || a.id.localeCompare(b.id)
-        );
-        for (const minion of reports) {
-            if (visited.has(minion.id)) continue;
-            visited.add(minion.id);
-            flattened.push({ minion, depth });
-            if (minion.leadershipTier > 0) walk(minion.id, depth + 1);
+    const minions = [...minionRoster.minions.values()];
+    const leaders = minions.filter(m => m.leadershipTier > 0)
+        .sort((a, b) => a.leadershipTier - b.leadershipTier ||
+            getMinionDisplayName(a).localeCompare(getMinionDisplayName(b)) || a.id.localeCompare(b.id));
+    const rows = [];
+    for (const leader of leaders) {
+        rows.push({ kind: "leader", minion: leader });
+        if (leader.leadershipTier !== 1) continue;
+        const reports = minions.filter(m => m.leadershipTier === 0 && m.leaderId === leader.id)
+            .sort((a, b) => a.id.localeCompare(b.id));
+        for (let i = 0; i < reports.length; i += orgColumns) {
+            rows.push({ kind: "dots", minions: reports.slice(i, i + orgColumns) });
         }
-    };
-    walk(null, 0);
-    for (const minion of minionRoster.minions.values()) {
-        if (!visited.has(minion.id)) flattened.push({ minion, depth: 0 });
     }
-    return flattened;
+    rows.push({ kind: "divider" });
+    const unassigned = minions.filter(m => m.leadershipTier === 0 && !m.leaderId)
+        .sort((a, b) => a.id.localeCompare(b.id));
+    for (let i = 0; i < unassigned.length; i += orgColumns) {
+        rows.push({ kind: "dots", minions: unassigned.slice(i, i + orgColumns), unassigned: true });
+    }
+    return rows;
 }
 
 function getFilteredOrganizationRows(rows) {
     const query = organizationSearch.trim().toLowerCase();
-    return rows.filter(({ minion }) => {
+    const matches = minion => {
         const tier = minion.leadershipTier;
-        const matchesFilter =
-            organizationFilter === "all" ||
+        const tierMatch = organizationFilter === "all" ||
             (organizationFilter === "leaders" && tier > 0) ||
             (organizationFilter === "followers" && tier === 0) ||
-            organizationFilter === "tier1" && tier === 1 ||
-            organizationFilter === "tier2" && tier === 2 ||
-            organizationFilter === "tier3" && tier === 3;
-        if (!matchesFilter) return false;
-        if (!query) return true;
-        return getMinionDisplayName(minion).toLowerCase().includes(query) ||
-            minion.id.toLowerCase().includes(query);
-    });
+            (organizationFilter === "tier1" && tier === 1) ||
+            (organizationFilter === "tier2" && tier === 2) ||
+            (organizationFilter === "tier3" && tier === 3);
+        return tierMatch && (!query ||
+            getMinionDisplayName(minion).toLowerCase().includes(query) || minion.id.toLowerCase().includes(query));
+    };
+    const result = [];
+    for (let i = 0; i < rows.length; i++) {
+        const row = rows[i];
+        if (row.kind === "leader" && matches(row.minion)) result.push(row);
+        else if (row.kind === "dots") {
+            const filtered = row.minions.filter(matches);
+            if (filtered.length) result.push({ ...row, minions: filtered });
+        } else if (row.kind === "divider" && result.length) result.push(row);
+    }
+    while (result.length && result[result.length - 1].kind === "divider") result.pop();
+    return result;
 }
 
 const ORG_DOT_STEP_X = 19;
@@ -1723,37 +1728,58 @@ function renderOrganizationWindow() {
     if (!orgScroll || !orgRows || !orgSpacer) return;
     const availableWidth = Math.max(60, orgScroll.clientWidth - 14);
     orgColumns = Math.max(1, Math.floor((availableWidth - 4) / ORG_DOT_STEP_X));
-    const total = organizationRows.length;
-    const totalLines = Math.ceil(total / orgColumns);
-    const firstLine = Math.max(0, Math.floor(orgScroll.scrollTop / ORG_DOT_STEP_Y) - ORG_OVERSCAN_ROWS);
-    const visibleLines = Math.ceil(orgScroll.clientHeight / ORG_DOT_STEP_Y) + ORG_OVERSCAN_ROWS * 2;
-    const lastLine = Math.min(totalLines, firstLine + visibleLines);
-    orgSpacer.style.height = (totalLines * ORG_DOT_STEP_Y + 8) + "px";
-    orgRows.style.transform = "translateY(" + (firstLine * ORG_DOT_STEP_Y) + "px)";
-    orgRows.style.gridTemplateColumns = "repeat(" + orgColumns + ", " + ORG_DOT_STEP_X + "px)";
+    organizationRows = getFilteredOrganizationRows(buildOrganizationRows());
+    const heightOf = row => row.kind === "leader" ? 25 : row.kind === "divider" ? 8 : ORG_DOT_STEP_Y;
+    const offsets = new Array(organizationRows.length + 1);
+    offsets[0] = 0;
+    for (let i = 0; i < organizationRows.length; i++) offsets[i + 1] = offsets[i] + heightOf(organizationRows[i]);
+    const totalHeight = offsets[organizationRows.length];
+    let first = 0;
+    while (first < organizationRows.length && offsets[first + 1] < orgScroll.scrollTop - 70) first++;
+    let last = first;
+    while (last < organizationRows.length && offsets[last] < orgScroll.scrollTop + orgScroll.clientHeight + 70) last++;
+    orgSpacer.style.height = (totalHeight + 8) + "px";
+    orgRows.style.transform = "translateY(" + offsets[first] + "px)";
     const fragment = document.createDocumentFragment();
-
-    for (let line = firstLine; line < lastLine; line++) {
-        const from = line * orgColumns;
-        const to = Math.min(total, from + orgColumns);
-        for (let index = from; index < to; index++) {
-            const entry = organizationRows[index];
-            const minion = entry.minion;
-            const dot = document.createElement("button");
-            dot.type = "button";
-            dot.className = "org-dot " + getMinionHealthClass(minion) +
-                (minion.leadershipTier > 0 ? " leader-dot" : "") +
-                (minion.id === selectedMinionId ? " selected" : "");
-            dot.style.marginLeft = Math.min(entry.depth, 3) * 2 + "px";
-            dot.dataset.minionId = minion.id;
-            dot.setAttribute("aria-label", getMinionDisplayName(minion));
-            dot.addEventListener("mouseenter", () => {
-                clearTimeout(orgTooltipTimer);
-                positionOrganizationTooltip(dot, minion);
-            });
-            dot.addEventListener("mouseleave", () => hideOrganizationTooltip());
-            dot.addEventListener("click", () => openMinionDetails(minion.id));
-            fragment.appendChild(dot);
+    for (let index = first; index < last; index++) {
+        const row = organizationRows[index];
+        if (row.kind === "divider") {
+            const divider = document.createElement("div");
+            divider.className = "org-section-divider";
+            fragment.appendChild(divider);
+        } else if (row.kind === "leader") {
+            const leader = row.minion;
+            const heading = document.createElement("button");
+            heading.type = "button";
+            heading.className = "org-leader-row" + (leader.id === selectedMinionId ? " selected" : "");
+            heading.dataset.minionId = leader.id;
+            const rank = document.createElement("span");
+            rank.className = "org-leader-rank";
+            rank.textContent = "TIER " + leader.leadershipTier;
+            const name = document.createElement("span");
+            name.className = "org-leader-name";
+            name.textContent = getMinionDisplayName(leader);
+            heading.append(rank, name);
+            heading.addEventListener("mouseenter", () => { clearTimeout(orgTooltipTimer); positionOrganizationTooltip(heading, leader); });
+            heading.addEventListener("mouseleave", () => hideOrganizationTooltip());
+            heading.addEventListener("click", () => openMinionDetails(leader.id));
+            fragment.appendChild(heading);
+        } else {
+            const line = document.createElement("div");
+            line.className = "org-dot-line" + (row.unassigned ? " unassigned" : " assigned");
+            for (const minion of row.minions) {
+                const dot = document.createElement("button");
+                dot.type = "button";
+                dot.className = "org-dot " + getMinionHealthClass(minion) +
+                    (minion.id === selectedMinionId ? " selected" : "");
+                dot.dataset.minionId = minion.id;
+                dot.setAttribute("aria-label", getMinionDisplayName(minion));
+                dot.addEventListener("mouseenter", () => { clearTimeout(orgTooltipTimer); positionOrganizationTooltip(dot, minion); });
+                dot.addEventListener("mouseleave", () => hideOrganizationTooltip());
+                dot.addEventListener("click", () => openMinionDetails(minion.id));
+                line.appendChild(dot);
+            }
+            fragment.appendChild(line);
         }
     }
     orgRows.replaceChildren(fragment);
@@ -1780,20 +1806,25 @@ function populateLeaderOptions(minion, tier) {
         option.textContent = label;
         select.appendChild(option);
     };
-
-    const requiredTier = tier === 0 ? 1 : tier + 1;
-    if (tier === 0 || tier === 3) addOption("", "Master (direct command)");
-    if (tier > 0 && tier < 3) {
-        addOption("", "Select a Tier " + requiredTier + " leader…");
-    }
-    if (tier < 3) {
+    if (tier === 1) {
+        addOption("", "Player (direct command)");
+    } else if (tier === 0) {
+        addOption("", "Unassigned");
         for (const candidate of minionRoster.minions.values()) {
-            if (candidate.id === minion.id || candidate.leadershipTier !== requiredTier) continue;
-            addOption(candidate.id, getMinionDisplayName(candidate) + " — Tier " + requiredTier);
+            if (candidate.id !== minion.id && candidate.leadershipTier === 1) {
+                addOption(candidate.id, getMinionDisplayName(candidate) + " — Tier 1");
+            }
+        }
+    } else {
+        const requiredTier = tier - 1;
+        addOption("", "Select a Tier " + requiredTier + " leader…");
+        for (const candidate of minionRoster.minions.values()) {
+            if (candidate.id !== minion.id && candidate.leadershipTier === requiredTier) {
+                addOption(candidate.id, getMinionDisplayName(candidate) + " — Tier " + requiredTier);
+            }
         }
     }
-    if (minion.leaderId) select.value = minion.leaderId;
-    else select.value = "";
+    select.value = minion.leaderId || "";
 }
 
 function openMinionDetails(id) {
