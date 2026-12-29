@@ -77,11 +77,18 @@ const GAME_SETTINGS = await loadGameSettings();
 // Change this when procedural terrain/biome generation rules change. The
 // cache scope includes this version, world seed and chunk dimensions.
 const WORLD_GENERATOR_VERSION = 8;
+// Vegetation controls affect completed chunk snapshots too. Include their
+// normalized values in the cache scope so changing World Settings cannot
+// silently restore trees generated with the previous settings.
+const WORLD_CACHE_VERSION = [
+    WORLD_GENERATOR_VERSION,
+    ...Object.values(GAME_SETTINGS.vegetation)
+].join("-");
 const chunkDataCache = await createChunkDataCache({
     seed: GAME_SETTINGS.seed,
     chunkSize: GAME_SETTINGS.chunkSize,
     subdivisions: GAME_SETTINGS.subdivisions,
-    generatorVersion: WORLD_GENERATOR_VERSION
+    generatorVersion: WORLD_CACHE_VERSION
 });
 
 const CONFIG = {
