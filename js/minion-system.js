@@ -71,7 +71,12 @@ export class MinionRoster {
     }
 
     createMinion(overrides = {}) {
-        const id = overrides.id || `minion-${this.nextId++}`;
+        let id = overrides.id;
+        if (!id) {
+            do {
+                id = `minion-${this.nextId++}`;
+            } while (this.minions.has(id));
+        }
         if (this.minions.has(id)) {
             throw new Error(`Minion ID already exists: ${id}`);
         }
