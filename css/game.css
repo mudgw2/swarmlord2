@@ -607,3 +607,8 @@ body.menu-open .help-hint { opacity:.25; }
 .character-creator-window * {
     border: 0 !important;
 }
+
+/* Resource orbs communicate state visually; values are available on hover/focus only. */
+.resource-orb{border:0}
+.resource-orb:focus-visible{outline:0;box-shadow:0 5px 22px rgba(0,0,0,.75),0 0 0 3px rgba(220,194,132,.35)}
+.orb-caption{display:none}
