@@ -1796,11 +1796,7 @@ document.getElementById("org-hover-view")?.addEventListener("click", () => {
         openMinionDetails(id);
     }
 });
-document.getElementById("org-collapse")?.addEventListener("click", () => {
-    orgPanel.classList.toggle("org-collapsed");
-    document.getElementById("org-collapse").textContent =
-        orgPanel.classList.contains("org-collapsed") ? "+" : "−";
-});
+
 
 /* MOVABLE, COLLAPSIBLE HUD WINDOWS */
 function makeWindowInteractive(panel, titlebar, options = {}) {
