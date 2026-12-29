@@ -33,7 +33,7 @@ const renderer = new THREE.WebGLRenderer({
 
 renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 2));
 renderer.setSize(window.innerWidth, window.innerHeight);
-renderer.shadowMap.enabled = false;
+renderer.shadowMap.enabled = true;
 renderer.shadowMap.type = THREE.PCFSoftShadowMap;
 renderer.outputColorSpace = THREE.SRGBColorSpace;
 renderer.toneMapping = THREE.ACESFilmicToneMapping;
@@ -92,10 +92,8 @@ let nextMinionWaterRippleTime = 0;
    LIGHTING
    ========================================================= */
 
-// Broad ambient fill prevents terrain facing away from the directional
-// light from collapsing into near-black. This is deliberately independent
-// of shadow maps, which remain disabled.
-const ambientFillLight = new THREE.AmbientLight(0xffffff, 0.85);
+// Keep ambient fill restrained so directional daylight and cast shadows remain visible.
+const ambientFillLight = new THREE.AmbientLight(0xffffff, 0.18);
 scene.add(ambientFillLight);
 
 const hemisphereLight = new THREE.HemisphereLight(0xcbd8e8, 0x514a38, 2.0);
@@ -103,7 +101,12 @@ scene.add(hemisphereLight);
 
 const sunlight = new THREE.DirectionalLight(0xffe2b0, 2.2);
 sunlight.position.set(-35, 65, 25);
-sunlight.castShadow = false;
+sunlight.castShadow = true;
+sunlight.shadow.bias = -0.00012;
+sunlight.shadow.normalBias = 0.025;
+sunlight.shadow.camera.near = 1;
+sunlight.shadow.camera.far = 320;
+sunlight.shadow.radius = 3;
 sunlight.shadow.mapSize.set(2048, 2048);
 sunlight.shadow.camera.left = -90;
 sunlight.shadow.camera.right = 90;
@@ -310,12 +313,12 @@ worldGrassMaterial.onBeforeCompile = shader => {
 worldGrassMaterial.customProgramCacheKey = () => "swarmlord-grass-wind-v2";
 
 const worldWaterMaterial = new THREE.MeshStandardMaterial({
-    color: 0x397f91,
-    roughness: 0.22,
-    metalness: 0.04,
-    transparent: true,
-    opacity: 0.78,
-    depthWrite: false,
+    color: 0x244f4b,
+    roughness: 0.46,
+    metalness: 0,
+    transparent: false,
+    opacity: 1,
+    depthWrite: true,
     side: THREE.DoubleSide
 });
 
@@ -435,8 +438,12 @@ function terrainHeight(x, z) {
     // function, so ground, vegetation and objects all respect the channel.
     if (pondDistance > WATER_BASIN_RIM_RADIUS + 3) {
         const distance = riverDistanceAt(x, z);
-        const channel = 1 - THREE.MathUtils.smoothstep(distance, 0, 7.2);
-        height -= channel * 3.1;
+        const channel = 1 - THREE.MathUtils.smoothstep(distance, 0, 8.0);
+        const floodplain = 1 - THREE.MathUtils.smoothstep(distance, 8.0, 27.0);
+        height -= channel * 2.8;
+        // A subtle broad valley shoulder blends the river into the surrounding
+        // terrain instead of leaving a narrow trench with an abrupt green edge.
+        height -= floodplain * 0.38;
     }
     return height;
 }
@@ -589,7 +596,7 @@ function createWorldChunk(cx, cz) {
         const riverStartZ = cz * size - half;
         const riverEndZ = cz * size + half;
         const riverStep = 4;
-        const riverHalfWidth = 4.9;
+        const riverHalfWidth = 5.0;
         const firstSample = Math.floor(riverStartZ / riverStep);
         const lastSample = Math.ceil(riverEndZ / riverStep);
 
