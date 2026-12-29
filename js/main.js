@@ -1091,69 +1091,26 @@ function disposeWorldChunk(chunk) {
     chunk.lakeGeometry.dispose();
 }
 
-const worldRaycaster = new THREE.Raycaster();
-const worldGroundPlane = new THREE.Plane(
-    new THREE.Vector3(0, 1, 0),
-    0
-);
-const worldRayTarget = new THREE.Vector3();
-const worldScreenPoint = new THREE.Vector2();
-
 function getVisibleWorldBounds() {
-    camera.updateMatrixWorld(true);
+    // For an orthographic camera, calculate a conservative world-space
+    // footprint directly from the camera's actual view dimensions.
+    // Ray/plane intersections were unreliable on this sloped, elevated
+    // terrain and could underestimate the visible ground as the player moved.
+    const zoom = Math.max(camera.zoom, 0.0001);
+    const halfWidth = Math.max(Math.abs(camera.left), Math.abs(camera.right)) / zoom;
+    const halfHeight = Math.max(Math.abs(camera.top), Math.abs(camera.bottom)) / zoom;
 
-    const corners = [
-        [-1, -1],
-        [-1,  1],
-        [ 1, -1],
-        [ 1,  1]
-    ];
-
-    let minX = Infinity;
-    let maxX = -Infinity;
-    let minZ = Infinity;
-    let maxZ = -Infinity;
-
-    // The terrain is not a flat y=0 plane. Its procedural elevation varies
-    // substantially, so intersecting the camera only with y=0 can
-    // underestimate the ground visible at the top/bottom of the screen.
-    // Sweep the full terrain elevation envelope and union the intersections.
-    const terrainPlanes = [-32, 0, 32];
-
-    for (const planeY of terrainPlanes) {
-        const groundPlane = new THREE.Plane(
-            new THREE.Vector3(0, 1, 0),
-            -planeY
-        );
-
-        for (const [x, y] of corners) {
-            worldScreenPoint.set(x, y);
-            worldRaycaster.setFromCamera(worldScreenPoint, camera);
-
-            const hit = worldRaycaster.ray.intersectPlane(
-                groundPlane,
-                worldRayTarget
-            );
-
-            if (!hit) continue;
-
-            minX = Math.min(minX, hit.x);
-            maxX = Math.max(maxX, hit.x);
-            minZ = Math.min(minZ, hit.z);
-            maxZ = Math.max(maxZ, hit.z);
-        }
-    }
-
-    if (!Number.isFinite(minX)) return null;
-
-    // Two chunks of apron beyond the complete elevation-aware frustum.
-    const padding = WORLD.chunkSize * 2;
+    // The camera looks diagonally down at the player. Expand the view-plane
+    // diagonal to cover its full ground projection and terrain height changes.
+    const viewRadius = Math.hypot(halfWidth, halfHeight) * 2.25;
+    const safetyMargin = WORLD.chunkSize * 3;
+    const radius = viewRadius + safetyMargin;
 
     return {
-        minX: minX - padding,
-        maxX: maxX + padding,
-        minZ: minZ - padding,
-        maxZ: maxZ + padding
+        minX: cameraTarget.x - radius,
+        maxX: cameraTarget.x + radius,
+        minZ: cameraTarget.z - radius,
+        maxZ: cameraTarget.z + radius
     };
 }
 
