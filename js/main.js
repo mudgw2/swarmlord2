@@ -2204,7 +2204,9 @@ function animate() {
     updateMovement(delta);
     updateCamera();
     updateWorld();
-    updateMinionMatrices(delta);
+    if (!escapeMenu || escapeMenu.classList.contains("hidden")) {
+        updateMinionMatrices(delta);
+    }
     updateHUD(delta);
     updateWorldMap();
 
