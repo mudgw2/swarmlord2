@@ -1936,8 +1936,9 @@ function setMinionCount(count) {
     for (const renderer of minionRenderers.values()) { renderer.used = 0; renderer.mesh.count = 0; }
     const previousCount = minionRoster.minions.size;
     minionRoster.ensureCount(currentMinionCount);
+    const rosterValues = Array.from(minionRoster.minions.values());
     for (let slot = previousCount; slot < currentMinionCount; slot++) {
-        const minion = Array.from(minionRoster.minions.values())[slot];
+        const minion = rosterValues[slot];
         if (minion) applyMinionSpawnProfile(minion, slot);
     }
     while (minionRoster.minions.size > currentMinionCount) {
