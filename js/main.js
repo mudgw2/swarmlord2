@@ -1615,23 +1615,32 @@ function createWorldChunk(cx, cz) {
 }
 
 function saveWorldChunkSnapshot(cx, cz, chunk) {
-    const snapshot = {
-        schema: 2,
-        terrain: snapshotGeometry(chunk.geometry),
-        trees: snapshotInstances(chunk.trees),
-        trunks: snapshotInstances(chunk.trunks),
-        rocks: snapshotInstances(chunk.rocks),
-        grass: snapshotInstances(chunk.grass),
-        outcrops: snapshotGeometry(chunk.outcropGeometry),
-        lakes: snapshotGeometry(chunk.lakeGeometry),
-        river: chunk.riverGeometry ? snapshotGeometry(chunk.riverGeometry) : null,
-        obstacles: chunk.obstacles.map(({ x, z, radius, type }) => ({ x, z, radius, type }))
+    const save = () => {
+        const snapshot = {
+            schema: 2,
+            terrain: snapshotGeometry(chunk.geometry),
+            trees: snapshotInstances(chunk.trees),
+            trunks: snapshotInstances(chunk.trunks),
+            rocks: snapshotInstances(chunk.rocks),
+            grass: snapshotInstances(chunk.grass),
+            outcrops: snapshotGeometry(chunk.outcropGeometry),
+            lakes: snapshotGeometry(chunk.lakeGeometry),
+            river: chunk.riverGeometry ? snapshotGeometry(chunk.riverGeometry) : null,
+            obstacles: chunk.obstacles.map(({ x, z, radius, type }) => ({ x, z, radius, type }))
+        };
+        void chunkDataCache.setChunk(cx, cz, snapshot);
     };
-    // IndexedDB serialization happens asynchronously, never in the render path.
-    void chunkDataCache.setChunk(cx, cz, snapshot);
+
+    // Defer the CPU-side snapshot copies until the browser has idle time.
+    // The live chunk remains immediately available for rendering.
+    if (typeof requestIdleCallback === "function") {
+        requestIdleCallback(save, { timeout: 2500 });
+    } else {
+        setTimeout(save, 250);
+    }
 }
 
-async async function loadWorldChunk(cx, cz) {
+async function loadWorldChunk(cx, cz) {
     const cached = await chunkDataCache.getChunk(cx, cz);
     if (cached && cached.schema === 2) {
         try {
