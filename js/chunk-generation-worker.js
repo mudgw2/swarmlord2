@@ -26,13 +26,31 @@ function riverCenterX(z, seed) {
     return 24 + broad + meander + Math.sin(z / 118) * 24 + Math.sin(z / 267 + 1.1) * 51 + Math.sin(z / 590 - 0.7) * 78;
 }
 function baseHeight(x, z, seed) {
-    const continental = (noise(x + 1800, z - 1200, 520, seed) - 0.5) * 2;
-    const rolling = (noise(x - 900, z + 2400, 245, seed) - 0.5) * 2;
-    const ridgeNoise = noise(x - 850, z + 620, 360, seed);
-    const ridges = 1 - Math.abs(ridgeNoise * 2 - 1);
-    const ridgeRelief = (ridges - 0.5) * 12;
-    const detail = (noise(x - 500, z + 400, 78, seed) - 0.5) * 2;
-    return continental * 17 + rolling * 6.5 + ridgeRelief + detail * 0.65;
+    // Keep this formula in lockstep with baseTerrainHeight() in main.js.
+    const continental = (noise(x + 1800, z - 1200, 980, seed) - 0.5) * 2;
+    const regional = (noise(x - 900, z + 2400, 470, seed) - 0.5) * 2;
+    const rolling = (noise(x + 1350, z - 760, 205, seed) - 0.5) * 2;
+
+    const warpX = (noise(x + 3100, z - 2700, 620, seed) - 0.5) * 210;
+    const warpZ = (noise(x - 2900, z + 3300, 620, seed) - 0.5) * 210;
+    const mountainRegion = smoothstep(0.48, 0.76,
+        noise(x + 700, z - 1900, 1050, seed));
+    const ridgeField = noise(x + warpX - 850, z + warpZ + 620, 285, seed);
+    const ridgeShape = 1 - Math.abs(ridgeField * 2 - 1);
+    const sharpRidges = Math.pow(Math.max(0, ridgeShape), 1.65);
+    const mountainRelief = mountainRegion * (sharpRidges * 43 - 5);
+
+    const foothills = (noise(x - 500, z + 400, 92, seed) - 0.5) * 2;
+    const surfaceDetail = (noise(x + 2200, z - 1100, 34, seed) - 0.5) * 2;
+    const erosion = (noise(x - 4100, z + 3700, 58, seed) - 0.5) * 2;
+
+    return continental * 24
+        + regional * 13
+        + rolling * 7
+        + mountainRelief
+        + foothills * 2.8
+        + surfaceDetail * 1.15
+        + erosion * 0.8;
 }
 function terrainHeight(x, z, seed, waterLevel) {
     const natural = baseHeight(x, z, seed);
@@ -63,7 +81,7 @@ function biomeColor(x, z, seed, elevation) {
     const riverMoisture = Math.exp(-Math.abs(x - riverCenterX(z, seed)) / 22) * 0.22;
     const moisture = Math.min(1, backgroundMoisture + riverMoisture);
     let rgb;
-    if (elevation > 9 && temperature < 0.64) rgb = [0x77 / 255, 0x77 / 255, 0x6c / 255];
+    if (elevation > 18 && temperature < 0.68) rgb = [0x77 / 255, 0x77 / 255, 0x6c / 255];
     else if (moisture > 0.79 && elevation < 8) rgb = [0x52 / 255, 0x6b / 255, 0x57 / 255];
     else if (moisture > 0.57 && temperature > 0.34) rgb = [0x40 / 255, 0x5d / 255, 0x3b / 255];
     else if (moisture < 0.32) rgb = [0x91 / 255, 0xa6 / 255, 0x5d / 255];
