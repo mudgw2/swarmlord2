@@ -1703,11 +1703,6 @@ const minionRendererDefinitions = {
         color: 0x9a8870,
         baseScale: [0.82, 0.78, 1.48]
     },
-    unassigned: {
-        geometry: new THREE.CapsuleGeometry(0.24, 0.55, 3, 5),
-        color: 0x858b91,
-        baseScale: [1, 1, 1]
-    }
 };
 for (const [typeId, definition] of Object.entries(minionRendererDefinitions)) {
     const mesh = new THREE.InstancedMesh(
@@ -1722,7 +1717,7 @@ for (const [typeId, definition] of Object.entries(minionRendererDefinitions)) {
     scene.add(mesh);
     minionRenderers.set(typeId, { mesh, ...definition, used: 0, colorKeys: [], pickIndices: [] });
 }
-const minionRendererFallback = minionRenderers.get("unassigned");
+let minionSpawnGroups = [];
 
 // Stage colors are stored in minion-types.json. Each stage gets its own
 // exact instance color while retaining one instanced draw call per species.
@@ -1888,6 +1883,48 @@ function minionAvoidance(data, desiredX, desiredZ, intelligence = 5) {
     data.steerZ = steerZ / length;
     data.hasSteering = true;
 }
+function applyMinionSpawnProfile(minion, slot) {
+    const validGroups = minionSpawnGroups
+        .map(group => ({
+            typeId: group.typeId,
+            stageId: group.stageId,
+            quantity: Math.max(0, Math.floor(Number(group.quantity) || 0))
+        }))
+        .filter(group => group.quantity > 0);
+    const groups = validGroups.length ? validGroups : [{
+        typeId: minionSpawnGroups[0]?.typeId || "bug",
+        stageId: minionSpawnGroups[0]?.stageId || "",
+        quantity: 1
+    }];
+    const cycleLength = groups.reduce((sum, group) => sum + group.quantity, 0);
+    let position = slot % cycleLength;
+    let selectedGroup = groups[0];
+    for (const group of groups) {
+        if (position < group.quantity) {
+            selectedGroup = group;
+            break;
+        }
+        position -= group.quantity;
+    }
+
+    const type = (minionDefinitions.types || []).find(item => item.id === selectedGroup.typeId);
+    if (!type) throw new Error("Cannot spawn minion: unknown minion type " + selectedGroup.typeId);
+    const stage = type.stages?.find(item => item.id === selectedGroup.stageId) || type.stages?.[0];
+    if (!stage) throw new Error("Cannot spawn minion: no stages defined for " + type.id);
+
+    minion.type = type.id;
+    minion.stageId = stage.id;
+    minion.evolutionTier = Number(stage.order) || 1;
+    if (stage.stats) {
+        minion.stats.maxHp = Number(stage.stats.maxHp) || minion.stats.maxHp;
+        minion.stats.hp = minion.stats.maxHp;
+        minion.stats.attack = Number(stage.stats.attack) || minion.stats.attack;
+        minion.stats.defense = Number(stage.stats.defense) || minion.stats.defense;
+        minion.stats.speed = Number(stage.stats.speed) || minion.stats.speed;
+    }
+    minion.abilities = Array.isArray(stage.abilities) ? [...stage.abilities] : [];
+}
+
 function setMinionCount(count) {
     currentMinionCount = THREE.MathUtils.clamp(
         Math.floor(count),
@@ -1897,7 +1934,12 @@ function setMinionCount(count) {
     renderPipeline.setCrowdLoad(currentMinionCount);
 
     for (const renderer of minionRenderers.values()) { renderer.used = 0; renderer.mesh.count = 0; }
+    const previousCount = minionRoster.minions.size;
     minionRoster.ensureCount(currentMinionCount);
+    for (let slot = previousCount; slot < currentMinionCount; slot++) {
+        const minion = Array.from(minionRoster.minions.values())[slot];
+        if (minion) applyMinionSpawnProfile(minion, slot);
+    }
     while (minionRoster.minions.size > currentMinionCount) {
         const lastId = Array.from(minionRoster.minions.keys()).pop();
         minionRoster.minions.delete(lastId);
@@ -2189,7 +2231,8 @@ function updateMinionMatrices(delta = 1 / 60) {
             data.z
         );
         matrixObject.rotation.set(0, data.heading, 0);
-        const renderer = minionRenderers.get(minion?.type) || minionRendererFallback;
+        const renderer = minionRenderers.get(minion?.type);
+        if (!renderer) throw new Error("No renderer registered for minion type: " + minion?.type);
         const slot = renderer.used++;
         renderer.pickIndices[slot] = i;
 
@@ -2219,7 +2262,8 @@ function updateMinionMatrices(delta = 1 / 60) {
     if (selectedMinionInstance >= 0 && selectedMinionInstance < currentMinionCount) {
         const selectedPosition = minionPositions[selectedMinionInstance];
         const selectedMinion = activeMinions[selectedMinionInstance] || null;
-        const selectedRenderer = minionRenderers.get(selectedMinion?.type) || minionRendererFallback;
+        const selectedRenderer = minionRenderers.get(selectedMinion?.type);
+        if (!selectedRenderer) throw new Error("No renderer registered for selected minion type: " + selectedMinion?.type);
         const selectedStageScale = selectedMinion?.evolutionTier > 1
             ? 1 + Math.min(0.42, (selectedMinion.evolutionTier - 1) * 0.14)
             : 1;
@@ -3284,16 +3328,19 @@ async function initializeGame() {
         console.warn("Character data could not be loaded; using the fallback test setup.", error);
     }
 
-    let startingGroups = [];
-    if (activeCharacter) {
-        const classDefinition = (playerClasses.classes || []).find(item => item.id === activeCharacter.classId);
-        const primaryType = activeCharacter.primaryMinionType || classDefinition?.primaryMinionType || "bug";
-        const primaryStage = activeCharacter.startingStage || classDefinition?.startingStage || "";
-        startingGroups.push({ typeId: primaryType, stageId: primaryStage, quantity: activeCharacter.startingQuantity ?? classDefinition?.startingQuantity ?? CONFIG.initialMinions });
-        startingGroups.push(...(activeCharacter.secondaryMinions || []));
-        CONFIG.initialMinions = startingGroups.reduce((sum, group) => sum + Math.max(0, Number(group.quantity) || 0), 0);
-        CONFIG.playerSpeed = Number(activeCharacter.stats?.speed) || CONFIG.playerSpeed;
+    const classDefinition = (playerClasses.classes || []).find(item => item.id === activeCharacter?.classId);
+    const primaryType = activeCharacter?.primaryMinionType || classDefinition?.primaryMinionType || "bug";
+    const primaryStage = activeCharacter?.startingStage || classDefinition?.startingStage
+        || (minionDefinitions.types || []).find(type => type.id === primaryType)?.stages?.[0]?.id || "";
+    minionSpawnGroups = activeCharacter
+        ? [{ typeId: primaryType, stageId: primaryStage, quantity: activeCharacter.startingQuantity ?? classDefinition?.startingQuantity ?? CONFIG.initialMinions },
+            ...(activeCharacter.secondaryMinions || [])]
+        : [{ typeId: primaryType, stageId: primaryStage, quantity: CONFIG.initialMinions }];
+    if (!minionSpawnGroups.length) {
+        minionSpawnGroups = [{ typeId: primaryType, stageId: primaryStage, quantity: 1 }];
     }
+    CONFIG.initialMinions = minionSpawnGroups.reduce((sum, group) => sum + Math.max(0, Number(group.quantity) || 0), 0);
+    if (activeCharacter) CONFIG.playerSpeed = Number(activeCharacter.stats?.speed) || CONFIG.playerSpeed;
 
     setMinionCount(CONFIG.initialMinions);
     if (activeCharacter && startingGroups.length) {
