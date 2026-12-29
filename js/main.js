@@ -247,6 +247,40 @@ const worldRockMaterial = new THREE.MeshStandardMaterial({
     roughness: 1
 });
 
+// Low-profile crossed grass blades. One instanced draw per terrain chunk
+// keeps ground detail inexpensive and leaves minion silhouettes readable.
+const worldGrassGeometry = new THREE.BufferGeometry();
+{
+    const positions = [];
+    const indices = [];
+    for (let blade = 0; blade < 3; blade++) {
+        const angle = blade * Math.PI / 3;
+        const ca = Math.cos(angle);
+        const sa = Math.sin(angle);
+        const base = positions.length / 3;
+        const points = [
+            [-0.075, 0, 0],
+            [ 0.075, 0, 0],
+            [ 0.018, 0.52, 0.045],
+            [-0.018, 0.52, 0.045]
+        ];
+        for (const [x, y, z] of points) {
+            positions.push(x * ca - z * sa, y, x * sa + z * ca);
+        }
+        indices.push(base, base + 1, base + 2, base, base + 2, base + 3);
+    }
+    worldGrassGeometry.setAttribute("position", new THREE.Float32BufferAttribute(positions, 3));
+    worldGrassGeometry.setIndex(indices);
+    worldGrassGeometry.computeVertexNormals();
+}
+const worldGrassMaterial = new THREE.MeshStandardMaterial({
+    color: 0xffffff,
+    roughness: 1,
+    metalness: 0,
+    vertexColors: false,
+    side: THREE.DoubleSide
+});
+
 const worldWaterMaterial = new THREE.MeshStandardMaterial({
     color: 0x397f91,
     roughness: 0.22,
