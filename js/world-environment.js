@@ -1,4 +1,4 @@
-import * as THREE from "../assets/vendor/three/0.170.0/build/three.module.js";
+import * as THREE from "three";
 
 export function createWorldEnvironment({
     scene,
