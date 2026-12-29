@@ -1276,7 +1276,8 @@ const worldEnvironment = createWorldEnvironment({
     hemisphereLight,
     sunlight,
     waterMaterial: worldWaterMaterial,
-    waterMesh: worldWaterTestPond
+    waterMesh: worldWaterTestPond,
+    treeWindUniforms
 });
 
 /* =========================================================
