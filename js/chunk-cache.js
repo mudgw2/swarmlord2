@@ -4,7 +4,7 @@ import { openDB } from "idb";
 import { LRUCache } from "lru-cache";
 
 const DATABASE_NAME = "swarmlord2-world-cache";
-const DATABASE_VERSION = 1;
+const DATABASE_VERSION = 2;
 const STORE_NAME = "chunks";
 const MEMORY_CHUNK_LIMIT = 12;
 const MAX_MEMORY_BYTES = 96 * 1024 * 1024;
@@ -46,15 +46,27 @@ export async function createChunkDataCache({
     try {
         if (typeof indexedDB !== "undefined") {
             db = await openDB(DATABASE_NAME, DATABASE_VERSION, {
-                upgrade(database) {
-                    if (!database.objectStoreNames.contains(STORE_NAME)) {
-                        const store = database.createObjectStore(STORE_NAME, { keyPath: "key" });
+                upgrade(database, _oldVersion, _newVersion, transaction) {
+                    // Version 1 databases may exist without the expected store.
+                    // Reconcile the store and indexes during the version upgrade.
+                    const store = database.objectStoreNames.contains(STORE_NAME)
+                        ? transaction.objectStore(STORE_NAME)
+                        : database.createObjectStore(STORE_NAME, { keyPath: "key" });
+
+                    if (!store.indexNames.contains("scope")) {
                         store.createIndex("scope", "scope");
+                    }
+                    if (!store.indexNames.contains("savedAt")) {
                         store.createIndex("savedAt", "savedAt");
                     }
                 },
                 blocked() {
-                    console.warn("SwarmLord II world cache upgrade is blocked by another open tab.");
+                    console.warn("SwarmLord II world cache upgrade is blocked. Close other SwarmLord II tabs and reload.");
+                },
+                blocking() {
+                    // Do not hold an obsolete connection open during future upgrades.
+                    db?.close();
+                    db = null;
                 }
             });
             persistentAvailable = true;
