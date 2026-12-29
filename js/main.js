@@ -3811,12 +3811,14 @@ function updateHUD(delta) {
     const maxHealth = Math.max(1, Number(characterStats.maxHp ?? 100));
     const mana = Math.max(0, Number(characterStats.mana ?? characterStats.maxMana ?? 0));
     const maxMana = Math.max(1, Number(characterStats.maxMana ?? 0));
-    const healthValue = document.getElementById("hud-health");
-    const manaValue = document.getElementById("hud-mana");
+    const healthOrb = document.getElementById("health-orb");
+    const manaOrb = document.getElementById("mana-orb");
     const healthFill = document.querySelector("#health-orb .orb-liquid");
     const manaFill = document.querySelector("#mana-orb .orb-liquid");
-    if (healthValue) healthValue.textContent = Math.round(health) + " / " + Math.round(maxHealth);
-    if (manaValue) manaValue.textContent = Math.round(mana) + " / " + Math.round(maxMana);
+    const healthTooltip = "Health: " + Math.round(health) + "/" + Math.round(maxHealth);
+    const manaTooltip = "Mana: " + Math.round(mana) + "/" + Math.round(maxMana);
+    if (healthOrb) { healthOrb.title = healthTooltip; healthOrb.setAttribute("aria-label", healthTooltip); }
+    if (manaOrb) { manaOrb.title = manaTooltip; manaOrb.setAttribute("aria-label", manaTooltip); }
     if (healthFill) healthFill.style.height = (Math.max(0, Math.min(1, health / maxHealth)) * 100) + "%";
     if (manaFill) manaFill.style.height = (Math.max(0, Math.min(1, mana / maxMana)) * 100) + "%";
 
