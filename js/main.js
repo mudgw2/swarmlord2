@@ -49,8 +49,7 @@ gameViewport.appendChild(canvas);
 
 const scene = new THREE.Scene();
 scene.background = new THREE.Color(0x171b20);
-// Temporarily disable distance fog while isolating the persistent dark terrain band.
-scene.fog = null;
+scene.fog = new THREE.Fog(0x171b20, 220, 900);
 
 const camera = new THREE.OrthographicCamera(
     -30, 30, 30, -30, 0.1, 5000
@@ -187,12 +186,15 @@ worldGroundTexture.repeat.set(12, 12);
 worldGroundTexture.colorSpace = THREE.SRGBColorSpace;
 worldGroundTexture.anisotropy = renderer.capabilities.getMaxAnisotropy();
 
-const worldGroundMaterial = new THREE.MeshBasicMaterial({
-    // Temporary diagnostic: terrain must remain visibly green regardless
-    // of lights, shadows, textures, vertex colors, or face orientation.
-    color: 0x78934f,
-    side: THREE.DoubleSide,
-    toneMapped: false
+const worldGroundMaterial = new THREE.MeshStandardMaterial({
+    color: 0xffffff,
+    map: worldGroundTexture,
+    bumpMap: worldGroundTexture,
+    bumpScale: 0.12,
+    vertexColors: true,
+    roughness: 1,
+    metalness: 0,
+    side: THREE.DoubleSide
 });
 
 
