@@ -1,54 +1,170 @@
-// Lightweight, seed-scoped in-memory cache for deterministic chunk generation.
-// Avoids IndexedDB serialization and runtime movement probes during gameplay.
-const MAX_MEMORY_CHUNKS = 32;
-const MAX_SAMPLES_PER_CHUNK = 12000;
+// Persistent, seed-isolated chunk snapshot store.
+// idb handles IndexedDB transactions; lru-cache bounds decoded snapshots in RAM.
+import { openDB } from "idb";
+import { LRUCache } from "lru-cache";
 
-export async function createChunkDataCache({ seed, chunkSize, subdivisions, generatorVersion }) {
+const DATABASE_NAME = "swarmlord2-world-cache";
+const DATABASE_VERSION = 1;
+const STORE_NAME = "chunks";
+const MEMORY_CHUNK_LIMIT = 12;
+const MAX_MEMORY_BYTES = 96 * 1024 * 1024;
+
+export async function createChunkDataCache({
+    seed,
+    chunkSize,
+    subdivisions,
+    generatorVersion
+}) {
     const scope = [generatorVersion, seed, chunkSize, subdivisions].join(":");
-    const memory = new Map();
-    let activeChunk = null;
-    let activeSamples = null;
-    let cacheHits = 0;
-    let cacheMisses = 0;
+    let db = null;
+    let persistentAvailable = false;
+    let reads = 0;
+    let writes = 0;
+    let hits = 0;
+    let misses = 0;
+    let errors = 0;
 
-    function touch(chunk, samples) {
-        memory.delete(chunk);
-        memory.set(chunk, samples);
-        while (memory.size > MAX_MEMORY_CHUNKS) memory.delete(memory.keys().next().value);
+    const memory = new LRUCache({
+        max: MEMORY_CHUNK_LIMIT,
+        maxSize: MAX_MEMORY_BYTES,
+        sizeCalculation(value) {
+            return value?.byteLength || 0;
+        }
+    });
+
+    try {
+        if (typeof indexedDB !== "undefined") {
+            db = await openDB(DATABASE_NAME, DATABASE_VERSION, {
+                upgrade(database) {
+                    if (!database.objectStoreNames.contains(STORE_NAME)) {
+                        const store = database.createObjectStore(STORE_NAME, { keyPath: "key" });
+                        store.createIndex("scope", "scope");
+                        store.createIndex("savedAt", "savedAt");
+                    }
+                },
+                blocked() {
+                    console.warn("SwarmLord II world cache upgrade is blocked by another open tab.");
+                }
+            });
+            persistentAvailable = true;
+        }
+    } catch (error) {
+        errors++;
+        console.warn("Persistent world cache unavailable; using bounded memory cache.", error);
     }
 
-    function sampleValue(kind, x, z, calculate) {
-        // Cache only while a procedural chunk is being built. Minion movement
-        // probes stay exact and bypass this map entirely.
-        if (!activeSamples) return calculate();
-        const key = kind + "|" + x.toPrecision(10) + "," + z.toPrecision(10);
-        if (activeSamples.has(key)) {
-            cacheHits++;
-            return activeSamples.get(key);
+    function keyFor(cx, cz) {
+        return scope + "|" + cx + "," + cz;
+    }
+
+    async function getChunk(cx, cz) {
+        const key = keyFor(cx, cz);
+        const inMemory = memory.get(key);
+        if (inMemory) {
+            hits++;
+            return inMemory;
         }
-        cacheMisses++;
-        const value = calculate();
-        if (activeSamples.size < MAX_SAMPLES_PER_CHUNK) activeSamples.set(key, value);
-        return value;
+
+        if (!db) {
+            misses++;
+            return null;
+        }
+
+        reads++;
+        try {
+            const record = await db.get(STORE_NAME, key);
+            if (!record || record.scope !== scope || record.generatorVersion !== generatorVersion) {
+                misses++;
+                return null;
+            }
+            const snapshot = record.snapshot;
+            if (!snapshot || snapshot.schema !== 1 || !snapshot.payload) {
+                misses++;
+                return null;
+            }
+            memory.set(key, snapshot.payload);
+            hits++;
+            return snapshot.payload;
+        } catch (error) {
+            errors++;
+            misses++;
+            console.warn("Could not read cached world chunk " + key, error);
+            return null;
+        }
+    }
+
+    async function setChunk(cx, cz, payload) {
+        if (!payload || !(payload instanceof ArrayBuffer || ArrayBuffer.isView(payload) || typeof payload === "object")) {
+            throw new TypeError("Chunk cache payload must be serializable data.");
+        }
+
+        const key = keyFor(cx, cz);
+        const byteLength = payload.byteLength ||
+            (ArrayBuffer.isView(payload) ? payload.byteLength : 0);
+        if (byteLength > MAX_MEMORY_BYTES) {
+            // Large snapshots remain persistent but are not retained in RAM.
+            memory.delete(key);
+        } else {
+            memory.set(key, payload);
+        }
+
+        if (!db) return false;
+
+        try {
+            // IndexedDB structured-clones the snapshot. The write is deliberately
+            // fire-and-forget from the render loop; callers may await it off-frame.
+            await db.put(STORE_NAME, {
+                key,
+                scope,
+                generatorVersion,
+                savedAt: Date.now(),
+                snapshot: { schema: 1, payload }
+            });
+            writes++;
+            return true;
+        } catch (error) {
+            errors++;
+            console.warn("Could not persist world chunk " + key, error);
+            return false;
+        }
+    }
+
+    async function deleteChunk(cx, cz) {
+        const key = keyFor(cx, cz);
+        memory.delete(key);
+        if (!db) return;
+        try {
+            await db.delete(STORE_NAME, key);
+        } catch (error) {
+            errors++;
+            console.warn("Could not delete cached world chunk " + key, error);
+        }
+    }
+
+    function getStats() {
+        return {
+            seed,
+            scope,
+            memoryChunks: memory.size,
+            memoryBytes: memory.calculatedSize,
+            reads,
+            writes,
+            hits,
+            misses,
+            errors,
+            persistent: persistentAvailable
+        };
     }
 
     return {
         scope,
-        beginChunk(cx, cz) {
-            activeChunk = cx + "," + cz;
-            activeSamples = memory.get(activeChunk) || new Map();
-            touch(activeChunk, activeSamples);
-        },
-        endChunk() {
-            activeChunk = null;
-            activeSamples = null;
-        },
-        sampleValue,
-        sampleHeight(x, z, calculate) {
-            return calculate(x, z);
-        },
-        getStats() {
-            return { seed, cachedChunks: memory.size, cacheHits, cacheMisses, persistent: false };
+        getChunk,
+        setChunk,
+        deleteChunk,
+        getStats,
+        close() {
+            db?.close();
+            db = null;
         }
     };
 }
