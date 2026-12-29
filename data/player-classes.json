@@ -1,10 +1,72 @@
 {
   "schemaVersion": 1,
   "classes": [
-    {"id":"swarm-master","name":"Swarm Master","description":"Commands large, coordinated groups.","primaryMinionType":"bug","startingStage":"larva","startingQuantity":100,"startingSkills":[],"unlockedMinionTypes":["bug"]},
-    {"id":"beast-master","name":"Beast Master","description":"Develops powerful individual creatures and combat packs.","primaryMinionType":"wolf","startingStage":"pup","startingQuantity":40,"startingSkills":[],"unlockedMinionTypes":["wolf"]},
-    {"id":"brood-mother","name":"Brood Mother","description":"Specializes in reproduction, growth, and genetic potential.","primaryMinionType":"bug","startingStage":"larva","startingQuantity":100,"startingSkills":[],"unlockedMinionTypes":["bug","spider"]},
-    {"id":"overlord","name":"Overlord","description":"Builds a resilient force focused on territory and defense.","primaryMinionType":"bug","startingStage":"worker","startingQuantity":60,"startingSkills":[],"unlockedMinionTypes":["bug"]},
-    {"id":"hive-mind","name":"Hive Mind","description":"Focuses on perception, coordination, and specialized scouts.","primaryMinionType":"crow","startingStage":"chick","startingQuantity":30,"startingSkills":[],"unlockedMinionTypes":["crow","bug"]}
+    {
+      "id": "swarm-master",
+      "name": "Swarm Master",
+      "description": "Commands large, coordinated groups.",
+      "primaryMinionType": "bug",
+      "startingStage": "larva",
+      "startingQuantity": 100,
+      "startingSkills": [],
+      "unlockedMinionTypes": [
+        "bug"
+      ],
+      "manaPerLevel": 0
+    },
+    {
+      "id": "beast-master",
+      "name": "Beast Master",
+      "description": "Develops powerful individual creatures and combat packs.",
+      "primaryMinionType": "wolf",
+      "startingStage": "pup",
+      "startingQuantity": 40,
+      "startingSkills": [],
+      "unlockedMinionTypes": [
+        "wolf"
+      ],
+      "manaPerLevel": 0
+    },
+    {
+      "id": "brood-mother",
+      "name": "Brood Mother",
+      "description": "Specializes in reproduction, growth, and genetic potential.",
+      "primaryMinionType": "bug",
+      "startingStage": "larva",
+      "startingQuantity": 100,
+      "startingSkills": [],
+      "unlockedMinionTypes": [
+        "bug",
+        "spider"
+      ],
+      "manaPerLevel": 0
+    },
+    {
+      "id": "overlord",
+      "name": "Overlord",
+      "description": "Builds a resilient force focused on territory and defense.",
+      "primaryMinionType": "bug",
+      "startingStage": "worker",
+      "startingQuantity": 60,
+      "startingSkills": [],
+      "unlockedMinionTypes": [
+        "bug"
+      ],
+      "manaPerLevel": 0
+    },
+    {
+      "id": "hive-mind",
+      "name": "Hive Mind",
+      "description": "Focuses on perception, coordination, and specialized scouts.",
+      "primaryMinionType": "crow",
+      "startingStage": "chick",
+      "startingQuantity": 30,
+      "startingSkills": [],
+      "unlockedMinionTypes": [
+        "crow",
+        "bug"
+      ],
+      "manaPerLevel": 0
+    }
   ]
 }
