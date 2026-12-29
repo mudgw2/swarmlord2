@@ -35,8 +35,7 @@ export function createWorldEnvironment({
     const waterUniforms = {
         uTime: { value: 0 },
         uSkyColor: { value: new THREE.Color(0x91a9bb) },
-        uPlayerUv: { value: new THREE.Vector2(-20000, -20000) },
-        uRippleStrength: { value: 0 },
+        uRipples: { value: Array.from({ length: 24 }, () => new THREE.Vector4(0, 0, -100, 0)) },
         uWindStrength: { value: 0.5 }
     };
     const previousCompile = waterMaterial.onBeforeCompile;
@@ -53,7 +52,7 @@ export function createWorldEnvironment({
         );
         shader.fragmentShader = shader.fragmentShader.replace(
             "#include <common>",
-            "#include <common>\nuniform float uTime;\nuniform vec3 uSkyColor;\nuniform vec2 uPlayerUv;\nuniform float uRippleStrength;\nuniform float uWindStrength;\nvarying vec3 vWaterWorldPosition;"
+            "#include <common>\nuniform float uTime;\nuniform vec3 uSkyColor;\nuniform float uWindStrength;\nuniform vec4 uRipples[24];\nvarying vec3 vWaterWorldPosition;"
         );
         shader.fragmentShader = shader.fragmentShader.replace(
             "#include <color_fragment>",
@@ -66,10 +65,22 @@ export function createWorldEnvironment({
             diffuseColor.rgb = mix(diffuseColor.rgb, skyReflection, waterFresnel);
             diffuseColor.rgb += vec3(0.22, 0.29, 0.31) * movingReflection * (0.10 + uWindStrength * 0.13);
             
-            float rippleDistance = length(vWaterWorldPosition.xz - uPlayerUv);
-            float rippleEnvelope = exp(-rippleDistance * 0.34) * uRippleStrength;
-            float rippleLines = pow(0.5 + 0.5 * sin(rippleDistance * 5.8 - uTime * 5.2), 12.0);
-            diffuseColor.rgb += vec3(0.28, 0.36, 0.39) * rippleLines * rippleEnvelope;
+            float rippleLight = 0.0;
+            float rippleFoam = 0.0;
+            for (int rippleIndex = 0; rippleIndex < 24; rippleIndex++) {
+                vec4 ripple = uRipples[rippleIndex];
+                float rippleAge = uTime - ripple.z;
+                if (rippleAge < 0.0 || rippleAge > 2.8 || ripple.w <= 0.001) continue;
+                float radius = rippleAge * 4.2;
+                float distanceToRipple = length(vWaterWorldPosition.xz - ripple.xy);
+                float ring = exp(-pow((distanceToRipple - radius) * 1.65, 2.0));
+                float innerRing = exp(-pow((distanceToRipple - radius + 0.42) * 2.1, 2.0));
+                float fade = (1.0 - rippleAge / 2.8) * ripple.w;
+                rippleLight += ring * fade;
+                rippleFoam += innerRing * fade;
+            }
+            diffuseColor.rgb += vec3(0.34, 0.48, 0.51) * min(0.85, rippleLight * 0.72);
+            diffuseColor.rgb += vec3(0.55, 0.67, 0.65) * min(0.62, rippleFoam * 0.34);
             diffuseColor.rgb *= 0.94 + 0.06 * (0.5 + 0.5 * longWave);`
         );
         waterMaterial.userData.waterShader = shader;
@@ -165,13 +176,7 @@ export function createWorldEnvironment({
         }
         waterUniforms.uSkyColor.value.copy(currentSky);
         waterUniforms.uWindStrength.value = windStrength;
-        const localX = playerPosition.x - (waterMesh ? waterMesh.position.x : 0);
-        const localZ = playerPosition.z - (waterMesh ? waterMesh.position.z : 0);
-        const playerDistance = Math.hypot(localX, localZ);
-        const insideWater = waterMesh && playerDistance < 8.8;
-        const targetRipple = insideWater && playerMoving ? 1 : 0;
-        waterUniforms.uRippleStrength.value += (targetRipple - waterUniforms.uRippleStrength.value) * Math.min(1, delta * (targetRipple ? 9 : 2.2));
-        waterUniforms.uPlayerUv.value.set(playerPosition.x, playerPosition.z);
+
         if (treeWindUniforms) treeWindUniforms.uWindTime.value = elapsed;
         if (foam) foam.material.opacity = 0.13 + Math.sin(elapsed * 1.4) * 0.035;
 
@@ -189,5 +194,12 @@ export function createWorldEnvironment({
         particles.material.opacity = 0.12 + daylight * 0.18 + (1 - daylight) * 0.2;
     }
 
-    return { update, particles, foam };
+    let nextRipple = 0;
+    function addWaterRipple(x, z, strength = 0.7) {
+        const ripple = waterUniforms.uRipples.value[nextRipple];
+        ripple.set(x, z, waterUniforms.uTime.value, THREE.MathUtils.clamp(strength, 0.1, 1.5));
+        nextRipple = (nextRipple + 1) % waterUniforms.uRipples.value.length;
+    }
+
+    return { update, particles, foam, addWaterRipple };
 }
