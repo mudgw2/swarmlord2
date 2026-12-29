@@ -141,22 +141,31 @@ export async function createChunkDataCache({
         },
 
         sampleValue(kind, x, z, calculate) {
-            if (!activeSamples) return calculate();
+            let samples = activeSamples;
+            if (!samples) {
+                const cx = Math.round(x / chunkSize);
+                const cz = Math.round(z / chunkSize);
+                const chunk = cx + "," + cz;
+                samples = memory.get(chunk) || new Map();
+                touch(chunk, samples);
+            }
             const key = kind + "|" + x.toPrecision(12) + "," + z.toPrecision(12);
-            if (activeSamples.has(key)) {
+            if (samples.has(key)) {
                 cacheHits++;
-                return activeSamples.get(key);
+                return samples.get(key);
             }
             cacheMisses++;
             const value = calculate();
-            if (activeSamples.size < MAX_SAMPLES_PER_CHUNK) {
-                activeSamples.set(key, value);
-            }
+            if (samples.size < MAX_SAMPLES_PER_CHUNK) samples.set(key, value);
             return value;
         },
 
         sampleHeight(x, z, calculate) {
-            return this.sampleValue("height", x, z, () => calculate(x, z));
+            // Minions move continuously; snapping only their terrain probes to
+            // a 1.5m grid lets nearby units share height calculations.
+            const sampleX = Math.round(x / 1.5) * 1.5;
+            const sampleZ = Math.round(z / 1.5) * 1.5;
+            return this.sampleValue("height", sampleX, sampleZ, () => calculate(sampleX, sampleZ));
         },
 
         getStats() {
