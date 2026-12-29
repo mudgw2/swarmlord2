@@ -1585,7 +1585,8 @@ function getMinionDisplayName(minion) {
 function getMinionHealthClass(minion) {
     const ratio = minion.stats.maxHp > 0 ? minion.stats.hp / minion.stats.maxHp : 0;
     if (ratio <= 0.25) return "critical";
-    if (ratio <= 0.65) return "wounded";
+    if (ratio <= 0.5) return "orange";
+    if (ratio <= 0.75) return "yellow";
     return "healthy";
 }
 
@@ -1596,16 +1597,12 @@ function buildOrganizationRows() {
         if (!children.has(parent)) children.set(parent, []);
         children.get(parent).push(minion);
     }
-
-    const sortUnits = list => list.sort((a, b) =>
-        b.leadershipTier - a.leadershipTier ||
-        getMinionDisplayName(a).localeCompare(getMinionDisplayName(b))
-    );
-
     const flattened = [];
     const visited = new Set();
     const walk = (leaderId, depth) => {
-        const reports = sortUnits(children.get(leaderId) || []);
+        const reports = (children.get(leaderId) || []).sort((a, b) =>
+            b.leadershipTier - a.leadershipTier || a.id.localeCompare(b.id)
+        );
         for (const minion of reports) {
             if (visited.has(minion.id)) continue;
             visited.add(minion.id);
@@ -1614,52 +1611,88 @@ function buildOrganizationRows() {
         }
     };
     walk(null, 0);
-
-    // Keep malformed or temporarily unassigned records visible rather than hiding them.
     for (const minion of minionRoster.minions.values()) {
         if (!visited.has(minion.id)) flattened.push({ minion, depth: 0 });
     }
     return flattened;
 }
 
-let organizationRows = [];
+const ORG_DOT_STEP_X = 19;
+const ORG_DOT_STEP_Y = 22;
+const ORG_DOT_SIZE = 10;
+const ORG_OVERSCAN_ROWS = 3;
+let orgColumns = 10;
+let orgTooltipTimer = 0;
+
+function positionOrganizationTooltip(dot, minion) {
+    const tooltip = document.getElementById("org-hover-card");
+    if (!tooltip) return;
+    document.getElementById("org-hover-name").textContent = getMinionDisplayName(minion);
+    document.getElementById("org-hover-tier").textContent =
+        minion.leadershipTier ? "Leader · Tier " + minion.leadershipTier : "Follower";
+    document.getElementById("org-hover-health").textContent =
+        minion.stats.hp + " / " + minion.stats.maxHp + " HP";
+    document.getElementById("org-hover-level").textContent =
+        "Lv. " + minion.level + " · Evolution " + minion.evolutionTier;
+    document.getElementById("org-hover-attack").textContent =
+        "ATK " + minion.stats.attack + " · DEF " + minion.stats.defense;
+    tooltip.dataset.minionId = minion.id;
+    tooltip.classList.remove("hidden");
+    const dotRect = dot.getBoundingClientRect();
+    const panelRect = orgPanel.getBoundingClientRect();
+    const tooltipWidth = 206;
+    let left = dotRect.right + 10;
+    if (left + tooltipWidth > window.innerWidth - 8) left = dotRect.left - tooltipWidth - 10;
+    let top = dotRect.top - 8;
+    top = Math.max(8, Math.min(top, window.innerHeight - 180));
+    tooltip.style.left = left + "px";
+    tooltip.style.top = top + "px";
+}
+
+function hideOrganizationTooltip(delay = 120) {
+    clearTimeout(orgTooltipTimer);
+    orgTooltipTimer = window.setTimeout(() => {
+        const tooltip = document.getElementById("org-hover-card");
+        if (tooltip && !tooltip.matches(":hover")) tooltip.classList.add("hidden");
+    }, delay);
+}
+
 function renderOrganizationWindow() {
     if (!orgScroll || !orgRows || !orgSpacer) return;
+    const availableWidth = Math.max(60, orgScroll.clientWidth - 14);
+    orgColumns = Math.max(1, Math.floor((availableWidth - 4) / ORG_DOT_STEP_X));
     const total = organizationRows.length;
-    const viewportHeight = orgScroll.clientHeight;
-    const first = Math.max(0, Math.floor(orgScroll.scrollTop / ORG_ROW_HEIGHT) - ORG_OVERSCAN);
-    const visible = Math.ceil(viewportHeight / ORG_ROW_HEIGHT) + ORG_OVERSCAN * 2;
-    const last = Math.min(total, first + visible);
-    orgSpacer.style.height = (total * ORG_ROW_HEIGHT) + "px";
-    orgRows.style.transform = "translateY(" + (first * ORG_ROW_HEIGHT) + "px)";
+    const totalLines = Math.ceil(total / orgColumns);
+    const firstLine = Math.max(0, Math.floor(orgScroll.scrollTop / ORG_DOT_STEP_Y) - ORG_OVERSCAN_ROWS);
+    const visibleLines = Math.ceil(orgScroll.clientHeight / ORG_DOT_STEP_Y) + ORG_OVERSCAN_ROWS * 2;
+    const lastLine = Math.min(totalLines, firstLine + visibleLines);
+    orgSpacer.style.height = (totalLines * ORG_DOT_STEP_Y + 8) + "px";
+    orgRows.style.transform = "translateY(" + (firstLine * ORG_DOT_STEP_Y) + "px)";
+    orgRows.style.gridTemplateColumns = "repeat(" + orgColumns + ", " + ORG_DOT_STEP_X + "px)";
     const fragment = document.createDocumentFragment();
 
-    for (let index = first; index < last; index++) {
-        const entry = organizationRows[index];
-        const minion = entry.minion;
-        const row = document.createElement("div");
-        row.className = "org-row" +
-            (minion.leadershipTier > 0 ? " leader" : "") +
-            (minion.id === selectedMinionId ? " selected" : "");
-        row.style.paddingLeft = (9 + entry.depth * 14) + "px";
-        row.dataset.minionId = minion.id;
-
-        const dot = document.createElement("i");
-        dot.className = "health-dot " + getMinionHealthClass(minion);
-        row.appendChild(dot);
-
-        const rank = document.createElement("span");
-        rank.className = "org-rank";
-        rank.textContent = minion.leadershipTier ? "L" + minion.leadershipTier : "·";
-        row.appendChild(rank);
-
-        const name = document.createElement("span");
-        name.className = "org-name";
-        name.textContent = getMinionDisplayName(minion);
-        row.appendChild(name);
-
-        row.addEventListener("click", () => openMinionDetails(minion.id));
-        fragment.appendChild(row);
+    for (let line = firstLine; line < lastLine; line++) {
+        const from = line * orgColumns;
+        const to = Math.min(total, from + orgColumns);
+        for (let index = from; index < to; index++) {
+            const entry = organizationRows[index];
+            const minion = entry.minion;
+            const dot = document.createElement("button");
+            dot.type = "button";
+            dot.className = "org-dot " + getMinionHealthClass(minion) +
+                (minion.leadershipTier > 0 ? " leader-dot" : "") +
+                (minion.id === selectedMinionId ? " selected" : "");
+            dot.style.marginLeft = Math.min(entry.depth, 3) * 2 + "px";
+            dot.dataset.minionId = minion.id;
+            dot.setAttribute("aria-label", getMinionDisplayName(minion));
+            dot.addEventListener("mouseenter", () => {
+                clearTimeout(orgTooltipTimer);
+                positionOrganizationTooltip(dot, minion);
+            });
+            dot.addEventListener("mouseleave", () => hideOrganizationTooltip());
+            dot.addEventListener("click", () => openMinionDetails(minion.id));
+            fragment.appendChild(dot);
+        }
     }
     orgRows.replaceChildren(fragment);
 }
@@ -1749,6 +1782,19 @@ document.getElementById("detail-save")?.addEventListener("click", () => {
 
 orgScroll?.addEventListener("scroll", renderOrganizationWindow, { passive: true });
 window.addEventListener("resize", renderOrganizationWindow);
+if (orgScroll && "ResizeObserver" in window) {
+    new ResizeObserver(renderOrganizationWindow).observe(orgScroll);
+}
+const orgHoverCard = document.getElementById("org-hover-card");
+orgHoverCard?.addEventListener("mouseenter", () => clearTimeout(orgTooltipTimer));
+orgHoverCard?.addEventListener("mouseleave", () => hideOrganizationTooltip(0));
+document.getElementById("org-hover-view")?.addEventListener("click", () => {
+    const id = orgHoverCard?.dataset.minionId;
+    if (id) {
+        orgHoverCard.classList.add("hidden");
+        openMinionDetails(id);
+    }
+});
 document.getElementById("org-collapse")?.addEventListener("click", () => {
     orgPanel.classList.toggle("org-collapsed");
     document.getElementById("org-collapse").textContent =
