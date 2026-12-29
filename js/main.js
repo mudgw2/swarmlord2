@@ -1226,7 +1226,7 @@ const robe = new THREE.Mesh(
 );
 
 robe.position.y = 0.95;
-robe.castShadow = true;
+robe.castShadow = false;
 player.add(robe);
 
 const hoodMaterial = new THREE.MeshStandardMaterial({
@@ -1241,7 +1241,7 @@ const hood = new THREE.Mesh(
 
 hood.position.set(0, 1.95, 0.08);
 hood.scale.set(0.85, 1.05, 0.85);
-hood.castShadow = true;
+hood.castShadow = false;
 player.add(hood);
 
 const face = new THREE.Mesh(
@@ -1546,22 +1546,38 @@ const minionMatrixObject = new THREE.Object3D();
 const minionPickRaycaster = new THREE.Raycaster();
 const minionPickPointer = new THREE.Vector2();
 const minionPickMeshes = [...minionRenderers.values()].map(entry => entry.mesh);
-canvas.addEventListener("click", event => {
+canvas.addEventListener("pointerdown", event => {
     if (event.button !== 0 || !currentMinionCount) return;
     const rect = canvas.getBoundingClientRect();
     if (!rect.width || !rect.height) return;
-    minionPickPointer.set(
-        ((event.clientX - rect.left) / rect.width) * 2 - 1,
-        -((event.clientY - rect.top) / rect.height) * 2 + 1
-    );
-    minionPickRaycaster.setFromCamera(minionPickPointer, camera);
-    const hits = minionPickRaycaster.intersectObjects(minionPickMeshes, false);
-    const hit = hits.find(item => Number.isInteger(item.instanceId));
-    if (!hit) return;
-    const renderer = [...minionRenderers.values()].find(entry => entry.mesh === hit.object);
-    const minionIndex = renderer?.pickIndices[hit.instanceId];
-    if (!Number.isInteger(minionIndex) || minionIndex < 0 || minionIndex >= currentMinionCount) return;
-    openMinionDetails("minion-" + (minionIndex + 1));
+
+    // Screen-space picking is reliable for tiny instanced creatures and is
+    // evaluated only on a click, so it does not add per-frame simulation cost.
+    const pointerX = event.clientX;
+    const pointerY = event.clientY;
+    let nearestIndex = -1;
+    let nearestDistanceSq = 28 * 28;
+    const projected = new THREE.Vector3();
+
+    for (let i = 0; i < currentMinionCount; i++) {
+        const data = minionPositions[i];
+        projected.set(data.x, data.groundY + 0.48, data.z).project(camera);
+        if (projected.z < -1 || projected.z > 1) continue;
+        const screenX = rect.left + (projected.x * 0.5 + 0.5) * rect.width;
+        const screenY = rect.top + (-projected.y * 0.5 + 0.5) * rect.height;
+        const dx = screenX - pointerX;
+        const dy = screenY - pointerY;
+        const distanceSq = dx * dx + dy * dy;
+        if (distanceSq < nearestDistanceSq) {
+            nearestDistanceSq = distanceSq;
+            nearestIndex = i;
+        }
+    }
+
+    if (nearestIndex >= 0) {
+        openMinionDetails("minion-" + (nearestIndex + 1));
+        event.preventDefault();
+    }
 });
 
 function updateMinionMatrices(delta = 1 / 60) {
