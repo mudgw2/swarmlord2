@@ -1,5 +1,5 @@
 import * as THREE from "../assets/vendor/three/0.170.0/build/three.module.js";
-import { MinionRoster, DEFAULT_SWARM } from "./minion-system.js";
+import { MinionRoster, DEFAULT_SWARM, PERSONALITY_TRAITS } from "./minion-system.js";
 
 "use strict";
 
@@ -1528,9 +1528,26 @@ function updateMinionMatrices(delta = 1 / 60) {
 
     for (let i = 0; i < currentMinionCount; i++) {
         const data = minionPositions[i];
+        const minion = minionRoster.get("minion-" + (i + 1));
+        const traits = minion?.personality?.traits || [];
+        const hasTrait = traitId => traits.includes(traitId);
+        let anchorX = player.position.x;
+        let anchorZ = player.position.z;
+        // Guardians and devoted minions orbit their assigned leader instead
+        // of the Master. Bodyguards retain the Master as their anchor.
+        if ((hasTrait("guardian") || hasTrait("devoted")) && minion?.leaderId) {
+            const leaderIndex = Number(String(minion.leaderId).replace(/^minion-/, "")) - 1;
+            const leaderPosition = minionPositions[leaderIndex];
+            if (leaderPosition && leaderIndex >= 0 && leaderIndex < currentMinionCount) {
+                anchorX = leaderPosition.x;
+                anchorZ = leaderPosition.z;
+            }
+        }
         const orbitAngle = data.angle + elapsedTime * 0.035;
-        const targetX = player.position.x + Math.cos(orbitAngle) * data.radius;
-        const targetZ = player.position.z + Math.sin(orbitAngle) * data.radius;
+        const formationScale = hasTrait("independent") ? 1.35 : 1;
+        const formationRadius = data.radius * formationScale;
+        const targetX = anchorX + Math.cos(orbitAngle) * formationRadius;
+        const targetZ = anchorZ + Math.sin(orbitAngle) * formationRadius;
 
         if (!data.initialized) {
             data.x = targetX;
@@ -1553,8 +1570,10 @@ function updateMinionMatrices(delta = 1 / 60) {
             data.hasSteering = true;
         }
 
+        const personalitySpeed = (hasTrait("fearless") ? 1.08 : 1) *
+            (hasTrait("cautious") ? 0.88 : 1);
         const desiredSpeed = Math.min(
-            MINION_AWARENESS.speed,
+            MINION_AWARENESS.speed * personalitySpeed,
             targetDistance * 2.8
         );
         const desiredVX = data.steerX * desiredSpeed;
@@ -1603,7 +1622,9 @@ function updateMinionMatrices(delta = 1 / 60) {
             data.hasGroundSample = true;
         }
 
-        const bob = Math.sin(elapsedTime * 2 + data.phase) * 0.035;
+        const bobAmount = hasTrait("playful") ? 0.075 : 0.035;
+        const bobRate = hasTrait("playful") ? 3.2 : 2;
+        const bob = Math.sin(elapsedTime * bobRate + data.phase) * bobAmount;
         matrixObject.position.set(
             data.x,
             data.groundY + 0.48 + bob,
@@ -1955,6 +1976,14 @@ function openMinionDetails(id) {
     document.getElementById("detail-attack").textContent = minion.stats.attack;
     document.getElementById("detail-defense").textContent = minion.stats.defense;
     document.getElementById("detail-speed").textContent = minion.stats.speed;
+    const personalityElement = document.getElementById("detail-personality");
+    if (personalityElement) {
+        personalityElement.textContent = (minion.personality?.traits || [])
+            .map(id => PERSONALITY_TRAITS[id]?.name || id)
+            .join(" · ") || "Undetermined";
+        personalityElement.title = (minion.personality?.traits || [])
+            .map(id => PERSONALITY_TRAITS[id]?.description || id).join("\n");
+    }
     document.getElementById("detail-name").value = minion.name;
     document.getElementById("detail-rank").value = String(minion.leadershipTier);
     document.getElementById("detail-error").textContent = "";
