@@ -1,7 +1,6 @@
 // Persistent, seed-isolated chunk snapshot store.
 // idb handles IndexedDB transactions; lru-cache bounds decoded snapshots in RAM.
 import { openDB } from "idb";
-import { LRUCache } from "lru-cache";
 
 const DATABASE_NAME = "swarmlord2-world-cache";
 const DATABASE_VERSION = 2;
@@ -24,24 +23,52 @@ export async function createChunkDataCache({
     let misses = 0;
     let errors = 0;
 
-    const memory = new LRUCache({
-        max: MEMORY_CHUNK_LIMIT,
-        maxSize: MAX_MEMORY_BYTES,
-        sizeCalculation(value) {
-            // Estimate structured-clone memory for plain objects and typed arrays.
-            const seen = new Set();
-            function measure(item) {
-                if (item == null || typeof item !== "object" || seen.has(item)) return 0;
-                seen.add(item);
-                if (ArrayBuffer.isView(item)) return item.byteLength;
-                if (item instanceof ArrayBuffer) return item.byteLength;
-                let total = 0;
-                for (const child of Object.values(item)) total += measure(child);
-                return total;
-            }
-            return measure(value);
+    // Browser-native bounded LRU. The lru-cache package's Node entry
+    // imports node:diagnostics_channel, which browsers cannot resolve.
+    const memory = new Map();
+    let memoryBytes = 0;
+
+    function estimateBytes(value) {
+        const seen = new Set();
+        function measure(item) {
+            if (item == null || typeof item !== "object" || seen.has(item)) return 0;
+            seen.add(item);
+            if (ArrayBuffer.isView(item)) return item.byteLength;
+            if (item instanceof ArrayBuffer) return item.byteLength;
+            let total = 0;
+            for (const child of Object.values(item)) total += measure(child);
+            return total;
         }
-    });
+        return measure(value);
+    }
+
+    function memoryGet(key) {
+        const entry = memory.get(key);
+        if (!entry) return null;
+        memoryDelete(key);
+        memory.set(key, entry);
+        return entry.value;
+    }
+
+    function memoryDelete(key) {
+        const entry = memory.get(key);
+        if (!entry) return;
+        memoryBytes -= entry.bytes;
+        memory.delete(key);
+    }
+
+    function memorySet(key, value) {
+        memoryDelete(key);
+        const bytes = estimateBytes(value);
+        if (bytes > MAX_MEMORY_BYTES) return;
+        memory.set(key, { value, bytes });
+        memoryBytes += bytes;
+        while (memory.size > MEMORY_CHUNK_LIMIT || memoryBytes > MAX_MEMORY_BYTES) {
+            const oldestKey = memory.keys().next().value;
+            if (oldestKey === undefined) break;
+            memoryDelete(oldestKey);
+        }
+    }
 
     try {
         if (typeof indexedDB !== "undefined") {
@@ -82,7 +109,7 @@ export async function createChunkDataCache({
 
     async function getChunk(cx, cz) {
         const key = keyFor(cx, cz);
-        const inMemory = memory.get(key);
+        const inMemory = memoryGet(key);
         if (inMemory) {
             hits++;
             return inMemory;
@@ -105,7 +132,7 @@ export async function createChunkDataCache({
                 misses++;
                 return null;
             }
-            memory.set(key, snapshot.payload);
+            memorySet(key, snapshot.payload);
             hits++;
             return snapshot.payload;
         } catch (error) {
@@ -128,7 +155,7 @@ export async function createChunkDataCache({
             // Large snapshots remain persistent but are not retained in RAM.
             memory.delete(key);
         } else {
-            memory.set(key, payload);
+            memorySet(key, payload);
         }
 
         if (!db) return false;
@@ -169,7 +196,7 @@ export async function createChunkDataCache({
             seed,
             scope,
             memoryChunks: memory.size,
-            memoryBytes: memory.calculatedSize,
+            memoryBytes,
             reads,
             writes,
             hits,
