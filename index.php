@@ -120,6 +120,7 @@ declare(strict_types=1);
                 <h1 id="escape-title">Game Menu</h1>
                 <div class="escape-actions">
                     <button type="button" id="menu-resume" class="primary-button">Resume Game</button>
+                    <button type="button" id="menu-character">Character</button>
                     <button type="button" id="menu-settings">Game Settings</button>
                     <button type="button" id="menu-keybindings">Key Bindings</button>
                     <button type="button" id="menu-exit" class="danger-button">Exit Game</button>
