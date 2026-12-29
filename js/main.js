@@ -3796,7 +3796,11 @@ function updateHUD(delta) {
     const nextLevelXp = characterXpForNextLevel(activeCharacter?.level || 1);
     if (xpFill) xpFill.style.width = (Math.max(0, Math.min(1, currentXp / nextLevelXp)) * 100) + "%";
     if (xpValue) xpValue.textContent = Math.floor(currentXp) + " / " + nextLevelXp + " XP";
-    if (xpTrack) xpTrack.setAttribute("aria-label", "Experience " + Math.floor(currentXp) + " of " + nextLevelXp);
+    if (xpTrack) {
+        xpTrack.setAttribute("aria-label", "Experience " + Math.floor(currentXp) + " of " + nextLevelXp);
+        xpTrack.setAttribute("aria-valuemax", String(nextLevelXp));
+        xpTrack.setAttribute("aria-valuenow", String(Math.floor(currentXp)));
+    }
 
     const minionLabel = document.getElementById("minion-count");
 
