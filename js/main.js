@@ -86,6 +86,7 @@ let activeCharacter = null;
 let minionDefinitions = { types: [] };
 let playerClasses = { classes: [] };
 let minionSimulationFrame = 0;
+let nextMinionWaterRippleTime = 0;
 
 /* =========================================================
    LIGHTING
@@ -2023,10 +2024,12 @@ function updateMinionMatrices(delta = 1 / 60) {
 
         if ((minionSimulationFrame + i) % 8 === 0 &&
             minionSimulationFrame - data.lastWaterRippleFrame >= 20 &&
+            elapsedTime >= nextMinionWaterRippleTime &&
             Math.hypot(data.vx, data.vz) > 1.0 &&
             waterSurfaceAt(data.x, data.z) !== null) {
             worldEnvironment.addWaterRipple(data.x, data.z, 0.42);
             data.lastWaterRippleFrame = minionSimulationFrame;
+            nextMinionWaterRippleTime = elapsedTime + 0.075;
         }
 
         const bobAmount = hasTrait("playful") ? 0.075 : 0.035;
