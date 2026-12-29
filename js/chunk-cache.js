@@ -5,7 +5,7 @@ const DATABASE_NAME = "swarmlord2-world-cache";
 const DATABASE_VERSION = 1;
 const STORE_NAME = "chunk-samples";
 const MAX_MEMORY_CHUNKS = 32;
-const MAX_SAMPLES_PER_CHUNK = 8000;
+const MAX_SAMPLES_PER_CHUNK = 16000;
 const MAX_PERSISTED_CHUNKS = 96;
 
 function openDatabase() {
