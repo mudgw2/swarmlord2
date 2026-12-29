@@ -7,3 +7,12 @@
 .title-table{display:grid;gap:8px}.title-row{padding:13px 15px;background:#151d17;border-radius:4px}.title-summary{display:grid;grid-template-columns:minmax(110px, .7fr) minmax(0,2fr) auto;align-items:center;gap:16px}.title-summary strong{color:#ead8ad;font-size:14px}.title-preview{color:#aeb6a9;font-size:12px}.title-editor{padding:16px 0 2px;margin-top:13px;box-shadow:inset 0 1px 0 #ffffff18}.title-editor[hidden]{display:none}.title-editor .field-grid{margin-bottom:13px}.title-editor>.add-button{min-width:100px}@media(max-width:700px){.title-summary{grid-template-columns:1fr;gap:9px}.title-summary .card-actions{justify-content:flex-start}}
 
 .title-add-bar{display:flex;align-items:end;gap:12px;padding:15px;margin-bottom:14px;background:#151d17;border-radius:4px}.title-add-bar .field{width:min(360px,100%)}.title-add-bar button{height:38px}.title-editor{display:block}.title-editor[hidden]{display:none}.title-row{padding:13px 15px;background:#151d17;border-radius:4px}.title-summary{display:grid;grid-template-columns:minmax(110px,.7fr) minmax(0,2fr) auto;align-items:center;gap:16px}.title-summary strong{color:#ead8ad}.title-preview{color:#aeb6a9;font-size:12px}.title-editor{padding:16px 0 2px;margin-top:13px;box-shadow:inset 0 1px 0 #ffffff18}.title-editor .field-grid{margin-bottom:13px}.title-table{display:grid;gap:8px}@media(max-width:700px){.title-add-bar{align-items:stretch;flex-direction:column}.title-summary{grid-template-columns:1fr;gap:9px}}
+
+/* Character editor */
+.character-card{position:relative}
+.active-character-choice{display:flex;align-items:center;gap:10px;width:max-content;max-width:100%;margin:10px 0 16px;padding:8px 0;color:#e5d4a7;font-size:13px}
+.active-character-choice input{accent-color:#d6b46b}
+.character-secondary-list{display:grid;gap:10px;margin:12px 0 18px}
+.character-secondary-row{display:grid;grid-template-columns:minmax(150px,1fr) minmax(150px,1fr) 110px auto;gap:12px;align-items:end;padding:10px 0}
+.character-secondary-row .field{min-width:0}
+@media(max-width:720px){.character-secondary-row{grid-template-columns:1fr 1fr}.character-secondary-row .remove-button{grid-column:1/-1;justify-self:start}}
