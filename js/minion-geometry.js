@@ -24,8 +24,9 @@ function addPart(parts, geometry, {
         colors[i + 2] = color[2];
     }
     geometry.setAttribute("color", new THREE.BufferAttribute(colors, 3));
-    parts.push(geometry.toNonIndexed());
-    geometry.dispose();
+    const mergedGeometry = geometry.index ? geometry.toNonIndexed() : geometry;
+    parts.push(mergedGeometry);
+    if (mergedGeometry !== geometry) geometry.dispose();
 }
 
 function addLeg(parts, side, z, spread, length, radius, tilt = 0.48) {
