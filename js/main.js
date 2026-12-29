@@ -4013,15 +4013,29 @@ async function initializeGame() {
                     activeCharacter.xp = Math.max(0, Number(progress.xp) || 0);
                     activeCharacter.stats ||= {};
 
-                    // Only restore mana values that were actually saved as numbers.
-                    // Missing or null values must not be converted into zero.
-                    const savedMaxMana = progress.stats?.maxMana;
-                    const savedMana = progress.stats?.mana;
-                    if (savedMaxMana !== null && savedMaxMana !== undefined && savedMaxMana !== "" && Number.isFinite(Number(savedMaxMana))) {
-                        activeCharacter.stats.maxMana = Math.max(0, Number(savedMaxMana));
-                    }
-                    if (savedMana !== null && savedMana !== undefined && savedMana !== "" && Number.isFinite(Number(savedMana))) {
-                        activeCharacter.stats.mana = Math.max(0, Number(savedMana));
+                    // Admin character data is authoritative when its maximum mana
+                    // has changed. This prevents stale browser progress (often 0)
+                    // from overwriting a newly assigned admin value.
+                    const characterMaxMana = activeCharacter.stats.maxMana;
+                    const progressMaxMana = progress.stats?.maxMana;
+                    const hasCharacterMaxMana = characterMaxMana !== null
+                        && characterMaxMana !== undefined
+                        && characterMaxMana !== ""
+                        && Number.isFinite(Number(characterMaxMana));
+                    const hasProgressMaxMana = progressMaxMana !== null
+                        && progressMaxMana !== undefined
+                        && progressMaxMana !== ""
+                        && Number.isFinite(Number(progressMaxMana));
+                    const maxManaMatches = hasCharacterMaxMana
+                        && hasProgressMaxMana
+                        && Number(characterMaxMana) === Number(progressMaxMana);
+
+                    if (hasProgressMaxMana && (!hasCharacterMaxMana || maxManaMatches)) {
+                        activeCharacter.stats.maxMana = Math.max(0, Number(progressMaxMana));
+                        const savedMana = progress.stats?.mana;
+                        if (savedMana !== null && savedMana !== undefined && savedMana !== "" && Number.isFinite(Number(savedMana))) {
+                            activeCharacter.stats.mana = Math.max(0, Number(savedMana));
+                        }
                     }
                 }
             } catch (error) {
