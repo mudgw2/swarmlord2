@@ -71,6 +71,16 @@ declare(strict_types=1);
             </div>
         </section>
 
+        <section id="character-creator-screen" class="character-creator-screen hidden" role="dialog" aria-modal="true" aria-labelledby="character-creator-title">
+            <div class="character-creator-window">
+                <header class="character-creator-header">
+                    <div><div class="panel-heading">CHARACTER MANAGEMENT</div><h2 id="character-creator-title">Create Character</h2></div>
+                    <button type="button" id="creator-window-close" class="icon-button" aria-label="Close character creator">×</button>
+                </header>
+                <div id="character-creator-content"></div>
+            </div>
+        </section>
+
         <section id="world-map-panel" class="hud-panel world-map-panel hidden">
             <div class="world-map-heading">
                 <div class="panel-heading">WORLD MAP</div>
