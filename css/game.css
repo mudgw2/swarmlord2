@@ -538,3 +538,7 @@ body.menu-open .help-hint { opacity:.25; }
 .org-leader-row { position:relative; }
 .org-leader-rank { flex-basis:22px; }
 .org-dot-line.assigned { position:relative; }
+
+.topbar-tools { display: flex; align-items: center; gap: 18px; pointer-events: auto; }
+.effect-toggle { border: 0; padding: 7px 10px; color: #d7c18f; background: rgba(20, 25, 21, .72); font-size: 9px; font-weight: 800; letter-spacing: .12em; cursor: pointer; }
+.effect-toggle[aria-pressed="true"] { color: #fff0c1; background: rgba(105, 79, 37, .78); }
