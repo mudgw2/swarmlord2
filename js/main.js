@@ -3196,13 +3196,14 @@ document.getElementById("menu-character")?.addEventListener("click", () => {
         const maxHp = Math.max(1, 100 + Number(modifiers.maxHp || 0));
         const racialStartingMana = Math.max(0, Number(modifiers.mana || 0));
         const manaPerLevel = Math.max(0, Number(role.manaPerLevel || 0));
-        const startingMana = racialStartingMana + manaPerLevel * 0;
+        const startingMana = racialStartingMana;
         const character = {
             id: "player-" + (globalThis.crypto?.randomUUID?.() || Date.now().toString(36)),
             name, raceId: race.id, classId: role.id, level: 1, xp: 0, manaPerLevel,
             stats: {
                 maxHp, hp: maxHp,
-                attack: Math.max(0, 10 + Number(modifiers.attack || 0)),\n                maxMana: startingMana, mana: startingMana,
+                attack: Math.max(0, 10 + Number(modifiers.attack || 0)),
+                maxMana: startingMana, mana: startingMana,
                 defense: Math.max(0, 5 + Number(modifiers.defense || 0)),
                 speed: Math.max(1, 9 + Number(modifiers.speed || 0))
             },
