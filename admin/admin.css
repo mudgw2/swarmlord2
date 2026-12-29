@@ -16,3 +16,29 @@
 .character-secondary-row{display:grid;grid-template-columns:minmax(150px,1fr) minmax(150px,1fr) 110px auto;gap:12px;align-items:end;padding:10px 0}
 .character-secondary-row .field{min-width:0}
 @media(max-width:720px){.character-secondary-row{grid-template-columns:1fr 1fr}.character-secondary-row .remove-button{grid-column:1/-1;justify-self:start}}
+
+/* Make evolution-stage color controls read as full color swatches. */
+.admin-shell input[type="color"] {
+    display: block;
+    width: 100%;
+    height: 46px;
+    min-height: 46px;
+    padding: 4px;
+    background: #090d0a;
+    border: 0;
+    border-radius: 4px;
+    cursor: pointer;
+    appearance: none;
+    -webkit-appearance: none;
+}
+.admin-shell input[type="color"]::-webkit-color-swatch-wrapper {
+    padding: 0;
+}
+.admin-shell input[type="color"]::-webkit-color-swatch {
+    border: 0;
+    border-radius: 3px;
+}
+.admin-shell input[type="color"]::-moz-color-swatch {
+    border: 0;
+    border-radius: 3px;
+}
