@@ -87,7 +87,7 @@ declare(strict_types=1);
             <div id="org-hover-tier" class="org-hover-tier">Follower</div>
             <div id="org-hover-health" class="org-hover-stat">100 / 100 HP</div>
             <div id="org-hover-level" class="org-hover-stat">Lv. 1 · Evolution 1</div>
-            <div id="org-hover-attack" class="org-hover-stat">ATK 10 · DEF 5</div>
+            <div id="org-hover-attack" class="org-hover-stat">Attack 10 · Defense 5</div>
             <div id="org-hover-reports" class="org-hover-stat">0 direct reports</div>
             <button type="button" id="org-hover-view" class="org-hover-button">View Full Info</button>
         </div>
