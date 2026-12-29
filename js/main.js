@@ -1308,12 +1308,15 @@ for (let i = 0; i < CONFIG.maxMinions; i++) {
     const angle = i * 2.399963229728653;
     const radius = 3 + Math.sqrt(i) * 0.75;
     minionPositions.push({
-        // Immutable local formation slot. Followers inherit the leader's
-        // movement instead of running independent steering simulations.
-        offsetX: Math.cos(angle) * radius,
-        offsetZ: Math.sin(angle) * radius,
-        groundY: 0,
-        heightReady: false
+        angle,
+        radius,
+        phase: Math.random() * Math.PI * 2,
+        x: Math.cos(angle) * radius,
+        z: Math.sin(angle) * radius,
+        vx: 0,
+        vz: 0,
+        heading: angle + Math.PI,
+        initialized: false
     });
 }
 
@@ -1413,58 +1416,80 @@ function setMinionCount(count) {
     updateMinionMatrices();
 }
 
-// Reused transform and staggered terrain sampling keep formation followers cheap.
-const minionMatrixObject = new THREE.Object3D();
-const FORMATION_HEIGHT_BUCKETS = 10;
-let formationHeightBucket = 0;
-let lastFormationX = NaN;
-let lastFormationZ = NaN;
-let lastFormationHeading = NaN;
-
 function updateMinionMatrices(delta = 1 / 60) {
-    if (currentMinionCount === 0) return;
-
-    // One leader drives the whole formation. Slot offsets rotate with the
-    // leader, so followers never need their own pathfinding or obstacle AI.
-    const leaderX = player.position.x;
-    const leaderZ = player.position.z;
-    const heading = player.rotation.y;
-    const cos = Math.cos(heading);
-    const sin = Math.sin(heading);
-    const moved = Math.abs(leaderX - lastFormationX) > 0.0001 ||
-                  Math.abs(leaderZ - lastFormationZ) > 0.0001 ||
-                  Math.abs(heading - lastFormationHeading) > 0.0001;
-
-    formationHeightBucket = (formationHeightBucket + 1) % FORMATION_HEIGHT_BUCKETS;
+    const matrixObject = new THREE.Object3D();
+    delta = Math.min(delta, 0.033);
 
     for (let i = 0; i < currentMinionCount; i++) {
         const data = minionPositions[i];
-        const localX = data.offsetX;
-        const localZ = data.offsetZ;
-        const worldX = leaderX + localX * cos + localZ * sin;
-        const worldZ = leaderZ - localX * sin + localZ * cos;
+        const orbitAngle = data.angle + elapsedTime * 0.035;
+        const targetX = player.position.x + Math.cos(orbitAngle) * data.radius;
+        const targetZ = player.position.z + Math.sin(orbitAngle) * data.radius;
 
-        // Refresh only one tenth of the formation's terrain samples per
-        // frame (about 6 Hz per follower at 60 FPS), rather than evaluating
-        // terrain noise for all 5,000 followers every rendered frame.
-        if (
-            !data.heightReady ||
-            moved && i % FORMATION_HEIGHT_BUCKETS === formationHeightBucket
-        ) {
-            data.groundY = terrainHeight(worldX, worldZ);
-            data.heightReady = true;
+        if (!data.initialized) {
+            data.x = targetX;
+            data.z = targetZ;
+            data.initialized = true;
         }
 
-        minionMatrixObject.position.set(worldX, data.groundY + 0.48, worldZ);
-        minionMatrixObject.rotation.set(0, heading, 0);
-        minionMatrixObject.scale.setScalar(0.85);
-        minionMatrixObject.updateMatrix();
-        minions.setMatrixAt(i, minionMatrixObject.matrix);
+        const toTargetX = targetX - data.x;
+        const toTargetZ = targetZ - data.z;
+        const targetDistance = Math.hypot(toTargetX, toTargetZ);
+        const desired = targetDistance > 0.25
+            ? minionAvoidance(data, toTargetX, toTargetZ)
+            : { x: 0, z: 0 };
+
+        const desiredSpeed = Math.min(
+            MINION_AWARENESS.speed,
+            targetDistance * 2.8
+        );
+        const desiredVX = desired.x * desiredSpeed;
+        const desiredVZ = desired.z * desiredSpeed;
+        const blend = 1 - Math.exp(-MINION_AWARENESS.turnRate * delta);
+
+        data.vx += (desiredVX - data.vx) * blend;
+        data.vz += (desiredVZ - data.vz) * blend;
+
+        let nextX = data.x + data.vx * delta;
+        let nextZ = data.z + data.vz * delta;
+
+        if (minionIsBlocked(nextX, nextZ)) {
+            if (!minionIsBlocked(nextX, data.z)) {
+                nextZ = data.z;
+                data.vz *= 0.2;
+            } else if (!minionIsBlocked(data.x, nextZ)) {
+                nextX = data.x;
+                data.vx *= 0.2;
+            } else {
+                nextX = data.x;
+                nextZ = data.z;
+                data.vx *= -0.15;
+                data.vz *= -0.15;
+            }
+        }
+
+        data.x = nextX;
+        data.z = nextZ;
+
+        if (Math.hypot(data.vx, data.vz) > 0.08) {
+            const targetHeading = Math.atan2(data.vx, data.vz);
+            let angleDelta = targetHeading - data.heading;
+            angleDelta = Math.atan2(Math.sin(angleDelta), Math.cos(angleDelta));
+            data.heading += angleDelta * blend;
+        }
+
+        const bob = Math.sin(elapsedTime * 2 + data.phase) * 0.035;
+        matrixObject.position.set(
+            data.x,
+            terrainHeight(data.x, data.z) + 0.48 + bob,
+            data.z
+        );
+        matrixObject.rotation.set(0, data.heading, 0);
+        matrixObject.scale.setScalar(0.85);
+        matrixObject.updateMatrix();
+        minions.setMatrixAt(i, matrixObject.matrix);
     }
 
-    lastFormationX = leaderX;
-    lastFormationZ = leaderZ;
-    lastFormationHeading = heading;
     minions.instanceMatrix.needsUpdate = true;
 }
 
