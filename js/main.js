@@ -1622,6 +1622,7 @@ const ORG_DOT_STEP_Y = 22;
 const ORG_DOT_SIZE = 10;
 const ORG_OVERSCAN_ROWS = 3;
 let orgColumns = 10;
+let organizationRows = [];
 let orgTooltipTimer = 0;
 
 function positionOrganizationTooltip(dot, minion) {
