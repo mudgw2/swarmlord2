@@ -141,6 +141,11 @@ declare(strict_types=1);
         }
     }
     </script>
-    <script type="module" src="js/main.js?v=98405a2"></script>
+    <?php
+    $mainScriptPath = __DIR__ . '/js/main.js';
+    $mainScriptHash = is_file($mainScriptPath) ? hash_file('sha256', $mainScriptPath) : false;
+    $mainScriptVersion = $mainScriptHash !== false ? substr($mainScriptHash, 0, 12) : 'dev';
+    ?>
+    <script type="module" src="js/main.js?v=<?= htmlspecialchars($mainScriptVersion, ENT_QUOTES, 'UTF-8') ?>"></script>
 </body>
 </html>
