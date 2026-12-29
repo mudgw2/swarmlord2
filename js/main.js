@@ -1561,6 +1561,228 @@ function updateMinionMatrices(delta = 1 / 60) {
    KEYBOARD INPUT
    ========================================================= */
 
+
+const orgPanel = document.getElementById("organization-panel");
+const orgScroll = document.getElementById("org-scroll");
+const orgSpacer = document.getElementById("org-spacer");
+const orgRows = document.getElementById("org-rows");
+const orgCount = document.getElementById("org-count");
+const minionDetails = document.getElementById("minion-details");
+const escapeMenu = document.getElementById("escape-menu");
+let selectedMinionId = null;
+const ORG_ROW_HEIGHT = 27;
+const ORG_OVERSCAN = 8;
+
+function getMinionDisplayName(minion) {
+    return minion.name || ("Minion #" + minion.id.replace("minion-", ""));
+}
+
+function getMinionHealthClass(minion) {
+    const ratio = minion.stats.maxHp > 0 ? minion.stats.hp / minion.stats.maxHp : 0;
+    if (ratio <= 0.25) return "critical";
+    if (ratio <= 0.65) return "wounded";
+    return "healthy";
+}
+
+function buildOrganizationRows() {
+    const children = new Map();
+    for (const minion of minionRoster.minions.values()) {
+        const parent = minion.leaderId || null;
+        if (!children.has(parent)) children.set(parent, []);
+        children.get(parent).push(minion);
+    }
+
+    const sortUnits = list => list.sort((a, b) =>
+        b.leadershipTier - a.leadershipTier ||
+        getMinionDisplayName(a).localeCompare(getMinionDisplayName(b))
+    );
+
+    const flattened = [];
+    const visited = new Set();
+    const walk = (leaderId, depth) => {
+        const reports = sortUnits(children.get(leaderId) || []);
+        for (const minion of reports) {
+            if (visited.has(minion.id)) continue;
+            visited.add(minion.id);
+            flattened.push({ minion, depth });
+            if (minion.leadershipTier > 0) walk(minion.id, depth + 1);
+        }
+    };
+    walk(null, 0);
+
+    // Keep malformed or temporarily unassigned records visible rather than hiding them.
+    for (const minion of minionRoster.minions.values()) {
+        if (!visited.has(minion.id)) flattened.push({ minion, depth: 0 });
+    }
+    return flattened;
+}
+
+let organizationRows = [];
+function renderOrganizationWindow() {
+    if (!orgScroll || !orgRows || !orgSpacer) return;
+    const total = organizationRows.length;
+    const viewportHeight = orgScroll.clientHeight;
+    const first = Math.max(0, Math.floor(orgScroll.scrollTop / ORG_ROW_HEIGHT) - ORG_OVERSCAN);
+    const visible = Math.ceil(viewportHeight / ORG_ROW_HEIGHT) + ORG_OVERSCAN * 2;
+    const last = Math.min(total, first + visible);
+    orgSpacer.style.height = (total * ORG_ROW_HEIGHT) + "px";
+    orgRows.style.transform = "translateY(" + (first * ORG_ROW_HEIGHT) + "px)";
+    const fragment = document.createDocumentFragment();
+
+    for (let index = first; index < last; index++) {
+        const entry = organizationRows[index];
+        const minion = entry.minion;
+        const row = document.createElement("div");
+        row.className = "org-row" +
+            (minion.leadershipTier > 0 ? " leader" : "") +
+            (minion.id === selectedMinionId ? " selected" : "");
+        row.style.paddingLeft = (9 + entry.depth * 14) + "px";
+        row.dataset.minionId = minion.id;
+
+        const dot = document.createElement("i");
+        dot.className = "health-dot " + getMinionHealthClass(minion);
+        row.appendChild(dot);
+
+        const rank = document.createElement("span");
+        rank.className = "org-rank";
+        rank.textContent = minion.leadershipTier ? "L" + minion.leadershipTier : "·";
+        row.appendChild(rank);
+
+        const name = document.createElement("span");
+        name.className = "org-name";
+        name.textContent = getMinionDisplayName(minion);
+        row.appendChild(name);
+
+        row.addEventListener("click", () => openMinionDetails(minion.id));
+        fragment.appendChild(row);
+    }
+    orgRows.replaceChildren(fragment);
+}
+
+function refreshOrganization() {
+    if (!orgPanel) return;
+    organizationRows = buildOrganizationRows();
+    if (orgCount) orgCount.textContent = organizationRows.length.toLocaleString();
+    renderOrganizationWindow();
+}
+
+function populateLeaderOptions(minion, tier) {
+    const select = document.getElementById("detail-leader");
+    if (!select) return;
+    select.replaceChildren();
+    const addOption = (value, label) => {
+        const option = document.createElement("option");
+        option.value = value;
+        option.textContent = label;
+        select.appendChild(option);
+    };
+
+    const requiredTier = tier === 0 ? 1 : tier + 1;
+    if (tier === 0 || tier === 3) addOption("", "Master (direct command)");
+    if (tier > 0 && tier < 3) {
+        addOption("", "Select a Tier " + requiredTier + " leader…");
+    }
+    if (tier < 3) {
+        for (const candidate of minionRoster.minions.values()) {
+            if (candidate.id === minion.id || candidate.leadershipTier !== requiredTier) continue;
+            addOption(candidate.id, getMinionDisplayName(candidate) + " — Tier " + requiredTier);
+        }
+    }
+    if (minion.leaderId) select.value = minion.leaderId;
+    else select.value = "";
+}
+
+function openMinionDetails(id) {
+    const minion = minionRoster.get(id);
+    if (!minion || !minionDetails) return;
+    selectedMinionId = id;
+    document.getElementById("detail-title").textContent = getMinionDisplayName(minion);
+    document.getElementById("detail-type").textContent = minion.type;
+    document.getElementById("detail-level").textContent = minion.level;
+    document.getElementById("detail-evolution").textContent = "Tier " + minion.evolutionTier;
+    document.getElementById("detail-xp").textContent = minion.xp.toLocaleString() + " XP";
+    document.getElementById("detail-hp").textContent = minion.stats.hp + " / " + minion.stats.maxHp;
+    document.getElementById("detail-attack").textContent = minion.stats.attack;
+    document.getElementById("detail-defense").textContent = minion.stats.defense;
+    document.getElementById("detail-speed").textContent = minion.stats.speed;
+    document.getElementById("detail-name").value = minion.name;
+    document.getElementById("detail-rank").value = String(minion.leadershipTier);
+    document.getElementById("detail-error").textContent = "";
+    populateLeaderOptions(minion, minion.leadershipTier);
+    minionDetails.classList.remove("hidden");
+    refreshOrganization();
+}
+
+document.getElementById("detail-rank")?.addEventListener("change", event => {
+    const minion = minionRoster.get(selectedMinionId);
+    if (minion) populateLeaderOptions(minion, Number(event.target.value));
+});
+
+document.getElementById("detail-close")?.addEventListener("click", () => {
+    minionDetails?.classList.add("hidden");
+    selectedMinionId = null;
+    refreshOrganization();
+});
+
+document.getElementById("detail-save")?.addEventListener("click", () => {
+    const minion = minionRoster.get(selectedMinionId);
+    if (!minion) return;
+    const error = document.getElementById("detail-error");
+    const tier = Number(document.getElementById("detail-rank").value);
+    const leaderId = document.getElementById("detail-leader").value || null;
+    try {
+        minionRoster.rename(minion.id, document.getElementById("detail-name").value);
+        minion.leadershipTier = tier;
+        minionRoster.assign(minion.id, leaderId);
+        minionDetails.classList.add("hidden");
+        selectedMinionId = null;
+        refreshOrganization();
+    } catch (exception) {
+        error.textContent = exception.message;
+    }
+});
+
+orgScroll?.addEventListener("scroll", renderOrganizationWindow, { passive: true });
+window.addEventListener("resize", renderOrganizationWindow);
+document.getElementById("org-collapse")?.addEventListener("click", () => {
+    orgPanel.classList.toggle("org-collapsed");
+    document.getElementById("org-collapse").textContent =
+        orgPanel.classList.contains("org-collapsed") ? "+" : "−";
+});
+
+function closeEscapeMenu() {
+    escapeMenu?.classList.add("hidden");
+    document.body.classList.remove("menu-open");
+    keys.clear();
+}
+
+function openEscapeMenu() {
+    escapeMenu?.classList.remove("hidden");
+    document.body.classList.add("menu-open");
+    keys.clear();
+    minionDetails?.classList.add("hidden");
+    document.getElementById("menu-subpanel")?.classList.add("hidden");
+}
+
+document.getElementById("menu-resume")?.addEventListener("click", closeEscapeMenu);
+document.getElementById("menu-settings")?.addEventListener("click", () => {
+    const panel = document.getElementById("menu-subpanel");
+    panel.innerHTML = "<strong>Game Settings</strong><label>Show performance HUD <input type='checkbox' checked></label><label>Camera smoothing <input type='checkbox' checked></label><p>Additional graphics and audio controls will be added as those systems are introduced.</p>";
+    panel.classList.remove("hidden");
+});
+document.getElementById("menu-keybindings")?.addEventListener("click", () => {
+    const panel = document.getElementById("menu-subpanel");
+    panel.innerHTML = "<strong>Key Bindings</strong><div>W / A / S / D or Arrow Keys — Move</div><div>M — Toggle World Map</div><div>ESC — Toggle Game Menu</div><div>Mouse Wheel — Camera Zoom</div>";
+    panel.classList.remove("hidden");
+});
+document.getElementById("menu-exit")?.addEventListener("click", () => {
+    const panel = document.getElementById("menu-subpanel");
+    panel.textContent = "The game is running in your browser. You can safely close this browser tab to exit.";
+    panel.classList.remove("hidden");
+});
+
+refreshOrganization();
+
 const keys = new Set();
 
 const movementKeys = new Set([
@@ -1570,6 +1792,13 @@ const movementKeys = new Set([
 ]);
 
 window.addEventListener("keydown", event => {
+    if (event.code === "Escape" && !event.repeat) {
+        event.preventDefault();
+        if (escapeMenu?.classList.contains("hidden")) openEscapeMenu();
+        else closeEscapeMenu();
+        return;
+    }
+    if (!escapeMenu?.classList.contains("hidden")) return;
     if (event.code === "KeyM" && !event.repeat) {
         event.preventDefault();
 
@@ -1608,6 +1837,7 @@ window.addEventListener("blur", () => {
 const moveVector = new THREE.Vector3();
 
 function updateMovement(delta) {
+    if (escapeMenu && !escapeMenu.classList.contains("hidden")) return;
     let forward = 0;
     let sideways = 0;
 
