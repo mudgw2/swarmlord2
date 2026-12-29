@@ -59,7 +59,8 @@ const DEFAULT_STATS = Object.freeze({
     hp: 100,
     attack: 10,
     defense: 5,
-    speed: 13.5
+    speed: 13.5,
+    intelligence: 5
 });
 
 export class MinionRoster {
@@ -97,6 +98,13 @@ export class MinionRoster {
                     : []
             }
         };
+        // Intelligence is an individual 1–10 stat. Generated minions receive
+        // a stable value so their navigation ability remains consistent.
+        const suppliedIntelligence = overrides.stats?.intelligence;
+        minion.stats.intelligence = Number.isFinite(Number(suppliedIntelligence))
+            ? Math.max(1, Math.min(10, Number(suppliedIntelligence)))
+            : 1 + (stableHash(id + ":intelligence") % 10);
+
         if (!minion.personality.traits.length) {
             const initialTrait = PERSONALITY_IDS[stableHash(id) % PERSONALITY_IDS.length];
             minion.personality.traits.push(initialTrait);
