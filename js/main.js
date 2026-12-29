@@ -291,7 +291,7 @@ worldGrassMaterial.onBeforeCompile = shader => {
     shader.uniforms.uWindTime = treeWindUniforms.uWindTime;
     shader.vertexShader = shader.vertexShader.replace(
         "#include <common>",
-        "#include <common>\\nuniform float uWindTime;"
+        "#include <common>\nuniform float uWindTime;"
     );
     shader.vertexShader = shader.vertexShader.replace(
         "#include <begin_vertex>",
