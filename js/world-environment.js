@@ -95,6 +95,9 @@ export function createWorldEnvironment({
     const nightColor = new THREE.Color(0x101a31);
     const currentSky = new THREE.Color();
     const currentFog = new THREE.Color();
+    const sunDirection = new THREE.Vector3();
+    const warmHemisphereColor = new THREE.Color(0xffe2c1);
+    const daytimeGroundColor = new THREE.Color(0x4c4935);
     let particleTimer = 0;
 
     function update(delta, elapsed, playerPosition) {
@@ -104,7 +107,7 @@ export function createWorldEnvironment({
         const elevation = Math.sin(angle);
         const daylight = THREE.MathUtils.smoothstep(elevation, -0.18, 0.22);
         const dusk = 1 - Math.min(1, Math.abs(elevation) * 3.2);
-        const sunDirection = new THREE.Vector3(Math.cos(angle), Math.max(-0.15, elevation), 0.28).normalize();
+        sunDirection.set(Math.cos(angle), Math.max(-0.15, elevation), 0.28).normalize();
 
         sunlight.position.set(
             playerPosition.x - sunDirection.x * 90,
@@ -120,8 +123,8 @@ export function createWorldEnvironment({
         sunlight.intensity = 0.08 + daylight * 2.05;
         moonlight.intensity = (1 - daylight) * 0.42;
         hemisphereLight.intensity = 0.24 + daylight * 1.42;
-        hemisphereLight.color.set(0x9fb5d0).lerp(new THREE.Color(0xffe2c1), daylight * 0.42);
-        hemisphereLight.groundColor.set(0x252b38).lerp(new THREE.Color(0x4c4935), daylight * 0.55);
+        hemisphereLight.color.set(0x9fb5d0).lerp(warmHemisphereColor, daylight * 0.42);
+        hemisphereLight.groundColor.set(0x252b38).lerp(daytimeGroundColor, daylight * 0.55);
 
         currentSky.copy(nightColor).lerp(dayColor, daylight);
         currentSky.lerp(duskColor, dusk * 0.34);
@@ -139,7 +142,7 @@ export function createWorldEnvironment({
             for (let i = 0; i < particleCount; i++) {
                 const offset = i * 3;
                 particlePositions[offset] = playerPosition.x + Math.sin(elapsed * 0.12 + particlePhases[i]) * 24 + (Math.random() - 0.5) * 28;
-                particlePositions[offset + 1] = playerPosition.y + 1.5 + ((particlePositions[offset + 1] - playerPosition.y + 18 + 0.08) % 18);
+                particlePositions[offset + 1] = playerPosition.y + 1.5 + (((particlePositions[offset + 1] - playerPosition.y + 18 + 0.08) % 18) + 18) % 18;
                 particlePositions[offset + 2] = playerPosition.z + Math.cos(elapsed * 0.1 + particlePhases[i]) * 24 + (Math.random() - 0.5) * 28;
             }
             particleGeometry.attributes.position.needsUpdate = true;
