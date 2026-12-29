@@ -117,7 +117,9 @@ export class MinionRoster {
         const minion = this.require(id);
         minion.xp += Math.max(0, Number(amount) || 0);
         const newTraits = [];
+        let levelsGained = 0;
         while (minion.xp >= minion.level * 100) {
+            levelsGained++;
             minion.xp -= minion.level * 100;
             minion.level++;
             const trait = chooseNewTrait(minion, newTraits.length);
@@ -126,7 +128,7 @@ export class MinionRoster {
                 newTraits.push(trait);
             }
         }
-        return { minion, levelsGained: newTraits.length, newTraits };
+        return { minion, levelsGained, newTraits };
     }
 
     getPersonality(id) {
