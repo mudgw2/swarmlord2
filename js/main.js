@@ -452,9 +452,13 @@ function biomeClimate(x, z) {
     const temperature =
         valueNoise(x + 1700, z - 900, 460) * 0.72 +
         valueNoise(x - 2300, z + 1400, 190) * 0.28;
-    const moisture =
+    const backgroundMoisture =
         valueNoise(x - 1200, z + 2100, 390) * 0.74 +
         valueNoise(x + 2800, z - 1600, 165) * 0.26;
+    // Riparian soils stay greener than the surrounding uplands, fading
+    // gradually into the broader floodplain rather than forming a hard stripe.
+    const riverMoisture = Math.exp(-riverDistanceAt(x, z) / 22) * 0.22;
+    const moisture = Math.min(1, backgroundMoisture + riverMoisture);
     return { temperature, moisture, elevation: terrainHeight(x, z) };
 }
 
@@ -755,7 +759,7 @@ function createWorldChunk(cx, cz) {
             if (x < -half + 2 || x > half - 2 ||
                 z < -half + 2 || z > half - 2) continue;
             if (Math.hypot(wx, wz) < 14) continue;
-            if (isInsideWaterTestExclusion(wx, wz)) continue;
+            if (isInsideWaterTestExclusion(wx, wz) || riverDistanceAt(wx, wz) < 5.35) continue;
 
             const biome = getBiome(wx, wz);
             if (biome === "highlands" || biome === "meadow") continue;
@@ -939,7 +943,7 @@ function createWorldChunk(cx, cz) {
 
             if (x < -half + 1 || x > half - 1 ||
                 z < -half + 1 || z > half - 1) continue;
-            if (isInsideWaterTestExclusion(wx, wz)) continue;
+            if (isInsideWaterTestExclusion(wx, wz) || riverDistanceAt(wx, wz) < 5.25) continue;
 
             const slope = environmentalSlope(wx, wz, 2.5);
             if (slope > 1.05) continue;
