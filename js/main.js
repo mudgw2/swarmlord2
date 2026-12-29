@@ -3697,7 +3697,15 @@ async function prepareInitialWorld(loadingElement) {
                 loadingElement.textContent =
                     `Preparing nearby world… ${ready}/${initial.length}`;
             }
+            const cacheBefore = chunkDataCache.getStats();
+            const chunkStartedAt = performance.now();
             const chunk = await loadWorldChunk(item.cx, item.cz);
+            const cacheAfter = chunkDataCache.getStats();
+            console.info("Initial world chunk ready.", key, {
+                milliseconds: Math.round(performance.now() - chunkStartedAt),
+                cacheHit: cacheAfter.hits > cacheBefore.hits,
+                cachePersistent: cacheAfter.persistent
+            });
             WORLD.chunks.set(key, chunk);
         }
         ready++;
@@ -3711,6 +3719,10 @@ async function prepareInitialWorld(loadingElement) {
 
     WORLD.initialChunksReady = true;
     WORLD.nextChunkBuildAt = performance.now() + 800;
+    console.info("Nearby world ready; distant chunks will stream in the background.", {
+        initialChunks: ready,
+        cache: chunkDataCache.getStats()
+    });
 }
 
 async function initializeGame() {
