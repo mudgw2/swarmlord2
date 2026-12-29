@@ -4,6 +4,7 @@ import { createRenderPipeline } from "./render-pipeline.js";
 import { createWorldEnvironment } from "./world-environment.js";
 import { initializeSimulationLibraries } from "./simulation-libraries.js";
 import { createWildlifeChunk, updateWildlifeChunk, disposeWildlifeChunk } from "./wildlife-system.js";
+import { createChunkDataCache } from "./chunk-cache.js";
 
 "use strict";
 
@@ -52,6 +53,16 @@ async function loadGameSettings() {
 
 // Load admin-controlled settings before allocating renderers or constructing the world.
 const GAME_SETTINGS = await loadGameSettings();
+
+// Change this when procedural terrain/biome generation rules change. The
+// cache scope includes this version, world seed and chunk dimensions.
+const WORLD_GENERATOR_VERSION = 1;
+const chunkDataCache = await createChunkDataCache({
+    seed: GAME_SETTINGS.seed,
+    chunkSize: GAME_SETTINGS.chunkSize,
+    subdivisions: GAME_SETTINGS.subdivisions,
+    generatorVersion: WORLD_GENERATOR_VERSION
+});
 
 const CONFIG = {
     worldSize: 144,
@@ -462,7 +473,7 @@ function waterSurfaceAt(x, z) {
     return null;
 }
 
-function terrainHeight(x, z) {
+function computeTerrainHeight(x, z) {
     const naturalHeight = baseTerrainHeight(x, z);
     const pondDistance = Math.hypot(x - WATER_BASIN_X, z - WATER_BASIN_Z);
     let height = naturalHeight;
@@ -489,6 +500,10 @@ function terrainHeight(x, z) {
         height -= floodplain * 0.38;
     }
     return height;
+}
+
+function terrainHeight(x, z) {
+    return chunkDataCache.sampleHeight(x, z, computeTerrainHeight);
 }
 
 function biomeClimate(x, z) {
@@ -583,7 +598,7 @@ function chunkKey(cx, cz) {
     return `${cx},${cz}`;
 }
 
-function createWorldChunk(cx, cz) {
+function buildWorldChunk(cx, cz) {
     const size = WORLD.chunkSize;
     const half = size / 2;
     const divisions = WORLD.subdivisions;
@@ -1463,6 +1478,15 @@ function createWorldChunk(cx, cz) {
         wildlife,
         obstacles: chunkObstacles
     };
+}
+
+function createWorldChunk(cx, cz) {
+    chunkDataCache.beginChunk(cx, cz);
+    try {
+        return buildWorldChunk(cx, cz);
+    } finally {
+        chunkDataCache.endChunk();
+    }
 }
 
 function disposeWorldChunk(chunk) {
