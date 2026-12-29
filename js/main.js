@@ -1616,6 +1616,19 @@ let selectedMinionId = null;
 const ORG_ROW_HEIGHT = 27;
 const ORG_OVERSCAN = 8;
 
+let minionLeadershipTitles = [];
+fetch("./data/minion-titles.json").then(response => response.ok ? response.json() : null).then(data => {
+    minionLeadershipTitles = Array.isArray(data?.titles) ? data.titles : [];
+    refreshOrganization();
+}).catch(() => {});
+function getMinionLeadershipTitle(minion) {
+    const entry = minionLeadershipTitles.find(item =>
+        Number(item.tier) === Number(minion.leadershipTier) &&
+        item.minionTypeId === minion.type
+    );
+    return entry?.name || ("Tier " + minion.leadershipTier + " Leader");
+}
+
 function getMinionDisplayName(minion) {
     return minion.name || ("Minion #" + minion.id.replace("minion-", ""));
 }
@@ -1747,7 +1760,7 @@ function positionOrganizationTooltip(dot, minion) {
     if (!tooltip) return;
     document.getElementById("org-hover-name").textContent = getMinionDisplayName(minion);
     document.getElementById("org-hover-tier").textContent =
-        minion.leadershipTier ? "Leader · Tier " + minion.leadershipTier : "Follower";
+        minion.leadershipTier ? getMinionLeadershipTitle(minion) : "Follower";
     document.getElementById("org-hover-health").textContent =
         minion.stats.hp + " / " + minion.stats.maxHp + " HP";
     document.getElementById("org-hover-level").textContent =
@@ -1869,15 +1882,15 @@ function populateLeaderOptions(minion, tier) {
         addOption("", "Unassigned");
         for (const candidate of minionRoster.minions.values()) {
             if (candidate.id !== minion.id && candidate.leadershipTier > 0) {
-                addOption(candidate.id, "T" + candidate.leadershipTier + " " + getMinionDisplayName(candidate));
+                addOption(candidate.id, getMinionLeadershipTitle(candidate) + " · " + getMinionDisplayName(candidate));
             }
         }
     } else {
         const requiredTier = tier - 1;
-        addOption("", "Select a T" + requiredTier + " leader…");
+        addOption("", "Select a " + requiredTier + " leader…");
         for (const candidate of minionRoster.minions.values()) {
             if (candidate.id !== minion.id && candidate.leadershipTier === requiredTier) {
-                addOption(candidate.id, "T" + requiredTier + " " + getMinionDisplayName(candidate));
+                addOption(candidate.id, getMinionLeadershipTitle(candidate) + " · " + getMinionDisplayName(candidate));
             }
         }
     }
