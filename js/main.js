@@ -1379,9 +1379,9 @@ function setMinionCount(count) {
     updateMinionMatrices();
 }
 
-function updateMinionMatrices() {
+function updateMinionMatrices(delta = 1 / 60) {
     const matrixObject = new THREE.Object3D();
-    const delta = Math.min(clock.getDelta(), 0.033);
+    delta = Math.min(delta, 0.033);
 
     for (let i = 0; i < currentMinionCount; i++) {
         const data = minionPositions[i];
@@ -1871,7 +1871,7 @@ function animate() {
     updateMovement(delta);
     updateCamera();
     updateWorld();
-    updateMinionMatrices();
+    updateMinionMatrices(delta);
     updateHUD(delta);
     updateWorldMap();
 
