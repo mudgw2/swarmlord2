@@ -406,6 +406,15 @@ function riverDistanceAt(x, z) {
     return Math.abs(x - riverCenterX(z));
 }
 
+function waterSurfaceAt(x, z) {
+    const pondDistance = Math.hypot(x - WATER_BASIN_X, z - WATER_BASIN_Z);
+    if (pondDistance <= 8.8) return WATER_BASIN_LEVEL;
+    if (riverDistanceAt(x, z) <= 4.9) {
+        return baseTerrainHeight(riverCenterX(z), z) - 1.05;
+    }
+    return null;
+}
+
 function terrainHeight(x, z) {
     const naturalHeight = baseTerrainHeight(x, z);
     const pondDistance = Math.hypot(x - WATER_BASIN_X, z - WATER_BASIN_Z);
@@ -1695,19 +1704,12 @@ for (let i = 0; i < CONFIG.maxMinions; i++) {
         groundSampleX: 0,
         groundSampleZ: 0,
         hasGroundSample: false,
+        lastWaterRippleFrame: -1000,
         initialized: false
     });
 }
 
 function minionIsBlocked(x, z, radius = MINION_AWARENESS.bodyRadius) {
-    // The temporary test pond is a forbidden navigation surface for now.
-    if (Math.hypot(
-        x - MINION_AWARENESS.waterCenterX,
-        z - MINION_AWARENESS.waterCenterZ
-    ) < MINION_AWARENESS.waterRadius + radius) {
-        return true;
-    }
-
     // Query the spatial grid directly. Avoid allocating a temporary obstacle
     // array for every sensor and movement collision check.
     const range = radius + 3;
@@ -2011,10 +2013,20 @@ function updateMinionMatrices(delta = 1 / 60) {
         const heightDX = data.x - data.groundSampleX;
         const heightDZ = data.z - data.groundSampleZ;
         if (!data.hasGroundSample || heightDX * heightDX + heightDZ * heightDZ >= 0.5625) {
-            data.groundY = terrainHeight(data.x, data.z);
+            const terrainY = terrainHeight(data.x, data.z);
+            const waterY = waterSurfaceAt(data.x, data.z);
+            data.groundY = waterY === null ? terrainY : Math.max(terrainY, waterY - 0.42);
             data.groundSampleX = data.x;
             data.groundSampleZ = data.z;
             data.hasGroundSample = true;
+        }
+
+        if ((minionSimulationFrame + i) % 8 === 0 &&
+            minionSimulationFrame - data.lastWaterRippleFrame >= 20 &&
+            Math.hypot(data.vx, data.vz) > 1.0 &&
+            waterSurfaceAt(data.x, data.z) !== null) {
+            worldEnvironment.addWaterRipple(data.x, data.z, 0.42);
+            data.lastWaterRippleFrame = minionSimulationFrame;
         }
 
         const bobAmount = hasTrait("playful") ? 0.075 : 0.035;
@@ -2652,6 +2664,7 @@ window.addEventListener("blur", () => {
 
 const moveVector = new THREE.Vector3();
 let playerIsMoving = false;
+let playerWaterRippleTimer = 0;
 
 function updateMovement(delta) {
     playerIsMoving = false;
@@ -2695,10 +2708,11 @@ function updateMovement(delta) {
         );
     }
 
-    player.position.y = terrainHeight(
-        player.position.x,
-        player.position.z
-    );
+    const playerTerrainY = terrainHeight(player.position.x, player.position.z);
+    const playerWaterY = waterSurfaceAt(player.position.x, player.position.z);
+    player.position.y = playerWaterY === null
+        ? playerTerrainY
+        : Math.max(playerTerrainY, playerWaterY - 0.18);
 }
 
 /* =========================================================
@@ -3072,6 +3086,12 @@ function animate() {
     updateCamera();
     updateWorld();
     worldEnvironment.update(delta, elapsedTime, player.position, playerIsMoving);
+    playerWaterRippleTimer -= delta;
+    if (playerIsMoving && playerWaterRippleTimer <= 0 &&
+        waterSurfaceAt(player.position.x, player.position.z) !== null) {
+        worldEnvironment.addWaterRipple(player.position.x, player.position.z, 1.0);
+        playerWaterRippleTimer = 0.24;
+    }
     simulationLibraries?.update(delta, player.position);
     if (!escapeMenu || escapeMenu.classList.contains("hidden")) {
         updateMinionMatrices(delta);
