@@ -1771,7 +1771,7 @@ function updateWorld(frameDelta = 0) {
                 } else {
                     disposeWorldChunk(chunk);
                 }
-            }).catch(error => {
+            }).catch(async error => {
                 console.error("World chunk load failed; retrying with procedural generation.", key, error);
                 try {
                     const chunk = await createWorldChunk(next.cx, next.cz);
