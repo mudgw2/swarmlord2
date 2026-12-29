@@ -14,7 +14,7 @@ declare(strict_types=1);
 
         <header class="topbar">
             <div class="brand">SWARMLORD <span>II</span></div>
-            <div class="prototype-label">ISOMETRIC PROTOTYPE</div>
+            <div class="topbar-tools"><div class="prototype-label">ISOMETRIC PROTOTYPE</div><button type="button" id="dof-toggle" class="effect-toggle" aria-pressed="false">CINEMATIC: OFF</button></div>
         </header>
 
         <section class="hud-panel status-panel">
