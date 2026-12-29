@@ -20,7 +20,7 @@ const remove=button('Remove stage','remove-button',()=>card.remove());title.appe
 const grid=$('div','field-grid');
 [['id','Stage ID'],['name','Display name'],['order','Stage order'],['model','Model identifier']].forEach(([k,l])=>{const w=input(l,stage[k]??(k==='order'?1:''),k==='order'?'number':'text');w.querySelector('input').dataset.key=k;grid.append(w)});
 const color=input('Stage color',stage.color||'#ffffff','color');color.querySelector('input').dataset.key='color';grid.append(color);
-[['maxHp','Maximum health'],['attack','Attack'],['defense','Defense'],['speed','Movement speed']].forEach(([k,l])=>{const w=input(l,stage.stats?.[k]??0,'number');w.querySelector('input').dataset.stat=k;grid.append(w)});
+[['maxHp','Maximum health'],['attack','Attack'],['defense','Defense'],['speed','Movement speed'],['mana','Starting mana']].forEach(([k,l])=>{const w=input(l,stage.stats?.[k]??0,'number');w.querySelector('input').dataset.stat=k;grid.append(w)});
 const next=input('Possible next stages (IDs, comma separated)',(stage.nextStages||[]).join(','),'text','wide');next.querySelector('input').dataset.key='nextStages';grid.append(next);
 const abilities=input('Abilities (comma separated)',(stage.abilities||[]).join(','),'text','wide');abilities.querySelector('input').dataset.key='abilities';grid.append(abilities);
 card.append(grid);card.dataset.stage='1';return card;
@@ -61,7 +61,7 @@ const grid=$('div','field-grid');
 const qty=input('Starting minion quantity',item.startingQuantity??25,'number');qty.querySelector('input').dataset.key='startingQuantity';grid.append(qty);grid.append(typeSelect,stageSelect);card.append(grid);
 const unlocked=$('div','check-area'),sub=$('div','subheading','Unlocked minion types');unlocked.append(sub);const checks=$('div','check-list');
 types.forEach(t=>{const lab=$('label','check-option'),cb=$('input');cb.type='checkbox';cb.value=t.id;cb.checked=(item.unlockedMinionTypes||[]).includes(t.id);lab.append(cb,document.createTextNode(t.name||t.id));checks.append(lab)});unlocked.append(checks);card.append(unlocked);
-const skills=input('Starting skills (comma separated)',(item.startingSkills||[]).join(','),'text');skills.querySelector('input').dataset.key='startingSkills';card.append(skills);
+const manaPerLevel=input('Mana gained per level',item.manaPerLevel??0,'number');manaPerLevel.querySelector('input').dataset.key='manaPerLevel';grid.append(manaPerLevel);\nconst skills=input('Starting skills (comma separated)',(item.startingSkills||[]).join(','),'text');skills.querySelector('input').dataset.key='startingSkills';card.append(skills);
 function updateStages(){const chosen=typeSelect.querySelector('select').value;const found=types.find(t=>t.id===chosen);const el=stageSelect.querySelector('select');const keep=el.value;el.replaceChildren(...(found?.stages||[]).map(s=>{const o=$('option','',s.name||s.id);o.value=s.id;return o}));if([...el.options].some(o=>o.value===keep))el.value=keep;else if(el.options.length)el.selectedIndex=0;}
 typeSelect.querySelector('select').addEventListener('change',updateStages);updateStages();classList.append(card);
 }
@@ -119,7 +119,7 @@ function renderCharacter(item={}){
  const raceField=select('Character race',item.raceId||races[0]?.id||'',races.map(r=>({value:r.id,label:r.name||r.id})));raceField.querySelector('select').dataset.key='raceId';grid.append(raceField);
  const classField=select('Player class',item.classId||playerClasses[0]?.id||'',playerClasses.map(c=>({value:c.id,label:c.name||c.id})));const classSelect=classField.querySelector('select');classSelect.dataset.key='classId';grid.append(classField);
  addField('level','Level',item.level??1,'number');addField('xp','Experience',item.xp??0,'number');
- const stats=item.stats||{};addField('maxHp','Maximum health',stats.maxHp??100,'number');addField('hp','Current health',stats.hp??stats.maxHp??100,'number');addField('attack','Attack',stats.attack??10,'number');addField('defense','Defense',stats.defense??5,'number');addField('speed','Movement speed',stats.speed??9,'number');
+ const stats=item.stats||{};addField('maxHp','Maximum health',stats.maxHp??100,'number');addField('hp','Current health',stats.hp??stats.maxHp??100,'number');addField('attack','Attack',stats.attack??10,'number');addField('defense','Defense',stats.defense??5,'number');addField('speed','Movement speed',stats.speed??9,'number');addField('maxMana','Maximum mana',stats.maxMana??stats.mana??0,'number');addField('mana','Current mana',stats.mana??stats.maxMana??0,'number');
  card.append(grid);
  const primaryHeading=$('div','subheading','Starting Minion Group'),primaryGrid=$('div','field-grid');
  const typeOptions=types.map(t=>({value:t.id,label:t.name||t.id}));
@@ -143,7 +143,7 @@ function renderCharacter(item={}){
  secondaryHeading.append(button('＋ Add Minion Choice','add-button',()=>addSecondary()));card.append(secondaryHeading,secondaryList);characterList.append(card);
 }
 (characterData.characters||[]).forEach(renderCharacter);
-if(!characterList.children.length)renderCharacter({id:'test-commander',raceId:races[0]?.id||'human',name:'Test Commander',level:1,xp:0,stats:{maxHp:100,hp:100,attack:10,defense:5,speed:9},primaryMinionType:'bug',startingStage:'larva',startingQuantity:100});
+if(!characterList.children.length)renderCharacter({id:'test-commander',raceId:races[0]?.id||'human',name:'Test Commander',level:1,xp:0,stats:{maxHp:100,hp:100,attack:10,defense:5,speed:9,maxMana:0,mana:0},primaryMinionType:'bug',startingStage:'larva',startingQuantity:100});
 document.getElementById('add-character')?.addEventListener('click',()=>renderCharacter({id:'new-character-'+Date.now(),raceId:races[0]?.id||'human',name:'New Character',level:1,xp:0,stats:{maxHp:100,hp:100,attack:10,defense:5,speed:9},primaryMinionType:types[0]?.id,startingStage:types[0]?.stages?.[0]?.id,startingQuantity:100}));
 
 
@@ -156,7 +156,7 @@ let data;
 if(kind==='races'){
  const result=[...raceList.querySelectorAll('[data-race]')].map(card=>{
   const v=Object.fromEntries([...card.querySelectorAll('[data-key]')].map(el=>[el.dataset.key,el.type==='number'?Number(el.value):el.value]));
-  const statModifiers={};['maxHp','attack','defense','speed'].forEach(key=>{statModifiers[key]=Number(v['modifier:'+key])||0;delete v['modifier:'+key];});
+  const statModifiers={};['maxHp','attack','defense','speed','mana'].forEach(key=>{statModifiers[key]=Number(v['modifier:'+key])||0;delete v['modifier:'+key];});
   return {...v,statModifiers,traits:(v.traits||'').split(',').map(x=>x.trim()).filter(Boolean)};
  });
  data={schemaVersion:1,races:result};
@@ -164,7 +164,7 @@ if(kind==='races'){
  const cards=[...characterList.querySelectorAll('[data-character]')];
  const characters=cards.map(card=>{const v=Object.fromEntries([...card.querySelectorAll('[data-key]')].map(el=>[el.dataset.key,el.type==='number'?Number(el.value):el.value]));
  v.level=Math.max(1,Math.floor(v.level||1));v.xp=Math.max(0,v.xp||0);v.startingQuantity=Math.max(0,Math.floor(v.startingQuantity||0));
- v.stats={maxHp:v.maxHp,hp:v.hp,attack:v.attack,defense:v.defense,speed:v.speed};delete v.maxHp;delete v.hp;delete v.attack;delete v.defense;delete v.speed;
+ v.stats={maxHp:v.maxHp,hp:v.hp,attack:v.attack,defense:v.defense,speed:v.speed,maxMana:v.maxMana,mana:v.mana};delete v.maxHp;delete v.hp;delete v.attack;delete v.defense;delete v.speed;delete v.maxMana;delete v.mana;
  v.secondaryMinions=[...card.querySelectorAll('[data-secondary]')].map(row=>({typeId:row.children[0].querySelector('select').value,stageId:row.children[1].querySelector('select').value,quantity:Math.max(0,Number(row.children[2].querySelector('input').value)||0)}));return v;});
  const active=cards.find(card=>card.querySelector('[data-active]:checked'));
  data={schemaVersion:1,activeCharacterId:active?.querySelector('[data-key="id"]')?.value||characters[0]?.id||'',characters};
