@@ -1523,11 +1523,11 @@ function restoreGeometry(snapshot) {
     const geometry = new THREE.BufferGeometry();
     for (const [name, attribute] of Object.entries(snapshot.attributes)) {
         geometry.setAttribute(name, new THREE.BufferAttribute(
-            attribute.array.slice(), attribute.itemSize, attribute.normalized
+            attribute.array, attribute.itemSize, attribute.normalized
         ));
     }
-    if (snapshot.index) geometry.setIndex(new THREE.BufferAttribute(snapshot.index.slice(), 1));
-    geometry.computeVertexNormals();
+    if (snapshot.index) geometry.setIndex(new THREE.BufferAttribute(snapshot.index, 1));
+    // Snapshot geometry already contains its computed normals; do not recalculate them.
     return geometry;
 }
 
@@ -1549,12 +1549,9 @@ function snapshotInstances(mesh) {
 
 function restoreInstances(snapshot, geometry, material) {
     const mesh = new THREE.InstancedMesh(geometry, material, snapshot.count);
-    for (let i = 0; i < snapshot.count; i++) {
-        _chunkSnapshotMatrix.fromArray(snapshot.matrices, i * 16);
-        mesh.setMatrixAt(i, _chunkSnapshotMatrix);
-    }
+    mesh.instanceMatrix.array.set(snapshot.matrices);
     if (snapshot.colors) {
-        mesh.instanceColor = new THREE.InstancedBufferAttribute(snapshot.colors.slice(), 3);
+        mesh.instanceColor = new THREE.InstancedBufferAttribute(snapshot.colors, 3);
     }
     mesh.count = snapshot.count;
     mesh.instanceMatrix.needsUpdate = true;
