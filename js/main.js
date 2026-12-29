@@ -1999,7 +1999,6 @@ canvas.addEventListener("pointerdown", event => {
     let nearestDistanceSq = 28 * 28;
     const projected = new THREE.Vector3();
 
-    let moveCommandAllArrived = swarmCommand.mode === "move";
     for (let i = 0; i < currentMinionCount; i++) {
         const data = minionPositions[i];
         projected.set(data.x, data.groundY + 0.48, data.z).project(camera);
@@ -2071,6 +2070,7 @@ function updateMinionMatrices(delta = 1 / 60) {
     minionSimulationFrame++;
     for (const renderer of minionRenderers.values()) renderer.used = 0;
 
+    let moveCommandAllArrived = swarmCommand.mode === "move";
     for (let i = 0; i < currentMinionCount; i++) {
         const data = minionPositions[i];
         const minion = activeMinions[i] || null;
