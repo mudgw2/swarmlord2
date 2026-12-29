@@ -137,6 +137,8 @@ declare(strict_types=1);
     {
         "imports": {
             "three": "/swarmlord2/node_modules/three/build/three.module.js",
+            "idb": "/swarmlord2/node_modules/idb/build/index.js",
+            "lru-cache": "/swarmlord2/node_modules/lru-cache/dist/esm/index.js",
             "three/addons/": "/swarmlord2/node_modules/three/examples/jsm/"
         }
     }
