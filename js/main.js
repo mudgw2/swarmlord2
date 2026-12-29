@@ -12,6 +12,47 @@ import { createWildlifeChunk, updateWildlifeChunk } from "./wildlife-system.js";
    Main game client
    ========================================================= */
 
+const DEFAULT_GAME_SETTINGS = {
+    maxMinions: 5000,
+    initialMinions: 100,
+    chunkSize: 128,
+    subdivisions: 64,
+    loadRadius: 4,
+    unloadRadius: 5,
+    seed: 824731
+};
+
+async function loadGameSettings() {
+    try {
+        const response = await fetch(new URL("../config.json", import.meta.url), { cache: "no-store" });
+        if (!response.ok) throw new Error("HTTP " + response.status);
+        const data = await response.json();
+        const game = data?.game || {};
+        const world = data?.world || {};
+        const integer = (value, fallback, min, max) => {
+            const number = Number(value);
+            return Number.isFinite(number) ? Math.max(min, Math.min(max, Math.floor(number))) : fallback;
+        };
+        const maxMinions = integer(game.maxMinions, DEFAULT_GAME_SETTINGS.maxMinions, 1, 50000);
+        const loadRadius = integer(world.loadRadius, DEFAULT_GAME_SETTINGS.loadRadius, 1, 32);
+        return {
+            maxMinions,
+            initialMinions: integer(game.initialMinions, DEFAULT_GAME_SETTINGS.initialMinions, 0, maxMinions),
+            chunkSize: integer(world.chunkSize, DEFAULT_GAME_SETTINGS.chunkSize, 16, 1024),
+            subdivisions: integer(world.subdivisions, DEFAULT_GAME_SETTINGS.subdivisions, 8, 256),
+            loadRadius,
+            unloadRadius: Math.max(loadRadius, integer(world.unloadRadius, DEFAULT_GAME_SETTINGS.unloadRadius, 1, 64)),
+            seed: integer(world.seed, DEFAULT_GAME_SETTINGS.seed, -2147483648, 2147483647)
+        };
+    } catch (error) {
+        console.warn("Game config.json could not be loaded; using built-in defaults.", error);
+        return { ...DEFAULT_GAME_SETTINGS };
+    }
+}
+
+// Load admin-controlled settings before allocating renderers or constructing the world.
+const GAME_SETTINGS = await loadGameSettings();
+
 const CONFIG = {
     worldSize: 144,
     cellSize: 2,
@@ -19,8 +60,8 @@ const CONFIG = {
     cameraZoom: 1,
     minZoom: 0.035,
     maxZoom: 1.62,
-    maxMinions: 5000,
-    initialMinions: 100
+    maxMinions: GAME_SETTINGS.maxMinions,
+    initialMinions: GAME_SETTINGS.initialMinions
 };
 
 const canvas = document.createElement("canvas");
@@ -122,11 +163,11 @@ scene.add(sunlight.target);
    ========================================================= */
 
 const WORLD = {
-    chunkSize: 128,
-    subdivisions: 64,
-    loadRadius: 4,
-    unloadRadius: 5,
-    seed: 824731,
+    chunkSize: GAME_SETTINGS.chunkSize,
+    subdivisions: GAME_SETTINGS.subdivisions,
+    loadRadius: GAME_SETTINGS.loadRadius,
+    unloadRadius: GAME_SETTINGS.unloadRadius,
+    seed: GAME_SETTINGS.seed,
     chunks: new Map(),
     obstacles: new Set(),
     obstacleGrid: new Map(),
@@ -1467,11 +1508,27 @@ function updateWorld() {
 
     const size = WORLD.chunkSize;
     const half = size / 2;
+    const playerChunkX = Math.round(player.position.x / size);
+    const playerChunkZ = Math.round(player.position.z / size);
 
-    const minChunkX = Math.floor((bounds.minX + half) / size);
-    const maxChunkX = Math.floor((bounds.maxX + half) / size);
-    const minChunkZ = Math.floor((bounds.minZ + half) / size);
-    const maxChunkZ = Math.floor((bounds.maxZ + half) / size);
+    // Always cover the camera-visible area, while honoring the admin-defined
+    // minimum player-centered load radius.
+    const minChunkX = Math.min(
+        Math.floor((bounds.minX + half) / size),
+        playerChunkX - WORLD.loadRadius
+    );
+    const maxChunkX = Math.max(
+        Math.floor((bounds.maxX + half) / size),
+        playerChunkX + WORLD.loadRadius
+    );
+    const minChunkZ = Math.min(
+        Math.floor((bounds.minZ + half) / size),
+        playerChunkZ - WORLD.loadRadius
+    );
+    const maxChunkZ = Math.max(
+        Math.floor((bounds.maxZ + half) / size),
+        playerChunkZ + WORLD.loadRadius
+    );
 
     const boundsKey = [
         minChunkX,
@@ -1499,17 +1556,21 @@ function updateWorld() {
         }
     }
 
-    // Retain a three-chunk buffer beyond the elevation-aware visible bounds.
-    const unloadPadding = 3;
+    // Keep the camera-visible region plus the configured player-centered
+    // unload radius. The larger radius provides hysteresis and avoids churn.
+    const unloadMinX = Math.min(minChunkX, playerChunkX - WORLD.unloadRadius);
+    const unloadMaxX = Math.max(maxChunkX, playerChunkX + WORLD.unloadRadius);
+    const unloadMinZ = Math.min(minChunkZ, playerChunkZ - WORLD.unloadRadius);
+    const unloadMaxZ = Math.max(maxChunkZ, playerChunkZ + WORLD.unloadRadius);
 
     for (const [key, chunk] of WORLD.chunks) {
         const [cx, cz] = key.split(",").map(Number);
 
         const outside =
-            cx < minChunkX - unloadPadding ||
-            cx > maxChunkX + unloadPadding ||
-            cz < minChunkZ - unloadPadding ||
-            cz > maxChunkZ + unloadPadding;
+            cx < unloadMinX ||
+            cx > unloadMaxX ||
+            cz < unloadMinZ ||
+            cz > unloadMaxZ;
 
         if (outside) {
             disposeWorldChunk(chunk);
