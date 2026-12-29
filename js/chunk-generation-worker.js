@@ -38,19 +38,25 @@ function baseHeight(x, z, seed) {
     const ridgeField = noise(x + warpX - 850, z + warpZ + 620, 285, seed);
     const ridgeShape = 1 - Math.abs(ridgeField * 2 - 1);
     const sharpRidges = Math.pow(Math.max(0, ridgeShape), 1.65);
-    const mountainRelief = mountainRegion * (sharpRidges * 43 - 5);
+    const mountainRelief = mountainRegion * (sharpRidges * 76 - 10);
 
+    const secondaryRidgeField = noise(x + warpX * 0.42 + 1700, z + warpZ * 0.42 - 2300, 118, seed);
+    const secondaryRidges = 1 - Math.abs(secondaryRidgeField * 2 - 1);
+    const ridgeSpurs = mountainRegion * Math.pow(Math.max(0, secondaryRidges), 1.35) * 13;
     const foothills = (noise(x - 500, z + 400, 92, seed) - 0.5) * 2;
-    const surfaceDetail = (noise(x + 2200, z - 1100, 34, seed) - 0.5) * 2;
-    const erosion = (noise(x - 4100, z + 3700, 58, seed) - 0.5) * 2;
+    const brokenSlope = (noise(x + 730, z - 1900, 57, seed) - 0.5) * 2;
+    const surfaceDetail = (noise(x + 2200, z - 1100, 22, seed) - 0.5) * 2;
+    const erosion = (noise(x - 4100, z + 3700, 38, seed) - 0.5) * 2;
 
-    return continental * 24
-        + regional * 13
-        + rolling * 7
+    return continental * 31
+        + regional * 20
+        + rolling * 12
         + mountainRelief
-        + foothills * 2.8
-        + surfaceDetail * 1.15
-        + erosion * 0.8;
+        + ridgeSpurs
+        + foothills * 5.5
+        + brokenSlope * 3.2
+        + surfaceDetail * 2.2
+        + erosion * 1.6;
 }
 function terrainHeight(x, z, seed, waterLevel) {
     const natural = baseHeight(x, z, seed);

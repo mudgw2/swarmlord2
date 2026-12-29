@@ -78,7 +78,7 @@ const GAME_SETTINGS = await loadGameSettings();
 
 // Change this when procedural terrain/biome generation rules change. The
 // cache scope includes this version, world seed and chunk dimensions.
-const WORLD_GENERATOR_VERSION = 13;
+const WORLD_GENERATOR_VERSION = 14;
 // Vegetation controls affect completed chunk snapshots too. Include their
 // normalized values in the cache scope so changing World Settings cannot
 // silently restore trees generated with the previous settings.
@@ -513,21 +513,27 @@ function baseTerrainHeight(x, z) {
     const ridgeField = valueNoise(x + warpX - 850, z + warpZ + 620, 285);
     const ridgeShape = 1 - Math.abs(ridgeField * 2 - 1);
     const sharpRidges = Math.pow(Math.max(0, ridgeShape), 1.65);
-    const mountainRelief = mountainRegion * (sharpRidges * 43 - 5);
+    const mountainRelief = mountainRegion * (sharpRidges * 76 - 10);
 
-    // Smaller landforms remain visible on top of the large geography without
-    // turning the whole surface into high-frequency noise.
+    // Add overlapping ridged detail so slopes break into visible spurs,
+    // gullies and smaller rock faces instead of reading as smooth noise hills.
+    const secondaryRidgeField = valueNoise(x + warpX * 0.42 + 1700, z + warpZ * 0.42 - 2300, 118);
+    const secondaryRidges = 1 - Math.abs(secondaryRidgeField * 2 - 1);
+    const ridgeSpurs = mountainRegion * Math.pow(Math.max(0, secondaryRidges), 1.35) * 13;
     const foothills = (valueNoise(x - 500, z + 400, 92) - 0.5) * 2;
-    const surfaceDetail = (valueNoise(x + 2200, z - 1100, 34) - 0.5) * 2;
-    const erosion = (valueNoise(x - 4100, z + 3700, 58) - 0.5) * 2;
+    const brokenSlope = (valueNoise(x + 730, z - 1900, 57) - 0.5) * 2;
+    const surfaceDetail = (valueNoise(x + 2200, z - 1100, 22) - 0.5) * 2;
+    const erosion = (valueNoise(x - 4100, z + 3700, 38) - 0.5) * 2;
 
-    return continental * 24
-        + regional * 13
-        + rolling * 7
+    return continental * 31
+        + regional * 20
+        + rolling * 12
         + mountainRelief
-        + foothills * 2.8
-        + surfaceDetail * 1.15
-        + erosion * 0.8;
+        + ridgeSpurs
+        + foothills * 5.5
+        + brokenSlope * 3.2
+        + surfaceDetail * 2.2
+        + erosion * 1.6;
 }
 
 // The temporary test pond is a true radial bowl. The water surface is
@@ -637,7 +643,7 @@ function computeBiomeColor(x, z) {
     const highlands = new THREE.Color(0x77776c);
 
     let color;
-    if (elevation > 9 && temperature < 0.64) {
+    if (elevation > 18 && temperature < 0.68) {
         color = highlands;
     } else if (moisture > 0.79 && elevation < 8) {
         color = marsh;
