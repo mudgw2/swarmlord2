@@ -41,7 +41,7 @@ export function createWorldEnvironment({
         );
         shader.vertexShader = shader.vertexShader.replace(
             "#include <begin_vertex>",
-            "#include <begin_vertex>\ntransformed.y += sin(position.x * 0.58 + uTime * 1.25) * 0.045 + cos(position.z * 0.42 - uTime * 0.9) * 0.035;"
+            "#include <begin_vertex>\nfloat waterWaveA = sin(position.x * 0.34 + position.z * 0.19 + uTime * 0.72);\nfloat waterWaveB = cos(position.z * 0.47 - position.x * 0.13 - uTime * 0.51);\nfloat waterRipple = sin((position.x - position.z) * 0.82 + uTime * 1.05);\ntransformed.y += waterWaveA * 0.038 + waterWaveB * 0.026 + waterRipple * 0.009;"
         );
         shader.fragmentShader = shader.fragmentShader.replace(
             "#include <common>",
