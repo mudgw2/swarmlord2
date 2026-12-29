@@ -769,6 +769,96 @@ function createWorldChunk(cx, cz) {
     group.add(rocks);
 
     // ---------------------------------------------------------
+    // GROUND COVER
+    // Sparse low grass with occasional taller clumps. Grass is
+    // decorative only: it creates no obstacles and stays below
+    // the main minion silhouette for clear battlefield readability.
+    // ---------------------------------------------------------
+
+    const grassCapacity = 1800;
+    const grass = new THREE.InstancedMesh(
+        worldGrassGeometry,
+        worldGrassMaterial,
+        grassCapacity
+    );
+    grass.frustumCulled = true;
+    grass.castShadow = false;
+    grass.receiveShadow = false;
+
+    const grassSpacing = 2.15;
+    const grassMinX = Math.floor((cx * size - half) / grassSpacing);
+    const grassMaxX = Math.ceil((cx * size + half) / grassSpacing);
+    const grassMinZ = Math.floor((cz * size - half) / grassSpacing);
+    const grassMaxZ = Math.ceil((cz * size + half) / grassSpacing);
+    let placedGrass = 0;
+    const grassColor = new THREE.Color();
+
+    for (let gx = grassMinX; gx <= grassMaxX; gx++) {
+        for (let gz = grassMinZ; gz <= grassMaxZ; gz++) {
+            if (placedGrass >= grassCapacity) break;
+
+            const wx = (gx + 0.18 +
+                worldHash(gx, gz, WORLD.seed + 901) * 0.64) * grassSpacing;
+            const wz = (gz + 0.18 +
+                worldHash(gx, gz, WORLD.seed + 902) * 0.64) * grassSpacing;
+            const x = wx - cx * size;
+            const z = wz - cz * size;
+
+            if (x < -half + 1 || x > half - 1 ||
+                z < -half + 1 || z > half - 1) continue;
+            if (isInsideWaterTestExclusion(wx, wz)) continue;
+
+            const slope = environmentalSlope(wx, wz, 2.5);
+            if (slope > 1.15) continue;
+
+            const biome = getBiome(wx, wz);
+            const woodland = forestSuitability(wx, wz);
+            let density = 0.42;
+            if (biome === "meadow") density = 0.82;
+            else if (biome === "grassland") density = 0.66;
+            else if (biome === "forest") density = 0.38 + woodland * 0.12;
+            else if (biome === "marsh") density = 0.48;
+            else if (biome === "highlands") density = 0.16;
+
+            const roll = worldHash(gx, gz, WORLD.seed + 903);
+            if (roll > density) continue;
+
+            const tallRoll = worldHash(gx, gz, WORLD.seed + 904);
+            const isTall = tallRoll > 0.87 &&
+                (biome === "meadow" || biome === "forest" || biome === "marsh");
+
+            const height = isTall
+                ? 0.62 + worldHash(gx, gz, WORLD.seed + 905) * 0.22
+                : 0.30 + worldHash(gx, gz, WORLD.seed + 905) * 0.18;
+            const width = isTall ? 0.78 : 0.72;
+
+            object.position.set(x, terrainHeight(wx, wz) + 0.015, z);
+            object.rotation.set(
+                0,
+                worldHash(gx, gz, WORLD.seed + 906) * Math.PI * 2,
+                0
+            );
+            object.scale.set(width, height, width);
+            object.updateMatrix();
+            grass.setMatrixAt(placedGrass, object.matrix);
+
+            const variation = (worldHash(gx, gz, WORLD.seed + 907) - 0.5) * 0.16;
+            if (biome === "marsh") grassColor.setHSL(0.27 + variation * 0.12, 0.42, 0.31 + variation);
+            else if (biome === "forest") grassColor.setHSL(0.29 + variation * 0.12, 0.48, 0.25 + variation);
+            else if (biome === "highlands") grassColor.setHSL(0.24 + variation * 0.12, 0.28, 0.34 + variation);
+            else grassColor.setHSL(0.25 + variation * 0.12, 0.52, 0.34 + variation);
+            if (isTall) grassColor.offsetHSL(-0.015, -0.04, -0.025);
+            grass.setColorAt(placedGrass, grassColor);
+            placedGrass++;
+        }
+    }
+
+    grass.count = placedGrass;
+    if (grass.instanceMatrix) grass.instanceMatrix.needsUpdate = true;
+    if (grass.instanceColor) grass.instanceColor.needsUpdate = true;
+    group.add(grass);
+
+    // ---------------------------------------------------------
     // GEOLOGICAL FORMATIONS
     // Combined terrain-conforming exposed rock mesh per chunk.
     // ---------------------------------------------------------
