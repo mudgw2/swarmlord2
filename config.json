@@ -1,0 +1,14 @@
+{
+    "adminPassword": "sundog2",
+    "game": {
+        "maxMinions": 5000,
+        "initialMinions": 100
+    },
+    "world": {
+        "chunkSize": 128,
+        "subdivisions": 64,
+        "loadRadius": 4,
+        "unloadRadius": 5,
+        "seed": 824731
+    }
+}
