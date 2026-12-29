@@ -34,6 +34,10 @@ The versions are pinned exactly in `package.json`:
 - `three` 0.170.0 — rendering and post-processing add-ons.
 - `@dimforge/rapier3d-compat` 0.21.0 — physics library.
 - `yuka` 0.7.8 — steering and entity behaviors.
+- `idb` 8.0.4 — promise-based IndexedDB access for persistent generated-world chunk snapshots.
+- `lru-cache` 11.6.8 — bounded in-memory cache for recently used decoded chunk snapshots.
+
+The chunk cache is scoped by generator version, world seed and chunk dimensions. IndexedDB access is asynchronous and must stay outside the animation/render loop. Workbox is a separate asset-network cache; it does not replace storage for procedurally generated world data.
 
 Do not install a second copy of Three.js under a separate vendor directory. All game modules should resolve the same root `node_modules/three` package to avoid duplicate Three.js instances and incompatible object types.
 
