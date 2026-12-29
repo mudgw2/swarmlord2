@@ -1655,6 +1655,24 @@ function buildOrganizationRows() {
     return flattened;
 }
 
+function getFilteredOrganizationRows(rows) {
+    const query = organizationSearch.trim().toLowerCase();
+    return rows.filter(({ minion }) => {
+        const tier = minion.leadershipTier;
+        const matchesFilter =
+            organizationFilter === "all" ||
+            (organizationFilter === "leaders" && tier > 0) ||
+            (organizationFilter === "followers" && tier === 0) ||
+            organizationFilter === "tier1" && tier === 1 ||
+            organizationFilter === "tier2" && tier === 2 ||
+            organizationFilter === "tier3" && tier === 3;
+        if (!matchesFilter) return false;
+        if (!query) return true;
+        return getMinionDisplayName(minion).toLowerCase().includes(query) ||
+            minion.id.toLowerCase().includes(query);
+    });
+}
+
 const ORG_DOT_STEP_X = 19;
 const ORG_DOT_STEP_Y = 22;
 const ORG_DOT_SIZE = 10;
@@ -1662,6 +1680,8 @@ const ORG_OVERSCAN_ROWS = 3;
 let orgColumns = 10;
 let organizationRows = [];
 let orgTooltipTimer = 0;
+let organizationFilter = "all";
+let organizationSearch = "";
 
 function positionOrganizationTooltip(dot, minion) {
     const tooltip = document.getElementById("org-hover-card");
@@ -1675,6 +1695,9 @@ function positionOrganizationTooltip(dot, minion) {
         "Lv. " + minion.level + " · Evolution " + minion.evolutionTier;
     document.getElementById("org-hover-attack").textContent =
         "ATK " + minion.stats.attack + " · DEF " + minion.stats.defense;
+    const reportCount = minionRoster.getDirectReports(minion.id).length;
+    document.getElementById("org-hover-reports").textContent =
+        reportCount.toLocaleString() + (reportCount === 1 ? " direct report" : " direct reports");
     tooltip.dataset.minionId = minion.id;
     tooltip.classList.remove("hidden");
     const dotRect = dot.getBoundingClientRect();
@@ -1738,8 +1761,12 @@ function renderOrganizationWindow() {
 
 function refreshOrganization() {
     if (!orgPanel) return;
-    organizationRows = buildOrganizationRows();
-    if (orgCount) orgCount.textContent = organizationRows.length.toLocaleString();
+    const allRows = buildOrganizationRows();
+    organizationRows = getFilteredOrganizationRows(allRows);
+    if (orgCount) {
+        orgCount.textContent = organizationRows.length.toLocaleString() +
+            (organizationRows.length !== allRows.length ? " / " + allRows.length.toLocaleString() : "");
+    }
     renderOrganizationWindow();
 }
 
@@ -1821,6 +1848,16 @@ document.getElementById("detail-save")?.addEventListener("click", () => {
     }
 });
 
+document.getElementById("org-filter")?.addEventListener("change", event => {
+    organizationFilter = event.target.value;
+    if (orgScroll) orgScroll.scrollTop = 0;
+    refreshOrganization();
+});
+document.getElementById("org-search")?.addEventListener("input", event => {
+    organizationSearch = event.target.value;
+    if (orgScroll) orgScroll.scrollTop = 0;
+    refreshOrganization();
+});
 orgScroll?.addEventListener("scroll", renderOrganizationWindow, { passive: true });
 window.addEventListener("resize", renderOrganizationWindow);
 if (orgScroll && "ResizeObserver" in window) {
