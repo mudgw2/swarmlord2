@@ -64,7 +64,6 @@ declare(strict_types=1);
                 <div><div class="panel-heading">SWARM ORGANIZATION</div><div class="org-subtitle"><span id="org-count">0</span> MINIONS</div></div>
                 <button type="button" id="org-collapse" class="icon-button" aria-label="Collapse organization panel">−</button>
             </div>
-            <div class="org-legend"><span><i class="health-dot healthy"></i>Healthy</span><span><i class="health-dot wounded"></i>Wounded</span><span><i class="health-dot critical"></i>Critical</span></div>
             <div id="org-scroll" class="org-scroll">
                 <div id="org-spacer" class="org-spacer"></div>
                 <div id="org-rows" class="org-rows"></div>
@@ -72,6 +71,14 @@ declare(strict_types=1);
             <div class="org-footer">Select a minion to inspect or promote it.</div>
         </aside>
 
+        <div id="org-hover-card" class="org-hover-card hidden">
+            <div id="org-hover-name" class="org-hover-name">Minion</div>
+            <div id="org-hover-tier" class="org-hover-tier">Follower</div>
+            <div id="org-hover-health" class="org-hover-stat">100 / 100 HP</div>
+            <div id="org-hover-level" class="org-hover-stat">Lv. 1 · Evolution 1</div>
+            <div id="org-hover-attack" class="org-hover-stat">ATK 10 · DEF 5</div>
+            <button type="button" id="org-hover-view" class="org-hover-button">View Full Info</button>
+        </div>
         <section id="minion-details" class="minion-details hidden" role="dialog" aria-modal="true">
             <div class="details-header"><div><div class="panel-heading">MINION PROFILE</div><div id="detail-title" class="detail-title">Minion</div></div><button type="button" id="detail-close" class="icon-button">×</button></div>
             <div class="detail-grid">
