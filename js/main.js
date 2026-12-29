@@ -3278,7 +3278,6 @@ window.addEventListener("keydown", event => {
         return;
     }
 
-    if (event.code === "KeyC" && !event.repeat && escapeMenu?.classList.contains("hidden")) { event.preventDefault(); toggleCharacterScreen(); return; }
     if (!escapeMenu?.classList.contains("hidden") || !document.getElementById("character-screen")?.classList.contains("hidden")) return;
     if (event.code === "KeyM" && !event.repeat) {
         event.preventDefault();
@@ -3755,6 +3754,18 @@ function toggleCharacterScreen(force) {
 }
 document.getElementById("character-screen-close")?.addEventListener("click", () => toggleCharacterScreen(false));
 document.getElementById("character-screen")?.addEventListener("click", event => { if (event.target.id === "character-screen") toggleCharacterScreen(false); });
+
+// Handle the character shortcut during capture so canvas/UI handlers cannot
+// swallow it. Use event.key as well as event.code for keyboard-layout support.
+document.addEventListener("keydown", event => {
+    if (event.repeat || event.altKey || event.ctrlKey || event.metaKey) return;
+    if (String(event.key).toLowerCase() !== "c" && event.code !== "KeyC") return;
+    if (isFormElementFocused()) return;
+    if (!escapeMenu?.classList.contains("hidden")) return;
+    event.preventDefault();
+    event.stopImmediatePropagation();
+    toggleCharacterScreen();
+}, true);
 
 /* =========================================================
    HUD
