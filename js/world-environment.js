@@ -40,14 +40,14 @@ export function createWorldEnvironment({
     const previousCompile = waterMaterial.onBeforeCompile;
     waterMaterial.onBeforeCompile = shader => {
         if (previousCompile) previousCompile(shader);
-        shader.uniforms.uTime = waterUniforms.uTime;
+        Object.assign(shader.uniforms, waterUniforms);
         shader.vertexShader = shader.vertexShader.replace(
             "#include <common>",
             "#include <common>\nuniform float uTime;\nuniform vec3 uSkyColor;\nuniform vec2 uPlayerUv;\nuniform float uRippleStrength;\nuniform float uWindStrength;\nvarying vec3 vWaterLocalPosition;"
         );
         shader.vertexShader = shader.vertexShader.replace(
             "#include <begin_vertex>",
-            "#include <begin_vertex>\nvWaterLocalPosition = position;\nfloat waterWaveA = sin(position.x * 0.34 + position.z * 0.19 + uTime * 0.72);\nfloat waterWaveB = cos(position.z * 0.47 - position.x * 0.13 - uTime * 0.51);\nfloat waterRipple = sin((position.x - position.z) * 0.82 + uTime * 1.05);\ntransformed.y += (waterWaveA * 0.045 + waterWaveB * 0.03 + waterRipple * 0.01) * (0.45 + uWindStrength * 0.8);"
+            "#include <begin_vertex>\nvWaterLocalPosition = position;\nfloat waterWaveA = sin(position.x * 0.16 + position.z * 0.09 + uTime * 0.42);\nfloat waterWaveB = cos(position.z * 0.23 - position.x * 0.07 - uTime * 0.3);\nfloat waterRipple = sin((position.x + position.z) * 0.18 + uTime * 0.56);\ntransformed.y += (waterWaveA * 0.012 + waterWaveB * 0.007 + waterRipple * 0.0025) * (0.35 + uWindStrength * 0.75);"
         );
         shader.fragmentShader = shader.fragmentShader.replace(
             "#include <common>",
@@ -60,16 +60,16 @@ export function createWorldEnvironment({
             diffuseColor.rgb = mix(diffuseColor.rgb, waterReflection, 0.28);
             vec2 waterPlayerLocal = (uPlayerUv - 0.5) * 17.6;
             float rippleDistance = length(vWaterLocalPosition.xz - waterPlayerLocal);
-            float rippleEnvelope = exp(-rippleDistance * 0.72) * uRippleStrength;
-            float rippleLines = pow(0.5 + 0.5 * sin(rippleDistance * 7.5 - uTime * 8.0), 10.0);
-            float windGlint = pow(0.5 + 0.5 * sin(vWaterLocalPosition.x * 4.2 + vWaterLocalPosition.z * 3.1 + uTime * 1.8), 12.0);
-            diffuseColor.rgb += vec3(0.24, 0.31, 0.34) * rippleLines * rippleEnvelope * 0.62;
-            diffuseColor.rgb += vec3(0.16, 0.2, 0.22) * windGlint * (0.08 + uWindStrength * 0.12);
+            float rippleEnvelope = exp(-rippleDistance * 0.34) * uRippleStrength;
+            float rippleLines = pow(0.5 + 0.5 * sin(rippleDistance * 5.8 - uTime * 5.2), 12.0);
+            float windGlint = pow(0.5 + 0.5 * sin(vWaterLocalPosition.x * 2.1 + vWaterLocalPosition.z * 1.55 + uTime * 0.9), 12.0);
+            diffuseColor.rgb += vec3(0.24, 0.31, 0.34) * rippleLines * rippleEnvelope * 0.9;
+            diffuseColor.rgb += vec3(0.16, 0.2, 0.22) * windGlint * (0.035 + uWindStrength * 0.055);
             diffuseColor.rgb *= 0.985 + 0.015 * sin(uTime * 1.1 + gl_FragCoord.x * 0.009);` 
         );
         waterMaterial.userData.waterShader = shader;
     };
-    waterMaterial.customProgramCacheKey = () => "swarmlord-water-reflections-ripples-v3";
+    waterMaterial.customProgramCacheKey = () => "swarmlord-water-reflections-ripples-v4";
 
     const particleCount = 420;
     const particlePositions = new Float32Array(particleCount * 3);
