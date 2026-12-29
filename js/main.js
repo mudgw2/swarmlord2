@@ -1499,6 +1499,106 @@ function buildWorldChunk(cx, cz) {
     };
 }
 
+function snapshotGeometry(geometry) {
+    const attributes = {};
+    for (const [name, attribute] of Object.entries(geometry.attributes)) {
+        attributes[name] = {
+            array: attribute.array.slice(),
+            itemSize: attribute.itemSize,
+            normalized: attribute.normalized
+        };
+    }
+    return {
+        attributes,
+        index: geometry.index ? geometry.index.array.slice() : null
+    };
+}
+
+function restoreGeometry(snapshot) {
+    const geometry = new THREE.BufferGeometry();
+    for (const [name, attribute] of Object.entries(snapshot.attributes)) {
+        geometry.setAttribute(name, new THREE.BufferAttribute(
+            attribute.array.slice(), attribute.itemSize, attribute.normalized
+        ));
+    }
+    if (snapshot.index) geometry.setIndex(new THREE.BufferAttribute(snapshot.index.slice(), 1));
+    geometry.computeVertexNormals();
+    return geometry;
+}
+
+function snapshotInstances(mesh) {
+    const matrices = new Float32Array(mesh.count * 16);
+    for (let i = 0; i < mesh.count; i++) {
+        mesh.getMatrixAt(i, _chunkSnapshotMatrix);
+        matrices.set(_chunkSnapshotMatrix.elements, i * 16);
+    }
+    return {
+        count: mesh.count,
+        matrices,
+        colors: mesh.instanceColor ? mesh.instanceColor.array.slice(0, mesh.count * 3) : null
+    };
+}
+
+function restoreInstances(snapshot, geometry, material) {
+    const mesh = new THREE.InstancedMesh(geometry, material, snapshot.count);
+    for (let i = 0; i < snapshot.count; i++) {
+        _chunkSnapshotMatrix.fromArray(snapshot.matrices, i * 16);
+        mesh.setMatrixAt(i, _chunkSnapshotMatrix);
+    }
+    if (snapshot.colors) {
+        mesh.instanceColor = new THREE.InstancedBufferAttribute(snapshot.colors.slice(), 3);
+    }
+    mesh.count = snapshot.count;
+    mesh.instanceMatrix.needsUpdate = true;
+    mesh.castShadow = true;
+    return mesh;
+}
+
+const _chunkSnapshotMatrix = new THREE.Matrix4();
+
+function createWorldChunkFromSnapshot(cx, cz, snapshot) {
+    const group = new THREE.Group();
+    group.position.set(cx * WORLD.chunkSize, 0, cz * WORLD.chunkSize);
+
+    const geometry = restoreGeometry(snapshot.terrain);
+    const groundMesh = new THREE.Mesh(geometry, worldGroundMaterial);
+    groundMesh.receiveShadow = true;
+    group.add(groundMesh);
+
+    const trees = restoreInstances(snapshot.trees, worldTreeGeometry, worldTreeMaterial);
+    const trunks = restoreInstances(snapshot.trunks, worldTrunkGeometry, worldTrunkMaterial);
+    const rocks = restoreInstances(snapshot.rocks, worldRockGeometry, worldRockMaterial);
+    const grass = restoreInstances(snapshot.grass, worldGrassGeometry, worldGrassMaterial);
+    group.add(trees, trunks, rocks, grass);
+
+    const outcropGeometry = restoreGeometry(snapshot.outcrops);
+    const outcrops = new THREE.Mesh(outcropGeometry, worldOutcropMaterial);
+    outcrops.castShadow = true;
+    outcrops.receiveShadow = true;
+    group.add(outcrops);
+
+    const lakeGeometry = restoreGeometry(snapshot.lakes);
+    const lakes = new THREE.Mesh(lakeGeometry, worldWaterMaterial);
+    lakes.renderOrder = 2;
+    group.add(lakes);
+
+    let riverGeometry = null;
+    if (snapshot.river) {
+        riverGeometry = restoreGeometry(snapshot.river);
+        const riverMesh = new THREE.Mesh(riverGeometry, worldRiverMaterial);
+        riverMesh.renderOrder = 2;
+        group.add(riverMesh);
+    }
+
+    const obstacles = snapshot.obstacles.map(item => ({ ...item }));
+    for (const obstacle of obstacles) registerWorldObstacle(obstacle);
+
+    const wildlife = createWildlifeChunk(group, cx, cz, WORLD.chunkSize, terrainHeight, getBiome);
+    scene.add(group);
+    return { group, geometry, trees, trunks, rocks, outcrops, outcropGeometry,
+        lakes, lakeGeometry, riverGeometry, grass, wildlife, obstacles };
+}
+
 function createWorldChunk(cx, cz) {
     chunkDataCache.beginChunk(cx, cz);
     try {
@@ -1506,6 +1606,38 @@ function createWorldChunk(cx, cz) {
     } finally {
         chunkDataCache.endChunk();
     }
+}
+
+function saveWorldChunkSnapshot(cx, cz, chunk) {
+    const groundMesh = chunk.group.children.find(child => child.isMesh && child.geometry === chunk.geometry);
+    const snapshot = {
+        terrain: snapshotGeometry(chunk.geometry),
+        trees: snapshotInstances(chunk.trees),
+        trunks: snapshotInstances(chunk.trunks),
+        rocks: snapshotInstances(chunk.rocks),
+        grass: snapshotInstances(chunk.grass),
+        outcrops: snapshotGeometry(chunk.outcropGeometry),
+        lakes: snapshotGeometry(chunk.lakeGeometry),
+        river: chunk.riverGeometry ? snapshotGeometry(chunk.riverGeometry) : null,
+        obstacles: chunk.obstacles.map(({ x, z, radius, type }) => ({ x, z, radius, type }))
+    };
+    // IndexedDB serialization happens asynchronously, never in the render path.
+    void chunkDataCache.setChunk(cx, cz, snapshot);
+}
+
+async function loadWorldChunk(cx, cz) {
+    const cached = await chunkDataCache.getChunk(cx, cz);
+    if (cached && cached.schema === 2) {
+        try {
+            return createWorldChunkFromSnapshot(cx, cz, cached);
+        } catch (error) {
+            console.warn("Cached chunk could not be restored; regenerating.", cx, cz, error);
+            void chunkDataCache.deleteChunk(cx, cz);
+        }
+    }
+    const chunk = createWorldChunk(cx, cz);
+    saveWorldChunkSnapshot(cx, cz, chunk);
+    return chunk;
 }
 
 function disposeWorldChunk(chunk) {
@@ -1599,7 +1731,22 @@ function updateWorld(frameDelta = 0) {
         (WORLD.chunks.size === 0 || frameDelta < 0.018)) {
         WORLD.pendingChunkBuildIndex++;
         const key = chunkKey(next.cx, next.cz);
-        if (!WORLD.chunks.has(key)) WORLD.chunks.set(key, createWorldChunk(next.cx, next.cz));
+        if (!WORLD.chunks.has(key) && !WORLD.loadingChunkKeys.has(key)) {
+            WORLD.loadingChunkKeys.add(key);
+            void loadWorldChunk(next.cx, next.cz).then(chunk => {
+                if (!WORLD.chunks.has(key)) WORLD.chunks.set(key, chunk);
+                else disposeWorldChunk(chunk);
+            }).catch(error => {
+                console.error("World chunk load failed; retrying with procedural generation.", key, error);
+                try {
+                    const chunk = createWorldChunk(next.cx, next.cz);
+                    WORLD.chunks.set(key, chunk);
+                    saveWorldChunkSnapshot(next.cx, next.cz, chunk);
+                } catch (buildError) {
+                    console.error("Procedural chunk generation failed.", key, buildError);
+                }
+            }).finally(() => WORLD.loadingChunkKeys.delete(key));
+        }
         WORLD.nextChunkBuildAt = now + 120;
     }
     if (WORLD.pendingChunkBuildIndex >= WORLD.pendingChunkBuilds.length) {
