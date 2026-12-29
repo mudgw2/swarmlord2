@@ -21,17 +21,26 @@ if (( NPM_MAJOR < 10 )); then
     exit 1
 fi
 
-if [[ -f package-lock.json ]]; then
-    npm ci --omit=dev --no-audit --no-fund
-else
-    echo "No package-lock.json exists yet; generating the initial lockfile with npm install."
+# Refresh the lockfile when package.json has changed; otherwise use the
+# reproducible clean-install path.
+if [[ ! -f package-lock.json ]] || ! node -e '
+const p = require("./package.json");
+const l = require("./package-lock.json");
+const wanted = p.dependencies || {};
+const locked = l.packages?.[""]?.dependencies || {};
+process.exit(Object.keys(wanted).length === Object.keys(locked).length &&
+  Object.entries(wanted).every(([k, v]) => locked[k] === v) ? 0 : 1);
+'; then
+    echo "Dependency manifest changed; refreshing package-lock.json."
     npm install --omit=dev --no-audit --no-fund
-    echo
-    echo "IMPORTANT: package-lock.json was generated. Commit it to Git so future installs use npm ci."
+else
+    npm ci --omit=dev --no-audit --no-fund
 fi
 
 test -s node_modules/three/build/three.module.js
 test -s node_modules/@dimforge/rapier3d-compat/dist/rapier.mjs
 test -s node_modules/yuka/build/yuka.module.js
+test -s node_modules/idb/build/index.js
+test -s node_modules/lru-cache/dist/commonjs/index.js
 
 echo "SwarmLord II dependencies installed and verified."
