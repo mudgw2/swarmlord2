@@ -97,40 +97,35 @@ export class MinionRoster {
 
     assign(minionId, leaderId = null) {
         const minion = this.require(minionId);
-
-        // A null leader means the player (Master) commands this minion directly.
-        // Only ordinary followers and Tier 3 leaders may report directly to the Master.
-        if (leaderId === null) {
-            if (minion.leadershipTier === LEADERSHIP.TIER_1 ||
-                minion.leadershipTier === LEADERSHIP.TIER_2) {
-                throw new Error("Tier 1 leaders must report to Tier 2; Tier 2 leaders must report to Tier 3.");
-            }
+        // Tier 1 reports to the player; Tier 2 to Tier 1; Tier 3 to Tier 2.
+        // Ordinary minions may be assigned to Tier 1 or remain unassigned.
+        if (minion.leadershipTier === LEADERSHIP.TIER_1 && leaderId === null) {
             minion.leaderId = null;
             return minion;
         }
-
+        if (leaderId === null) {
+            if (minion.leadershipTier === LEADERSHIP.FOLLOWER) {
+                minion.leaderId = null;
+                return minion;
+            }
+            throw new Error(minion.leadershipTier === LEADERSHIP.TIER_2
+                ? "Tier 2 leaders must report to a Tier 1 leader."
+                : "Tier 3 leaders must report to a Tier 2 leader.");
+        }
         const leader = this.require(leaderId);
         if (leader.id === minion.id) throw new Error("A minion cannot lead itself.");
-        if (leader.leadershipTier === LEADERSHIP.FOLLOWER) {
-            throw new Error("Only promoted minions can lead other minions.");
+        const expectedTier = minion.leadershipTier === LEADERSHIP.TIER_3
+            ? LEADERSHIP.TIER_2 : LEADERSHIP.TIER_1;
+        if (leader.leadershipTier !== expectedTier) {
+            throw new Error(minion.leadershipTier === LEADERSHIP.TIER_3
+                ? "Tier 3 leaders must report to a Tier 2 leader."
+                : minion.leadershipTier === LEADERSHIP.TIER_2
+                    ? "Tier 2 leaders must report to a Tier 1 leader."
+                    : "Standard minions must be assigned to a Tier 1 leader.");
         }
-
-        const expectedLeaderTier = minion.leadershipTier === LEADERSHIP.TIER_1
-            ? LEADERSHIP.TIER_2
-            : minion.leadershipTier === LEADERSHIP.TIER_2
-                ? LEADERSHIP.TIER_3
-                : minion.leadershipTier === LEADERSHIP.TIER_3
-                    ? null
-                    : LEADERSHIP.TIER_1;
-
-        if (expectedLeaderTier === null || leader.leadershipTier !== expectedLeaderTier) {
-            throw new Error("Assignment must follow the three-tier leadership structure.");
-        }
-
         if (this.wouldCreateCycle(minion.id, leader.id)) {
             throw new Error("This assignment would create a leadership cycle.");
         }
-
         minion.leaderId = leader.id;
         return minion;
     }
