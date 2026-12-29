@@ -99,7 +99,12 @@ export class MinionRoster {
         const minion = this.require(minionId);
 
         // A null leader means the player (Master) commands this minion directly.
+        // Only ordinary followers and Tier 3 leaders may report directly to the Master.
         if (leaderId === null) {
+            if (minion.leadershipTier === LEADERSHIP.TIER_1 ||
+                minion.leadershipTier === LEADERSHIP.TIER_2) {
+                throw new Error("Tier 1 leaders must report to Tier 2; Tier 2 leaders must report to Tier 3.");
+            }
             minion.leaderId = null;
             return minion;
         }
