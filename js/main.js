@@ -165,6 +165,7 @@ let minionUpdateMs = 0;
 let activeCharacter = null;
 let minionDefinitions = { types: [] };
 let playerClasses = { classes: [] };
+let playerRaces = { races: [] };
 let minionSimulationFrame = 0;
 let nextMinionWaterRippleTime = 0;
 let swarmCommand = { mode: "follow", x: 0, z: 0, target: null };
@@ -3135,6 +3136,90 @@ function openEscapeMenu() {
 }
 
 document.getElementById("menu-resume")?.addEventListener("click", closeEscapeMenu);
+
+document.getElementById("menu-character")?.addEventListener("click", () => {
+    const panel = document.getElementById("menu-subpanel");
+    const escapeHtml = value => String(value ?? "").replace(/[&<>"']/g, char => ({
+        "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;"
+    })[char]);
+    const raceOptions = (playerRaces.races || []).map(race =>
+        '<option value="' + escapeHtml(race.id) + '">' + escapeHtml(race.name || race.id) + '</option>'
+    ).join("");
+    const classOptions = (playerClasses.classes || []).map(item =>
+        '<option value="' + escapeHtml(item.id) + '">' + escapeHtml(item.name || item.id) + '</option>'
+    ).join("");
+    panel.innerHTML =
+        '<div class="character-creator">' +
+        '<h3>CREATE YOUR CHARACTER</h3>' +
+        '<p class="creator-intro">Your character is the combination of a race and a class. Your choices establish your starting attributes and the swarm that follows you.</p>' +
+        '<label class="creator-field">Character name<input id="creator-name" type="text" maxlength="32" autocomplete="off" placeholder="Enter a name" value="' + escapeHtml(activeCharacter?.name || "") + '"></label>' +
+        '<label class="creator-field">Race<select id="creator-race">' + raceOptions + '</select></label>' +
+        '<label class="creator-field">Class<select id="creator-class">' + classOptions + '</select></label>' +
+        '<div class="creator-preview" id="creator-preview" aria-live="polite"></div>' +
+        '<div class="creator-error" id="creator-error" role="status"></div>' +
+        '<div class="creator-actions"><button type="button" id="creator-save" class="primary-button">Create Character</button><button type="button" id="creator-cancel">Cancel</button></div>' +
+        '<p class="creator-intro">This prototype saves the character in this browser. Account-based/cloud character storage will come later.</p></div>';
+    panel.classList.remove("hidden");
+    const nameInput = document.getElementById("creator-name");
+    const raceSelect = document.getElementById("creator-race");
+    const classSelect = document.getElementById("creator-class");
+    const preview = document.getElementById("creator-preview");
+    const error = document.getElementById("creator-error");
+    if (raceSelect) raceSelect.value = (playerRaces.races || []).some(r => r.id === activeCharacter?.raceId) ? activeCharacter.raceId : (playerRaces.races || [])[0]?.id || "";
+    if (classSelect) classSelect.value = (playerClasses.classes || []).some(item => item.id === activeCharacter?.classId) ? activeCharacter.classId : (playerClasses.classes || [])[0]?.id || "";
+    const updatePreview = () => {
+        const race = (playerRaces.races || []).find(item => item.id === raceSelect.value);
+        const role = (playerClasses.classes || []).find(item => item.id === classSelect.value);
+        if (!race || !role) { preview.textContent = "Race and class definitions are required before creating a character."; return; }
+        const mods = race.statModifiers || {};
+        const traits = Array.isArray(race.traits) && race.traits.length ? race.traits.join(", ") : "No special traits";
+        preview.innerHTML = '<strong>' + escapeHtml(race.name) + ' · ' + escapeHtml(role.name) + '</strong>' +
+            '<p>' + escapeHtml(race.description || "") + '</p><p>' + escapeHtml(role.description || "") + '</p>' +
+            '<p><b>Racial traits:</b> ' + escapeHtml(traits) + '</p>' +
+            '<p><b>Attribute modifiers:</b> HP ' + Number(mods.maxHp || 0) + ' · ATK ' + Number(mods.attack || 0) +
+            ' · DEF ' + Number(mods.defense || 0) + ' · Speed ' + Number(mods.speed || 0) + '</p>' +
+            '<p><b>Starting swarm:</b> ' + Number(role.startingQuantity || 0) + ' ' + escapeHtml(role.primaryMinionType || "Unassigned") +
+            ' · Stage ' + escapeHtml(role.startingStage || "default") + '</p>';
+    };
+    raceSelect?.addEventListener("change", updatePreview);
+    classSelect?.addEventListener("change", updatePreview);
+    updatePreview();
+    document.getElementById("creator-cancel")?.addEventListener("click", () => panel.classList.add("hidden"));
+    document.getElementById("creator-save")?.addEventListener("click", () => {
+        const name = nameInput.value.trim();
+        const race = (playerRaces.races || []).find(item => item.id === raceSelect.value);
+        const role = (playerClasses.classes || []).find(item => item.id === classSelect.value);
+        if (!name) { error.textContent = "Enter a character name."; nameInput.focus(); return; }
+        if (!race || !role) { error.textContent = "Choose a valid race and class."; return; }
+        const modifiers = race.statModifiers || {};
+        const maxHp = Math.max(1, 100 + Number(modifiers.maxHp || 0));
+        const character = {
+            id: "player-" + (globalThis.crypto?.randomUUID?.() || Date.now().toString(36)),
+            name, raceId: race.id, classId: role.id, level: 1, xp: 0,
+            stats: {
+                maxHp, hp: maxHp,
+                attack: Math.max(0, 10 + Number(modifiers.attack || 0)),
+                defense: Math.max(0, 5 + Number(modifiers.defense || 0)),
+                speed: Math.max(1, 9 + Number(modifiers.speed || 0))
+            },
+            primaryMinionType: role.primaryMinionType || "bug",
+            startingStage: role.startingStage || "",
+            startingQuantity: Math.max(0, Number(role.startingQuantity) || 0),
+            secondaryMinions: [],
+            startingSkills: Array.isArray(role.startingSkills) ? [...role.startingSkills] : [],
+            createdAt: new Date().toISOString()
+        };
+        try {
+            localStorage.setItem("swarmlord2.playerCharacter", JSON.stringify(character));
+            error.textContent = "Character saved. Reloading the world with your new character…";
+            window.location.reload();
+        } catch (saveError) {
+            error.textContent = "Could not save this character in browser storage.";
+            console.error("Character save failed.", saveError);
+        }
+    });
+});
+
 document.getElementById("menu-settings")?.addEventListener("click", () => {
     const panel = document.getElementById("menu-subpanel");
     panel.innerHTML = "<strong>Game Settings</strong><label>Show performance HUD <input type='checkbox' checked></label><label>Camera smoothing <input type='checkbox' checked></label><p>Additional graphics and audio controls will be added as those systems are introduced.</p>";
@@ -3733,23 +3818,34 @@ async function initializeGame() {
         console.warn("Rapier/Yuka initialization failed; visual systems remain available.", error);
     }
     try {
-        const [charactersResponse, typesResponse, classesResponse] = await Promise.all([
+        const [charactersResponse, typesResponse, classesResponse, racesResponse] = await Promise.all([
             fetch("data/characters.json", { cache: "no-store" }),
             fetch("data/minion-types.json", { cache: "no-store" }),
-            fetch("data/player-classes.json", { cache: "no-store" })
+            fetch("data/player-classes.json", { cache: "no-store" }),
+            fetch("data/races.json", { cache: "no-store" })
         ]);
         if (charactersResponse.ok) {
             const data = await charactersResponse.json();
-            activeCharacter = (data.characters || []).find(character => character.id === data.activeCharacterId)
-                || (data.characters || [])[0] || null;
+            const savedCharacter = (() => {
+                try { return JSON.parse(localStorage.getItem("swarmlord2.playerCharacter") || "null"); }
+                catch { return null; }
+            })();
+            const savedRaceValid = savedCharacter && (playerRaces.races || []).some(race => race.id === savedCharacter.raceId);
+            const savedClassValid = savedCharacter && (playerClasses.classes || []).some(item => item.id === savedCharacter.classId);
+            activeCharacter = savedRaceValid && savedClassValid
+                ? savedCharacter
+                : (data.characters || []).find(character => character.id === data.activeCharacterId)
+                    || (data.characters || [])[0] || null;
         }
         if (typesResponse.ok) minionDefinitions = await typesResponse.json();
         if (classesResponse.ok) playerClasses = await classesResponse.json();
+        if (racesResponse.ok) playerRaces = await racesResponse.json();
     } catch (error) {
         console.warn("Character data could not be loaded; using the fallback test setup.", error);
     }
 
     const classDefinition = (playerClasses.classes || []).find(item => item.id === activeCharacter?.classId);
+    const raceDefinition = (playerRaces.races || []).find(item => item.id === activeCharacter?.raceId);
     const primaryType = activeCharacter?.primaryMinionType || classDefinition?.primaryMinionType || "bug";
     const primaryStage = activeCharacter?.startingStage || classDefinition?.startingStage
         || (minionDefinitions.types || []).find(type => type.id === primaryType)?.stages?.[0]?.id || "";
