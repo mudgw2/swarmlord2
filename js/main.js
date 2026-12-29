@@ -1749,8 +1749,24 @@ function updateWorld(frameDelta = 0) {
         if (!WORLD.chunks.has(key) && !WORLD.loadingChunkKeys.has(key)) {
             WORLD.loadingChunkKeys.add(key);
             void loadWorldChunk(next.cx, next.cz).then(chunk => {
-                if (!WORLD.chunks.has(key)) WORLD.chunks.set(key, chunk);
-                else disposeWorldChunk(chunk);
+                const currentBounds = getVisibleWorldBounds();
+                const halfSize = WORLD.chunkSize / 2;
+                const withinView = currentBounds &&
+                    next.cx >= Math.floor((currentBounds.minX + halfSize) / WORLD.chunkSize) &&
+                    next.cx <= Math.floor((currentBounds.maxX + halfSize) / WORLD.chunkSize) &&
+                    next.cz >= Math.floor((currentBounds.minZ + halfSize) / WORLD.chunkSize) &&
+                    next.cz <= Math.floor((currentBounds.maxZ + halfSize) / WORLD.chunkSize);
+                const playerChunkX = Math.round(player.position.x / WORLD.chunkSize);
+                const playerChunkZ = Math.round(player.position.z / WORLD.chunkSize);
+                const withinRetention = Math.abs(next.cx - playerChunkX) <= WORLD.unloadRadius &&
+                    Math.abs(next.cz - playerChunkZ) <= WORLD.unloadRadius;
+                if (!withinView && !withinRetention) {
+                    disposeWorldChunk(chunk);
+                } else if (!WORLD.chunks.has(key)) {
+                    WORLD.chunks.set(key, chunk);
+                } else {
+                    disposeWorldChunk(chunk);
+                }
             }).catch(error => {
                 console.error("World chunk load failed; retrying with procedural generation.", key, error);
                 try {
