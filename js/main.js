@@ -1055,7 +1055,7 @@ function disposeWorldChunk(chunk) {
     scene.remove(chunk.group);
 
     for (const obstacle of chunk.obstacles || []) {
-        WORLD.obstacles.delete(obstacle);
+        unregisterWorldObstacle(obstacle);
     }
 
     chunk.geometry.dispose();
