@@ -1613,7 +1613,9 @@ function updateWorld() {
     console.debug(
         "World streaming:",
         WORLD.chunks.size,
-        "chunks loaded."
+        "chunks loaded.",
+        "terrain cache:",
+        chunkDataCache.getStats()
     );
 }
 /* =========================================================
