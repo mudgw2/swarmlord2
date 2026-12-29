@@ -1524,6 +1524,7 @@ function updateMinionMatrices(delta = 1 / 60) {
     const matrixObject = minionMatrixObject;
     delta = Math.min(delta, 0.033);
     minionSimulationFrame++;
+    for (const renderer of minionRenderers.values()) renderer.used = 0;
 
     for (let i = 0; i < currentMinionCount; i++) {
         const data = minionPositions[i];
