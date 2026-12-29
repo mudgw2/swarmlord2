@@ -1,0 +1,13 @@
+{
+  "schemaVersion": 1,
+  "races": [
+    {
+      "id": "human",
+      "name": "Human",
+      "description": "Adaptable and ambitious, humans are a balanced foundation for many paths.",
+      "statModifiers": {"maxHp": 0, "attack": 0, "defense": 0, "speed": 0},
+      "traits": [],
+      "appearance": "human"
+    }
+  ]
+}
