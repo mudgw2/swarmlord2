@@ -277,26 +277,10 @@ function valueNoise(x, z, scale) {
 }
 
 function terrainHeight(x, z) {
-    // Major landforms: substantial hills and deep valleys.
-    const broad = (valueNoise(x, z, 190) - 0.5) * 2;
-
-    // Secondary formations create overlapping hills and sloping terrain.
-    const medium = (valueNoise(x + 300, z - 200, 85) - 0.5) * 2;
-
-    // Broad ridgelines create pronounced elevated terrain.
-    const ridgeNoise = valueNoise(x - 850, z + 620, 115);
-    const ridges = 1 - Math.abs(ridgeNoise * 2 - 1);
-
-    // Smaller variation breaks up otherwise smooth slopes.
-    const fine = (valueNoise(x - 500, z + 400, 30) - 0.5) * 2;
-
-    return (
-        broad * 18.0 +
-        medium * 7.0 +
-        ridges * 10.0 -
-        5.0 +
-        fine * 0.8
-    );
+    // Diagnostic fallback: return to a completely level world surface.
+    // Keep the chunk system and environmental placement intact so this test
+    // isolates elevation/terrain deformation from streaming and rendering.
+    return 0;
 }
 
 function getBiome(x, z) {
