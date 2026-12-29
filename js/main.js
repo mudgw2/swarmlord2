@@ -275,10 +275,13 @@ function valueNoise(x, z, scale) {
 }
 
 function terrainHeight(x, z) {
-    // Diagnostic fallback: return to a completely level world surface.
-    // Keep the chunk system and environmental placement intact so this test
-    // isolates elevation/terrain deformation from streaming and rendering.
-    return 0;
+    const broad = (valueNoise(x, z, 190) - 0.5) * 2;
+    const medium = (valueNoise(x + 300, z - 200, 85) - 0.5) * 2;
+    const ridgeNoise = valueNoise(x - 850, z + 620, 115);
+    const ridges = 1 - Math.abs(ridgeNoise * 2 - 1);
+    const fine = (valueNoise(x - 500, z + 400, 30) - 0.5) * 2;
+
+    return broad * 18 + medium * 7 + ridges * 10 - 5 + fine * 0.8;
 }
 
 function getBiome(x, z) {
