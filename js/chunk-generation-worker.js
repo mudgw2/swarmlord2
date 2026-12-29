@@ -79,7 +79,7 @@ self.onmessage = ({ data }) => {
         const waterLevel = baseHeight(0, 45, seed) - 0.6;
         let index = 0;
         for (let row = 0; row <= divisions; row++) {
-            const localZ = size / 2 - row * step;
+            const localZ = -size / 2 + row * step;
             const worldZ = cz * size + localZ;
             for (let col = 0; col <= divisions; col++) {
                 const localX = -size / 2 + col * step;
