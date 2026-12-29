@@ -1552,7 +1552,7 @@ function getVisibleWorldBounds() {
     };
 }
 
-function updateWorld() {
+function updateWorld(frameDelta = 0) {
     const bounds = getVisibleWorldBounds();
     if (!bounds) return;
     const size = WORLD.chunkSize;
@@ -1595,7 +1595,8 @@ function updateWorld() {
     // Throttle synchronous mesh construction; even one chunk can be expensive.
     const now = performance.now();
     const next = WORLD.pendingChunkBuilds[WORLD.pendingChunkBuildIndex];
-    if (next && now >= WORLD.nextChunkBuildAt) {
+    if (next && now >= WORLD.nextChunkBuildAt &&
+        (WORLD.chunks.size === 0 || frameDelta < 0.018)) {
         WORLD.pendingChunkBuildIndex++;
         const key = chunkKey(next.cx, next.cz);
         if (!WORLD.chunks.has(key)) WORLD.chunks.set(key, createWorldChunk(next.cx, next.cz));
@@ -3308,7 +3309,7 @@ function animate() {
 
     updateMovement(delta);
     updateCamera();
-    updateWorld();
+    updateWorld(delta);
     for (const chunk of WORLD.chunks.values()) {
         if (chunk.wildlife) updateWildlifeChunk(chunk.wildlife, delta, player.position, terrainHeight);
     }
