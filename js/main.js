@@ -3,6 +3,7 @@ import { MinionRoster, DEFAULT_SWARM, PERSONALITY_TRAITS } from "./minion-system
 import { createRenderPipeline } from "./render-pipeline.js";
 import { createWorldEnvironment } from "./world-environment.js";
 import { initializeSimulationLibraries } from "./simulation-libraries.js";
+import { createWildlifeChunk, updateWildlifeChunk } from "./wildlife-system.js";
 
 "use strict";
 
@@ -1399,6 +1400,9 @@ function createWorldChunk(cx, cz) {
 
     group.add(lakes);
 
+    // Small ambient herds use instanced meshes and low-frequency movement updates.
+    const wildlife = createWildlifeChunk(group, cx, cz, size, terrainHeight, getBiome);
+
     scene.add(group);
 
     return {
@@ -1411,6 +1415,7 @@ function createWorldChunk(cx, cz) {
         outcropGeometry,
         lakes,
         lakeGeometry,
+        wildlife,
         obstacles: chunkObstacles
     };
 }
@@ -3099,6 +3104,9 @@ function animate() {
     updateMovement(delta);
     updateCamera();
     updateWorld();
+    for (const chunk of WORLD.chunks.values()) {
+        if (chunk.wildlife) updateWildlifeChunk(chunk.wildlife, delta, player.position, terrainHeight);
+    }
     worldEnvironment.update(delta, elapsedTime, player.position, playerIsMoving);
     playerWaterRippleTimer -= delta;
     if (playerIsMoving && playerWaterRippleTimer <= 0 &&
