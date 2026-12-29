@@ -17,6 +17,7 @@ const card=$('div','stage-card'),title=$('div','stage-title','Evolution Stage');
 const remove=button('Remove stage','remove-button',()=>card.remove());title.append(remove);card.append(title);
 const grid=$('div','field-grid');
 [['id','Stage ID'],['name','Display name'],['order','Stage order'],['model','Model identifier']].forEach(([k,l])=>{const w=input(l,stage[k]??(k==='order'?1:''),k==='order'?'number':'text');w.querySelector('input').dataset.key=k;grid.append(w)});
+const color=input('Stage color',stage.color||'#ffffff','color');color.querySelector('input').dataset.key='color';grid.append(color);
 [['maxHp','Maximum health'],['attack','Attack'],['defense','Defense'],['speed','Movement speed']].forEach(([k,l])=>{const w=input(l,stage.stats?.[k]??0,'number');w.querySelector('input').dataset.stat=k;grid.append(w)});
 const next=input('Possible next stages (IDs, comma separated)',(stage.nextStages||[]).join(','),'text','wide');next.querySelector('input').dataset.key='nextStages';grid.append(next);
 const abilities=input('Abilities (comma separated)',(stage.abilities||[]).join(','),'text','wide');abilities.querySelector('input').dataset.key='abilities';grid.append(abilities);
