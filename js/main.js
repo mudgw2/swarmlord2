@@ -1,4 +1,4 @@
-import * as THREE from "../assets/vendor/three/0.170.0/build/three.module.js";
+import * as THREE from "three";
 import { MinionRoster, DEFAULT_SWARM, PERSONALITY_TRAITS } from "./minion-system.js";
 import { createRenderPipeline } from "./render-pipeline.js";
 import { createWorldEnvironment } from "./world-environment.js";
