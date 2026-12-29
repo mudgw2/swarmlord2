@@ -506,7 +506,7 @@ function terrainHeight(x, z) {
     return chunkDataCache.sampleHeight(x, z, computeTerrainHeight);
 }
 
-function biomeClimate(x, z) {
+function computeBiomeClimate(x, z) {
     const temperature =
         valueNoise(x + 1700, z - 900, 460) * 0.72 +
         valueNoise(x - 2300, z + 1400, 190) * 0.28;
@@ -520,7 +520,7 @@ function biomeClimate(x, z) {
     return { temperature, moisture, elevation: terrainHeight(x, z) };
 }
 
-function getBiome(x, z) {
+function computeBiome(x, z) {
     const { temperature, moisture, elevation } = biomeClimate(x, z);
 
     // Climate regions are broad and connected; local noise only softens
@@ -532,7 +532,7 @@ function getBiome(x, z) {
     return "grassland";
 }
 
-function getBiomeColor(x, z) {
+function computeBiomeColor(x, z) {
     const { temperature, moisture, elevation } = biomeClimate(x, z);
 
     const grassland = new THREE.Color(0x687c4c);
@@ -556,6 +556,22 @@ function getBiomeColor(x, z) {
 
     const variation = (valueNoise(x + 4000, z - 3000, 24) - 0.5) * 0.075;
     return color.clone().multiplyScalar(1 + variation);
+}
+
+function biomeClimate(x, z) {
+    return chunkDataCache.sampleValue("climate", x, z, () => computeBiomeClimate(x, z));
+}
+
+function getBiome(x, z) {
+    return chunkDataCache.sampleValue("biome", x, z, () => computeBiome(x, z));
+}
+
+function getBiomeColor(x, z) {
+    const rgb = chunkDataCache.sampleValue("biome-color", x, z, () => {
+        const color = computeBiomeColor(x, z);
+        return [color.r, color.g, color.b];
+    });
+    return new THREE.Color(rgb[0], rgb[1], rgb[2]);
 }
 
 const OBSTACLE_CELL_SIZE = 16;
