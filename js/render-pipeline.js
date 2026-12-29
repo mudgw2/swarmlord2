@@ -1,9 +1,9 @@
-import * as THREE from "../assets/vendor/three/0.170.0/build/three.module.js";
-import { EffectComposer } from "../vendor/node_modules/three/examples/jsm/postprocessing/EffectComposer.js";
-import { RenderPass } from "../vendor/node_modules/three/examples/jsm/postprocessing/RenderPass.js";
-import { SSAOPass } from "../vendor/node_modules/three/examples/jsm/postprocessing/SSAOPass.js";
-import { UnrealBloomPass } from "../vendor/node_modules/three/examples/jsm/postprocessing/UnrealBloomPass.js";
-import { OutlinePass } from "../vendor/node_modules/three/examples/jsm/postprocessing/OutlinePass.js";
+import * as THREE from "three";
+import { EffectComposer } from "three/addons/postprocessing/EffectComposer.js";
+import { RenderPass } from "three/addons/postprocessing/RenderPass.js";
+import { SSAOPass } from "three/addons/postprocessing/SSAOPass.js";
+import { UnrealBloomPass } from "three/addons/postprocessing/UnrealBloomPass.js";
+import { OutlinePass } from "three/addons/postprocessing/OutlinePass.js";
 
 export function createRenderPipeline(renderer, scene, camera) {
     const size = new THREE.Vector2(
