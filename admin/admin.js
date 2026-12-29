@@ -97,7 +97,7 @@ function renderCharacter(item={}){
  const grid=$('div','field-grid');
  const addField=(key,label,value,type='text')=>{const w=input(label,value,type);w.querySelector('input').dataset.key=key;grid.append(w);};
  addField('id','Character ID',item.id||'new-character');addField('name','Character name',item.name||'New Character');
- const classField=select('Player class',item.classId||playerClasses[0]?.id||'',playerClasses.map(c=>({value:c.id,label:c.name||c.id})));classField.querySelector('select').dataset.key='classId';grid.append(classField);
+ const classField=select('Player class',item.classId||playerClasses[0]?.id||'',playerClasses.map(c=>({value:c.id,label:c.name||c.id})));const classSelect=classField.querySelector('select');classSelect.dataset.key='classId';grid.append(classField);
  addField('level','Level',item.level??1,'number');addField('xp','Experience',item.xp??0,'number');
  const stats=item.stats||{};addField('maxHp','Maximum health',stats.maxHp??100,'number');addField('hp','Current health',stats.hp??stats.maxHp??100,'number');addField('attack','Attack',stats.attack??10,'number');addField('defense','Defense',stats.defense??5,'number');addField('speed','Movement speed',stats.speed??9,'number');
  card.append(grid);
@@ -107,7 +107,7 @@ function renderCharacter(item={}){
  const stage=select('Starting evolution stage',item.startingStage||'',[]);stage.querySelector('select').dataset.key='startingStage';primaryGrid.append(stage);
  const qty=input('Starting quantity',item.startingQuantity??100,'number');qty.querySelector('input').dataset.key='startingQuantity';primaryGrid.append(qty);
  function updatePrimaryStages(){const found=types.find(t=>t.id===primary.querySelector('select').value),el=stage.querySelector('select'),keep=el.value;el.replaceChildren(...(found?.stages||[]).map(s=>{const o=$('option','',s.name||s.id);o.value=s.id;return o}));if([...el.options].some(o=>o.value===keep))el.value=keep;else if(el.options.length)el.selectedIndex=0;}
- primary.querySelector('select').addEventListener('change',updatePrimaryStages);updatePrimaryStages();card.append(primaryHeading,primaryGrid);
+ primary.querySelector('select').addEventListener('change',updatePrimaryStages);updatePrimaryStages();\n classSelect.addEventListener('change',()=>{const template=playerClasses.find(entry=>entry.id===classSelect.value);if(!template)return;if(template.primaryMinionType)primary.querySelector('select').value=template.primaryMinionType;updatePrimaryStages();if(template.startingStage)stage.querySelector('select').value=template.startingStage;if(Number.isFinite(Number(template.startingQuantity)))qty.querySelector('input').value=template.startingQuantity;});\n card.append(primaryHeading,primaryGrid);
  const secondaryHeading=$('div','subheading','Additional Minion Choices'),secondaryList=$('div','character-secondary-list');
  function addSecondary(choice={}){const row=$('div','character-secondary-row'),typeSelect=$('select'),stageSelect=$('select'),amount=$('input');
  typeOptions.forEach(o=>{const option=$('option','',o.label);option.value=o.value;typeSelect.append(option)});typeSelect.value=choice.typeId||typeOptions[0]?.value||'';
