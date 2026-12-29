@@ -18,8 +18,8 @@ declare(strict_types=1);
         </header>
 
         <section class="hud-panel status-panel">
-            <div class="panel-heading">COMMANDER</div>
-            <div class="stat-row"><span>Level</span><strong>1</strong></div>
+            <div class="panel-heading" id="commander-name">COMMANDER</div>
+            <div class="stat-row"><span>Level</span><strong id="commander-level">1</strong></div>
             <div class="stat-row"><span>Minions</span><strong id="minion-count">0</strong></div>
             <div class="stat-row"><span>FPS</span><strong id="fps">--</strong></div>
         </section>
