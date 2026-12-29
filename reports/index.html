@@ -43,7 +43,7 @@ footer{max-width:1180px;margin:0 auto;padding:0 20px 40px;color:#829080;font-siz
  <p class="lede">A source-level review of the complete Git-tracked game repository: rendering, terrain generation, world streaming, minion simulation, wildlife, commands, UI, PHP administration, data, dependencies, security, performance and future architecture.</p>
  <div class="meta">
   <span class="pill">Repository: mudgw2/swarmlord2</span>
-  <span class="pill">Updated snapshot: 65d0c0d</span>
+  <span class="pill">Updated snapshot: 67ac191</span>
   <span class="pill">Backup branch created</span>
   <span class="pill">Static code review — runtime tests not performed</span>
  </div>
@@ -98,12 +98,11 @@ footer{max-width:1180px;margin:0 auto;padding:0 20px 40px;color:#829080;font-siz
  <thead><tr><th>Severity</th><th>Finding</th><th>Impact / recommended fix</th></tr></thead>
  <tbody>
  <tr><td><span class="sev low">ACCEPTED</span></td><td><code>config.json</code> contains the admin credential in the public web root.</td><td>Known exposure, consciously accepted by the project owner for this private hobby deployment. It remains a security risk, but is not on the active gameplay roadmap.</td></tr>
- <tr><td><span class="sev high">HIGH</span></td><td>Dependency installation is incomplete in the documented setup.</td><td>The game imports Three.js example post-processing modules plus Rapier and Yuka from <code>vendor/node_modules</code>. The README install instructions only run <code>tools/install-three.sh</code>; <code>node_modules</code> is not in the tracked tree and no lockfile is present. A fresh deployment can fail at module import. Add reproducible <code>npm ci</code> setup and lockfile, or vendor the required modules consistently.</td></tr>
  <tr><td><span class="sev high">HIGH</span></td><td>Chunk disposal omits some generated resources.</td><td>Per-chunk river geometry and wildlife health-bar SpriteMaterials are not explicitly disposed; the grass and wildlife InstancedMeshes are not included in the returned chunk disposal list. Repeated exploration can retain GPU resources. Track every per-chunk object/resource and dispose it on unload.</td></tr>
  <tr><td><span class="sev high">HIGH</span></td><td>Wildlife attack damage is applied independently by every minion.</td><td>All minions in range can attack the same target on the same frame. With default attack 10, each hit is 0.35 damage; 52 attackers can remove an 18-HP deer in one attack tick. Add attacker slots, coordinated attack cadence and target reservations.</td></tr>
  <tr><td><span class="sev high">HIGH</span></td><td>Static cache-busting value on the main module.</td><td><code>index.php</code> references <code>js/main.js?v=98405a2</code>. If the query value is not changed with each deployment, browsers may reuse an old module. Generate content-hashed assets or update the version on every release.</td></tr>
  </tbody></table>
- <p>These are source-level findings, not reports from a live penetration test or browser reproduction. The public credential exposure is directly evident in the checked-in code and is documented as an accepted project risk. Admin configuration integration has been implemented and user-verified by changing the seed. The former roster ID mismatch has been fixed in source; browser regression testing remains outstanding.</p>
+ <p>These are source-level findings, not reports from a live penetration test or browser reproduction. The public credential exposure is directly evident in the checked-in code and is documented as an accepted project risk. Admin configuration integration has been implemented and user-verified by changing the seed. The former roster ID mismatch has been fixed in source; browser regression testing remains outstanding. The dependency installation issue is now resolved: the installer successfully installed and verified the declared packages on the Apache server, and the generated npm lockfile is committed so clean deployments can use <code>npm ci</code>.</p>
 </section>
 
 <section class="card" id="architecture">
@@ -270,7 +269,7 @@ footer{max-width:1180px;margin:0 auto;padding:0 20px 40px;color:#829080;font-siz
 
 <section class="card" id="dependencies">
  <h2>13. Libraries and tooling recommendations</h2>
- <p>Do not add libraries indiscriminately. The best immediate improvement is reproducible dependency installation and testing. These are the most relevant candidates for this codebase.</p>
+ <p>Do not add libraries indiscriminately. The project now has a reproducible npm dependency manifest and committed lockfile for its three runtime packages. The installer has been run successfully on the Apache server. The following are the most relevant additional candidates for this codebase.</p>
  <table>
  <thead><tr><th>Library / tool</th><th>Purpose</th><th>Recommendation</th></tr></thead>
  <tbody>
@@ -295,7 +294,7 @@ footer{max-width:1180px;margin:0 auto;padding:0 20px 40px;color:#829080;font-siz
  <table>
  <thead><tr><th>Phase</th><th>Work</th><th>Reason / completion criteria</th></tr></thead>
  <tbody>
- <tr><td><span class="sev high">1 · Stabilize</span></td><td><span class="tag">DONE</span> stable roster ID/render-slot mapping; <span class="tag">DONE</span> character-defined species/stage profiles for newly spawned minions; <span class="tag">DONE</span> preserve existing minion profiles during count changes; <span class="tag">DONE</span> load and validate admin game settings before world initialization. Remaining: reproducible dependency installation, asset versioning and complete chunk-resource disposal.</td><td>Source fixes are committed. User has verified that admin seed changes affect the world and that wildlife health-bar alignment is correct. Browser regression of repeated roster resizing and character spawn composition is still required.</td></tr>
+ <tr><td><span class="sev high">1 · Stabilize</span></td><td><span class="tag">DONE</span> stable roster ID/render-slot mapping; <span class="tag">DONE</span> character-defined species/stage profiles for newly spawned minions; <span class="tag">DONE</span> preserve existing minion profiles during count changes; <span class="tag">DONE</span> load and validate admin game settings before world initialization. Remaining: asset versioning and complete chunk-resource disposal.</td><td>Source fixes are committed. User has verified admin seed changes, wildlife health-bar alignment, and successful dependency installation on the Apache server. Browser regression of repeated roster resizing and character spawn composition is still required.</td></tr>
  <tr><td><span class="sev high">2 · Test</span></td><td>Add Vitest and Playwright; add debug toggles for fixed time of day, chunk borders, biome colors, obstacle grid and AI state.</td><td>Automated tests cover core math/data; browser starts without console errors; baseline performance captured at 100/1,000/5,000 units.</td></tr>
  <tr><td><span class="sev high">3 · World performance</span></td><td>Chunk task queue, cached terrain samples, vegetation LOD/density, frustum-aware loading, resource cleanup.</td><td>No major frame stalls during travel/zoom; bounded chunk count and memory; visible terrain loads before decoration.</td></tr>
  <tr><td><span class="sev high">4 · Simulation foundation</span></td><td><span class="tag">PARTIAL</span> Basic click-to-move and click-to-attack commands are implemented, and stable entity IDs/render-slot mapping is in place. Remaining: simulation/render separation, hold/follow/patrol and group-level orders, minion spatial separation, and a robust target registry.</td><td>Move/attack/hold/follow work predictably; minions do not overlap excessively; chunk unload cannot leave stale targets. Current direct commands are an initial step, not a complete command system.</td></tr>
@@ -331,7 +330,7 @@ footer{max-width:1180px;margin:0 auto;padding:0 20px 40px;color:#829080;font-siz
  </ul>
  <h3>Deployment</h3>
  <ul>
-  <li>Fresh clone/install using only README instructions.</li>
+  <li>Fresh clone/install using only README instructions, then verify <code>npm ci</code> succeeds from the committed lockfile.</li>
   <li>Verify every runtime module path exists in the deployed repository.</li>
   <li>Check the server IP URL first, then the public domain/CDN URL.</li>
   <li>Verify asset hashes change after a build and old cached modules are not reused.</li>
@@ -341,13 +340,13 @@ footer{max-width:1180px;margin:0 auto;padding:0 20px 40px;color:#829080;font-siz
 
 <section class="card" id="limitations">
  <h2>16. Audit scope and limitations</h2>
- <p>The original full static audit was based on commit <code>36a368821e566ae19b3d6efd5058b9e2c817af36</code>. This update reflects source changes through commit <code>65d0c0d09fdc5f1c0a8ac789f241081b245e7c75</code>, including stable roster identity/render-slot mapping, character-driven minion species/stage spawning, preservation of existing minion profiles during population changes, admin configuration loading/validation, and the wildlife health-bar alignment fix. The review covered the PHP entry points, HTML, CSS, JavaScript modules, JSON definitions, package manifest, install script, local Three.js vendor file and tracked backups.</p>
+ <p>The original full static audit was based on commit <code>36a368821e566ae19b3d6efd5058b9e2c817af36</code>. This update reflects source changes through commit <code>67ac191da48d60ffd55b964830c692a6d6f88675</code>, including stable roster identity/render-slot mapping, character-driven minion species/stage spawning, preservation of existing minion profiles during population changes, admin configuration loading/validation, and the wildlife health-bar alignment, and reproducible npm dependency installation. The review covered the PHP entry points, HTML, CSS, JavaScript modules, JSON definitions, package manifest, install script, local Three.js vendor file and tracked backups.</p>
  <p>No browser session, Apache server, GPU profiler, PHP runtime, npm installation, automated test runner or live security scanner was available during this review. Therefore, shader compilation, exact runtime FPS, browser-specific behavior, actual GPU memory growth, HTTP response headers and PHP deployment configuration have not been independently measured. Findings are identified as direct code defects where the source proves them, or as risks to validate where runtime behavior is required.</p>
- <p>The repository contains a tracked Three.js build and references to <code>vendor/node_modules</code>, but that dependency directory is not part of the Git tree. Server-local dependencies may exist; the report treats fresh-clone reproducibility as unverified.</p>
- <div class="callout good"><strong>Recommended next move:</strong> the roster ID lifecycle, character-based spawn profiles and admin configuration integration are now implemented. The next practical work is to validate population resizing in-browser, then address the dependency installation gap and chunk-resource disposal. After that, improve coordinated wildlife attacks and build out feeding, minion health/wounds, death and reproduction. The public credential exposure remains documented as an accepted risk, not an active gameplay task.</div>
+ <p>The repository contains a tracked Three.js build and uses root-level <code>node_modules</code> for its declared runtime packages. <code>package-lock.json</code> is now tracked, and the documented installer was successfully run on the Apache server. A separate clean-clone <code>npm ci</code> deployment test has not yet been performed.</p>
+ <div class="callout good"><strong>Recommended next move:</strong> the roster ID lifecycle, character-based spawn profiles and admin configuration integration are now implemented. The next practical work is to validate population resizing in-browser, then address asset versioning and chunk-resource disposal. After that, improve coordinated wildlife attacks and build out feeding, minion health/wounds, death and reproduction. The public credential exposure remains documented as an accepted risk, not an active gameplay task.</div>
 </section>
 </main>
 </div>
-<footer>SwarmLord II engineering review · Updated through 65d0c0d · 29 December 2026 · Internal project report</footer>
+<footer>SwarmLord II engineering review · Updated through 67ac191 · 29 December 2026 · Internal project report</footer>
 </body>
 </html>
