@@ -1723,7 +1723,7 @@ let minionSpawnGroups = [];
 // exact instance color while retaining one instanced draw call per species.
 const minionStageColorCache = new Map();
 function getMinionStageColor(minion, renderer) {
-    const key = (minion?.type || "unassigned") + ":" + (minion?.stageId || "");
+    const key = (minion?.type || "") + ":" + (minion?.stageId || "");
     if (!minionStageColorCache.has(key)) {
         const type = (minionDefinitions?.types || []).find(item => item.id === minion?.type);
         const stage = type?.stages?.find(item => item.id === minion?.stageId);
@@ -3353,7 +3353,7 @@ async function initializeGame() {
             for (let i = offset; i < Math.min(currentMinionCount, offset + quantity); i++) {
                 const minion = activeMinions[i] || null;
                 if (!minion) continue;
-                minion.type = group.typeId || "unassigned";
+                minion.type = type?.id || group.typeId;
                 minion.stageId = stage?.id || "";
                 minion.evolutionTier = Number(stage?.order) || 1;
                 if (stage?.stats) {
