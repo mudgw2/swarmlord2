@@ -3,7 +3,7 @@ import { MinionRoster, DEFAULT_SWARM, PERSONALITY_TRAITS } from "./minion-system
 import { createRenderPipeline } from "./render-pipeline.js";
 import { createWorldEnvironment } from "./world-environment.js";
 import { initializeSimulationLibraries } from "./simulation-libraries.js";
-import { createWildlifeChunk, updateWildlifeChunk } from "./wildlife-system.js";
+import { createWildlifeChunk, updateWildlifeChunk, disposeWildlifeChunk } from "./wildlife-system.js";
 
 "use strict";
 
@@ -636,6 +636,7 @@ function createWorldChunk(cx, cz) {
 
     // Main river ribbon. Adjacent chunks sample the same world-space
     // centerline and exact boundary coordinates, preventing visible seams.
+    let riverGeometry = null;
     {
         const riverPositions = [];
         const riverUvs = [];
@@ -667,7 +668,7 @@ function createWorldChunk(cx, cz) {
         }
 
         if (riverIndices.length) {
-            const riverGeometry = new THREE.BufferGeometry();
+            riverGeometry = new THREE.BufferGeometry();
             riverGeometry.setAttribute("position", new THREE.Float32BufferAttribute(riverPositions, 3));
             riverGeometry.setAttribute("uv", new THREE.Float32BufferAttribute(riverUvs, 2));
             riverGeometry.setIndex(riverIndices);
@@ -1457,6 +1458,8 @@ function createWorldChunk(cx, cz) {
         outcropGeometry,
         lakes,
         lakeGeometry,
+        riverGeometry,
+        grass,
         wildlife,
         obstacles: chunkObstacles
     };
@@ -1471,11 +1474,16 @@ function disposeWorldChunk(chunk) {
 
     chunk.geometry.dispose();
 
+    // Release per-chunk instance buffers and every geometry allocated while
+    // building this chunk. Shared world geometries/materials stay alive.
     chunk.trees.dispose();
     chunk.trunks.dispose();
     chunk.rocks.dispose();
-    chunk.outcropGeometry.dispose();
+    chunk.grass.dispose();
+    chunk.outcrops.geometry.dispose();
     chunk.lakeGeometry.dispose();
+    chunk.riverGeometry?.dispose();
+    disposeWildlifeChunk(chunk.wildlife);
 }
 
 function getVisibleWorldBounds() {
