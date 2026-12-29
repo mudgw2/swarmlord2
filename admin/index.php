@@ -57,17 +57,40 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
                         'initialMinions' => max(0, (int)($_POST['initialMinions'] ?? 100))
                     ],
                     'world' => [
-                        'chunkSize' => max(1, (int)($_POST['chunkSize'] ?? 128)),
-                        'subdivisions' => max(1, (int)($_POST['subdivisions'] ?? 64)),
-                        'loadRadius' => max(1, (int)($_POST['loadRadius'] ?? 4)),
-                        'unloadRadius' => max(max(1, (int)($_POST['loadRadius'] ?? 4)), (int)($_POST['unloadRadius'] ?? 5)),
-                        'seed' => (int)($_POST['seed'] ?? 824731)
+                        'chunkSize' => max(16, min(1024, (int)($_POST['chunkSize'] ?? 128))),
+                        'subdivisions' => max(8, min(256, (int)($_POST['subdivisions'] ?? 64))),
+                        'loadRadius' => max(1, min(32, (int)($_POST['loadRadius'] ?? 4))),
+                        'unloadRadius' => max(max(1, min(32, (int)($_POST['loadRadius'] ?? 4))), min(64, (int)($_POST['unloadRadius'] ?? 5))),
+                        'seed' => (int)($_POST['seed'] ?? 824731),
+                        'vegetation' => $config['world']['vegetation'] ?? [
+                            'forestCoverage' => 65, 'forestDensity' => 78, 'groveSize' => 65,
+                            'openCopses' => 32, 'treeSpacing' => 4.2, 'maxTreesPerChunk' => 1600
+                        ]
                     ]
                 ];
                 $encoded = json_encode($newConfig, JSON_PRETTY_PRINT | JSON_UNESCAPED_SLASHES);
                 if ($newConfig['adminPassword'] === '') $error = 'The admin password cannot be blank.';
                 elseif ($encoded === false || file_put_contents($configFile, $encoded . PHP_EOL, LOCK_EX) === false) $error = 'Could not save game settings. Check file permissions.';
                 else { $config = $newConfig; $adminPassword = $newConfig['adminPassword']; $notice = 'Game settings saved.'; }
+            } elseif ($action === 'save-world-settings') {
+                $newConfig = $config;
+                $worldSettings = $newConfig['world'] ?? [];
+                $worldSettings['vegetation'] = [
+                    'forestCoverage' => max(0, min(100, (int)($_POST['forestCoverage'] ?? 65))),
+                    'forestDensity' => max(0, min(100, (int)($_POST['forestDensity'] ?? 78))),
+                    'groveSize' => max(0, min(100, (int)($_POST['groveSize'] ?? 65))),
+                    'openCopses' => max(0, min(100, (int)($_POST['openCopses'] ?? 32))),
+                    'treeSpacing' => max(2.5, min(8, (float)($_POST['treeSpacing'] ?? 4.2))),
+                    'maxTreesPerChunk' => max(300, min(4000, (int)($_POST['maxTreesPerChunk'] ?? 1600)))
+                ];
+                $newConfig['world'] = $worldSettings;
+                $encoded = json_encode($newConfig, JSON_PRETTY_PRINT | JSON_UNESCAPED_SLASHES);
+                if ($encoded === false || file_put_contents($configFile, $encoded . PHP_EOL, LOCK_EX) === false) {
+                    $error = 'Could not save world settings. Check file permissions.';
+                } else {
+                    $config = $newConfig;
+                    $notice = 'World settings saved. Reload the game to regenerate the world.';
+                }
             } elseif (isset($definitions[$action])) {
                 $payload = json_decode((string)($_POST['payload'] ?? ''), true);
                 $rootKey = $definitions[$action]['root'];
@@ -107,7 +130,7 @@ $world = $config['world'] ?? [];
 <?php else:?>
 <section class="page-intro"><p class="eyebrow">CONTROL CENTER</p><h1>Game Administration</h1><p>Manage game settings, minion species, evolution stages, and player classes using simple forms.</p></section>
 <?php if($error!==''):?><div class="message error"><?=h($error)?></div><?php endif;?><?php if($notice!==''):?><div class="message success"><?=h($notice)?></div><?php endif;?>
-<nav class="tabs"><button class="tab active" data-tab="settings" type="button">Game Settings</button><button class="tab" data-tab="minions" type="button">Minion Types & Stages</button><button class="tab" data-tab="classes" type="button">Player Classes</button><button class="tab" data-tab="titles" type="button">Minion Titles</button><button class="tab" data-tab="characters" type="button">Characters</button></nav>
+<nav class="tabs"><button class="tab active" data-tab="settings" type="button">Game Settings</button><button class="tab" data-tab="world" type="button">World Settings</button><button class="tab" data-tab="minions" type="button">Minion Types & Stages</button><button class="tab" data-tab="classes" type="button">Player Classes</button><button class="tab" data-tab="titles" type="button">Minion Titles</button><button class="tab" data-tab="characters" type="button">Characters</button></nav>
 <section class="panel active" data-panel="settings"><div class="section-heading"><div><h2>General Settings</h2><p>Change the private game configuration.</p></div></div>
 <form method="post" class="settings-form"><input type="hidden" name="csrf" value="<?=h($csrf)?>"><input type="hidden" name="action" value="save-config">
 <div class="form-grid">
@@ -120,6 +143,16 @@ $world = $config['world'] ?? [];
 <label>Chunk unload radius<input name="unloadRadius" type="number" min="1" value="<?=h((string)($world['unloadRadius']??5))?>"></label>
 <label>World seed<input name="seed" type="number" value="<?=h((string)($world['seed']??824731))?>"></label>
 </div><div class="form-actions"><span>Settings are saved to the central game configuration.</span><button type="submit">Save Settings</button></div></form></section>
+<section class="panel" data-panel="world"><div class="section-heading"><div><h2>World Generation & Vegetation</h2><p>Shape forests, woodland groves, and scattered copses. Changes apply when the world is reloaded.</p></div></div>
+<form method="post" class="settings-form"><input type="hidden" name="csrf" value="<?=h($csrf)?>"><input type="hidden" name="action" value="save-world-settings">
+<div class="form-grid">
+<label>Forest coverage <span class="inline-note">How much land can support broad forest regions (0–100%).</span><input name="forestCoverage" type="range" min="0" max="100" value="<?=h((string)($world['vegetation']['forestCoverage']??65))?>" oninput="this.nextElementSibling.value=this.value+'%'"><output><?=h((string)($world['vegetation']['forestCoverage']??65))?>%</output></label>
+<label>Forest density <span class="inline-note">Tree density inside suitable forest regions.</span><input name="forestDensity" type="range" min="0" max="100" value="<?=h((string)($world['vegetation']['forestDensity']??78))?>" oninput="this.nextElementSibling.value=this.value+'%'"><output><?=h((string)($world['vegetation']['forestDensity']??78))?>%</output></label>
+<label>Grove size <span class="inline-note">Controls the scale of dense stands and their clearings.</span><input name="groveSize" type="range" min="0" max="100" value="<?=h((string)($world['vegetation']['groveSize']??65))?>" oninput="this.nextElementSibling.value=this.value+'%'"><output><?=h((string)($world['vegetation']['groveSize']??65))?>%</output></label>
+<label>Open-land copses <span class="inline-note">Small tree groups in grassland and meadow.</span><input name="openCopses" type="range" min="0" max="100" value="<?=h((string)($world['vegetation']['openCopses']??32))?>" oninput="this.nextElementSibling.value=this.value+'%'"><output><?=h((string)($world['vegetation']['openCopses']??32))?>%</output></label>
+<label>Average tree spacing <span class="inline-note">Wider spacing reduces total trees and visual crowding.</span><input name="treeSpacing" type="number" min="2.5" max="8" step="0.1" value="<?=h((string)($world['vegetation']['treeSpacing']??4.2))?>"></label>
+<label>Maximum trees per chunk<input name="maxTreesPerChunk" type="number" min="300" max="4000" step="100" value="<?=h((string)($world['vegetation']['maxTreesPerChunk']??1600))?>"></label>
+</div><div class="form-actions"><span>Vegetation settings are seed-stable. Reloading rebuilds the affected chunk cache.</span><button type="submit">Save World Settings</button></div></form></section>
 <section class="panel" data-panel="minions"><div class="section-heading"><div><h2>Minion Types & Evolution Stages</h2><p>Each type represents a species. Add stages and define how each stage evolves.</p></div><button type="button" class="add-button" id="add-type">＋ Add Minion Type</button></div>
 <form method="post" class="data-form" data-kind="minion-types"><input type="hidden" name="csrf" value="<?=h($csrf)?>"><input type="hidden" name="action" value="minion-types"><input type="hidden" name="payload">
 <div id="type-list" class="card-list"></div><div class="form-actions sticky-actions"><span>Changes are written to the minion definitions.</span><button type="submit">Save Minion Types</button></div></form></section>
