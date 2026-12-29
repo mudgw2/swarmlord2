@@ -1276,24 +1276,50 @@ scene.add(worldWaterTestPond);
    MINION ARMY
    ========================================================= */
 
-const minionGeometry = new THREE.CapsuleGeometry(0.24, 0.55, 3, 5);
-
-const minionMaterial = new THREE.MeshStandardMaterial({
-    color: 0x858b91,
-    roughness: 0.95
-});
-
-const minions = new THREE.InstancedMesh(
-    minionGeometry,
-    minionMaterial,
-    CONFIG.maxMinions
-);
-
-minions.castShadow = false;
-minions.receiveShadow = false;
-minions.frustumCulled = false;
-
-scene.add(minions);
+// Species-specific silhouettes stay GPU-instanced: one draw call per species,
+// rather than one Three.js object per creature.
+const minionRenderers = new Map();
+const minionRendererDefinitions = {
+    bug: {
+        geometry: new THREE.SphereGeometry(0.34, 7, 5),
+        color: 0x8d9a55,
+        baseScale: [1.18, 0.72, 1.42]
+    },
+    spider: {
+        geometry: new THREE.SphereGeometry(0.31, 7, 5),
+        color: 0x55445f,
+        baseScale: [1.32, 0.62, 1.32]
+    },
+    crow: {
+        geometry: new THREE.ConeGeometry(0.29, 0.82, 5),
+        color: 0x252a30,
+        baseScale: [0.82, 1.05, 0.82]
+    },
+    wolf: {
+        geometry: new THREE.CapsuleGeometry(0.22, 0.55, 3, 5),
+        color: 0x9a8870,
+        baseScale: [0.82, 0.78, 1.48]
+    },
+    unassigned: {
+        geometry: new THREE.CapsuleGeometry(0.24, 0.55, 3, 5),
+        color: 0x858b91,
+        baseScale: [1, 1, 1]
+    }
+};
+for (const [typeId, definition] of Object.entries(minionRendererDefinitions)) {
+    const mesh = new THREE.InstancedMesh(
+        definition.geometry,
+        new THREE.MeshStandardMaterial({ color: definition.color, roughness: 0.92 }),
+        CONFIG.maxMinions
+    );
+    mesh.count = 0;
+    mesh.castShadow = false;
+    mesh.receiveShadow = false;
+    mesh.frustumCulled = false;
+    scene.add(mesh);
+    minionRenderers.set(typeId, { mesh, ...definition, used: 0 });
+}
+const minionRendererFallback = minionRenderers.get("unassigned");
 
 // Soft additive aura sprite that surrounds the selected minion's whole body.
 const glowCanvas = document.createElement("canvas");
@@ -1474,7 +1500,7 @@ function setMinionCount(count) {
         CONFIG.maxMinions
     );
 
-    minions.count = currentMinionCount;
+    for (const renderer of minionRenderers.values()) { renderer.used = 0; renderer.mesh.count = 0; }
     minionRoster.ensureCount(currentMinionCount);
     while (minionRoster.minions.size > currentMinionCount) {
         const lastId = Array.from(minionRoster.minions.keys()).pop();
@@ -1583,9 +1609,22 @@ function updateMinionMatrices(delta = 1 / 60) {
             data.z
         );
         matrixObject.rotation.set(0, data.heading, 0);
-        matrixObject.scale.setScalar(0.85);
+        const minion = minionRoster.get("minion-" + (i + 1));
+        const renderer = minionRenderers.get(minion?.type) || minionRendererFallback;
+        const slot = renderer.used++;
+        const stageScale = minion?.evolutionTier > 1
+            ? 1 + Math.min(0.42, (minion.evolutionTier - 1) * 0.14)
+            : 1;
+        const baseScale = renderer.baseScale || [1, 1, 1];
+        matrixObject.scale.set(
+            0.85 * baseScale[0] * stageScale,
+            0.85 * baseScale[1] * stageScale,
+            0.85 * baseScale[2] * stageScale
+        );
+        if (minion?.type === "crow") matrixObject.rotation.x = Math.PI / 2;
+        else matrixObject.rotation.x = 0;
         matrixObject.updateMatrix();
-        minions.setMatrixAt(i, matrixObject.matrix);
+        renderer.mesh.setMatrixAt(slot, matrixObject.matrix);
     }
 
     if (selectedMinionInstance >= 0 && selectedMinionInstance < currentMinionCount) {
@@ -1599,7 +1638,10 @@ function updateMinionMatrices(delta = 1 / 60) {
         selectedMinionGlow.visible = false;
     }
 
-    minions.instanceMatrix.needsUpdate = true;
+    for (const renderer of minionRenderers.values()) {
+        renderer.mesh.count = renderer.used;
+        if (renderer.used > 0) renderer.mesh.instanceMatrix.needsUpdate = true;
+    }
     minionUpdateMs = performance.now() - updateStarted;
 }
 
@@ -2573,6 +2615,7 @@ async function initializeGame() {
                 const minion = minionRoster.get("minion-" + (i + 1));
                 if (!minion) continue;
                 minion.type = group.typeId || "unassigned";
+                minion.stageId = stage?.id || "";
                 minion.evolutionTier = Number(stage?.order) || 1;
                 if (stage?.stats) {
                     minion.stats.maxHp = Number(stage.stats.maxHp) || minion.stats.maxHp;
