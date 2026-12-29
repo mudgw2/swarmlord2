@@ -64,6 +64,17 @@ declare(strict_types=1);
                 <div><div class="panel-heading">SWARM ORGANIZATION</div><div class="org-subtitle"><span id="org-count">0</span> MINIONS</div></div>
                 <button type="button" id="org-collapse" class="icon-button window-close" aria-label="Close organization panel">×</button>
             </div>
+            <div class="org-tools">
+                <input id="org-search" type="search" placeholder="Find minion…" aria-label="Search minions">
+                <select id="org-filter" aria-label="Filter minions">
+                    <option value="all">All minions</option>
+                    <option value="leaders">All leaders</option>
+                    <option value="followers">Followers</option>
+                    <option value="tier3">Tier 3 leaders</option>
+                    <option value="tier2">Tier 2 leaders</option>
+                    <option value="tier1">Tier 1 leaders</option>
+                </select>
+            </div>
             <div id="org-scroll" class="org-scroll">
                 <div id="org-spacer" class="org-spacer"></div>
                 <div id="org-rows" class="org-rows"></div>
@@ -77,6 +88,7 @@ declare(strict_types=1);
             <div id="org-hover-health" class="org-hover-stat">100 / 100 HP</div>
             <div id="org-hover-level" class="org-hover-stat">Lv. 1 · Evolution 1</div>
             <div id="org-hover-attack" class="org-hover-stat">ATK 10 · DEF 5</div>
+            <div id="org-hover-reports" class="org-hover-stat">0 direct reports</div>
             <button type="button" id="org-hover-view" class="org-hover-button">View Full Info</button>
         </div>
         <section id="minion-details" class="minion-details hidden" role="dialog" aria-modal="true">
