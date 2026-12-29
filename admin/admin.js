@@ -45,7 +45,7 @@ function renderRace(item={}){
  add('id','Race ID',item.id||'new-race');add('name','Race name',item.name||'New Race');add('description','Description',item.description||'', 'text',true);
  const stats=item.statModifiers||{};
  const statHeading=$('div','subheading','Racial stat adjustments');grid.append(statHeading);
- [['maxHp','Maximum health'],['attack','Attack'],['defense','Defense'],['speed','Movement speed']].forEach(([key,label])=>add('modifier:'+key,label,stats[key]??0,'number'));
+ [['maxHp','Maximum health'],['attack','Attack'],['defense','Defense'],['speed','Movement speed'],['mana','Starting mana (racial baseline)']].forEach(([key,label])=>add('modifier:'+key,label,stats[key]??0,'number'));
  add('traits','Racial traits (comma separated)',(item.traits||[]).join(','),'text',true);
  add('appearance','Appearance profile',item.appearance||item.id||'human');
  card.append(grid);raceList.append(card);
@@ -58,7 +58,7 @@ const typeOptions=types.map(t=>({value:t.id,label:t.name||t.id}));const typeSele
 const stageSelect=select('Starting evolution stage',item.startingStage||'',[]);stageSelect.querySelector('select').dataset.key='startingStage';
 const grid=$('div','field-grid');
 [['id','Class ID',item.id],['name','Class name',item.name],['description','Description',item.description]].forEach(([k,l,v])=>{const w=input(l,v??'','text',k==='description'?'wide':'');w.querySelector('input').dataset.key=k;grid.append(w)});
-const qty=input('Starting minion quantity',item.startingQuantity??25,'number');qty.querySelector('input').dataset.key='startingQuantity';grid.append(qty);grid.append(typeSelect,stageSelect);card.append(grid);
+const qty=input('Starting minion quantity',item.startingQuantity??25,'number');qty.querySelector('input').dataset.key='startingQuantity';grid.append(qty);grid.append(typeSelect,stageSelect);const manaPerLevel=input('Mana gained per level',item.manaPerLevel??0,'number');manaPerLevel.querySelector('input').dataset.key='manaPerLevel';grid.append(manaPerLevel);card.append(grid);
 const unlocked=$('div','check-area'),sub=$('div','subheading','Unlocked minion types');unlocked.append(sub);const checks=$('div','check-list');
 types.forEach(t=>{const lab=$('label','check-option'),cb=$('input');cb.type='checkbox';cb.value=t.id;cb.checked=(item.unlockedMinionTypes||[]).includes(t.id);lab.append(cb,document.createTextNode(t.name||t.id));checks.append(lab)});unlocked.append(checks);card.append(unlocked);
 const manaPerLevel=input('Mana gained per level',item.manaPerLevel??0,'number');manaPerLevel.querySelector('input').dataset.key='manaPerLevel';grid.append(manaPerLevel);
