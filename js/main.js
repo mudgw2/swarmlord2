@@ -1417,7 +1417,6 @@ function setMinionCount(count) {
 const minionMatrixObject = new THREE.Object3D();
 const FORMATION_HEIGHT_BUCKETS = 10;
 let formationHeightBucket = 0;
-let formationHeightAccumulator = 0;
 let lastFormationX = NaN;
 let lastFormationZ = NaN;
 let lastFormationHeading = NaN;
@@ -1436,11 +1435,7 @@ function updateMinionMatrices(delta = 1 / 60) {
                   Math.abs(leaderZ - lastFormationZ) > 0.0001 ||
                   Math.abs(heading - lastFormationHeading) > 0.0001;
 
-    formationHeightAccumulator += Math.min(delta, 0.05);
-    if (formationHeightAccumulator >= 0.1) {
-        formationHeightAccumulator = 0;
-        formationHeightBucket = (formationHeightBucket + 1) % FORMATION_HEIGHT_BUCKETS;
-    }
+    formationHeightBucket = (formationHeightBucket + 1) % FORMATION_HEIGHT_BUCKETS;
 
     for (let i = 0; i < currentMinionCount; i++) {
         const data = minionPositions[i];
@@ -1450,8 +1445,8 @@ function updateMinionMatrices(delta = 1 / 60) {
         const worldZ = leaderZ - localX * sin + localZ * cos;
 
         // Refresh only one tenth of the formation's terrain samples per
-        // frame (about 10 Hz per follower), rather than evaluating terrain
-        // noise for all 5,000 followers every rendered frame.
+        // frame (about 6 Hz per follower at 60 FPS), rather than evaluating
+        // terrain noise for all 5,000 followers every rendered frame.
         if (
             !data.heightReady ||
             moved && i % FORMATION_HEIGHT_BUCKETS === formationHeightBucket
