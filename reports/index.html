@@ -43,7 +43,7 @@ footer{max-width:1180px;margin:0 auto;padding:0 20px 40px;color:#829080;font-siz
  <p class="lede">A source-level review of the complete Git-tracked game repository: rendering, terrain generation, world streaming, minion simulation, wildlife, commands, UI, PHP administration, data, dependencies, security, performance and future architecture.</p>
  <div class="meta">
   <span class="pill">Repository: mudgw2/swarmlord2</span>
-  <span class="pill">Updated snapshot: 884202e</span>
+  <span class="pill">Updated snapshot: 207b877</span>
   <span class="pill">Backup branch created</span>
   <span class="pill">Static code review — runtime tests not performed</span>
  </div>
@@ -342,13 +342,13 @@ footer{max-width:1180px;margin:0 auto;padding:0 20px 40px;color:#829080;font-siz
 
 <section class="card" id="limitations">
  <h2>16. Audit scope and limitations</h2>
- <p>The original full static audit was based on commit <code>36a368821e566ae19b3d6efd5058b9e2c817af36</code>. This update reflects source changes through commit <code>884202ed513cc40b3facbabc420c41f8c65b584b</code>, including admin configuration loading/validation and the wildlife health-bar alignment fix. The review covered the PHP entry points, HTML, CSS, JavaScript modules, JSON definitions, package manifest, install script, local Three.js vendor file and tracked backups.</p>
+ <p>The original full static audit was based on commit <code>36a368821e566ae19b3d6efd5058b9e2c817af36</code>. This update reflects source changes through commit <code>207b877d513cc40b3facbabc420c41f8c65b584b</code>, including admin configuration loading/validation and the wildlife health-bar alignment fix. The review covered the PHP entry points, HTML, CSS, JavaScript modules, JSON definitions, package manifest, install script, local Three.js vendor file and tracked backups.</p>
  <p>No browser session, Apache server, GPU profiler, PHP runtime, npm installation, automated test runner or live security scanner was available during this review. Therefore, shader compilation, exact runtime FPS, browser-specific behavior, actual GPU memory growth, HTTP response headers and PHP deployment configuration have not been independently measured. Findings are identified as direct code defects where the source proves them, or as risks to validate where runtime behavior is required.</p>
  <p>The repository contains a tracked Three.js build and references to <code>vendor/node_modules</code>, but that dependency directory is not part of the Git tree. Server-local dependencies may exist; the report treats fresh-clone reproducibility as unverified.</p>
  <div class="callout good"><strong>Recommended next move:</strong> continue Phase 1 by resolving the roster ID lifecycle, dependency installation gap and resource disposal issues. Admin configuration is now connected and user-verified. Then add coordinated wildlife attack slots and progress into feeding, minion health/wounds, death and reproduction. The credential finding remains documented, but security hardening is not currently a gameplay blocker.</div>
 </section>
 </main>
 </div>
-<footer>SwarmLord II engineering review · Updated through 884202e · 29 December 2026 · Internal project report</footer>
+<footer>SwarmLord II engineering review · Updated through 207b877 · 29 December 2026 · Internal project report</footer>
 </body>
 </html>
