@@ -3285,6 +3285,14 @@ window.addEventListener("keydown", event => {
         return;
     }
 
+    if (event.code === "KeyC" && !event.repeat) {
+        event.preventDefault();
+        if (document.getElementById("character-creator-screen")?.classList.contains("hidden")) {
+            toggleCharacterScreen();
+        }
+        return;
+    }
+
     if (!escapeMenu?.classList.contains("hidden") || !document.getElementById("character-screen")?.classList.contains("hidden")) return;
     if (event.code === "KeyM" && !event.repeat) {
         event.preventDefault();
@@ -3761,17 +3769,6 @@ function toggleCharacterScreen(force) {
 }
 document.getElementById("character-screen-close")?.addEventListener("click", () => toggleCharacterScreen(false));
 document.getElementById("character-screen")?.addEventListener("click", event => { if (event.target.id === "character-screen") toggleCharacterScreen(false); });
-
-// Character sheet shortcut is global (except while entering text in a form).
-document.addEventListener("keydown", event => {
-    if (event.repeat || event.altKey || event.ctrlKey || event.metaKey) return;
-    if (String(event.key).toLowerCase() !== "c" && event.code !== "KeyC") return;
-    if (isFormElementFocused()) return;
-    event.preventDefault();
-    event.stopImmediatePropagation();
-    if (!document.getElementById("character-creator-screen")?.classList.contains("hidden")) return;
-    toggleCharacterScreen();
-}, true);
 
 /* =========================================================
    HUD
