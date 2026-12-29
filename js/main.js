@@ -1459,6 +1459,7 @@ function updateWorldMap(force = false) {
     const playerX = player.position.x;
     const playerZ = player.position.z;
     const pixels = WORLD_MAP.imageData.data;
+    const markerCenter = resolution / 2;
 
     for (let py = 0; py < resolution; py++) {
         const worldZ = playerZ + (py - center) * worldUnitsPerPixel;
@@ -1533,7 +1534,6 @@ function updateWorldMap(force = false) {
 
 
     // Fixed player marker at the center of the moving map.
-    const markerCenter = resolution / 2;
 
     worldMapContext.beginPath();
     worldMapContext.arc(markerCenter, markerCenter, 4, 0, Math.PI * 2);
