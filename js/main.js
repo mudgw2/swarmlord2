@@ -313,8 +313,8 @@ worldGrassMaterial.onBeforeCompile = shader => {
 worldGrassMaterial.customProgramCacheKey = () => "swarmlord-grass-wind-v2";
 
 const worldWaterMaterial = new THREE.MeshStandardMaterial({
-    color: 0x244f4b,
-    roughness: 0.46,
+    color: 0x31596d,
+    roughness: 0.30,
     metalness: 0,
     transparent: false,
     opacity: 1,
