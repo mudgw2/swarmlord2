@@ -184,7 +184,9 @@ const WORLD = {
     obstacleGrid: new Map(),
     lastChunkX: null,
     lastChunkZ: null,
-    lastBoundsKey: null
+    lastBoundsKey: null,
+    pendingChunkBuilds: [],
+    pendingChunkBuildIndex: 0
 };
 
 // Procedural repeating ground texture.
@@ -1551,88 +1553,55 @@ function getVisibleWorldBounds() {
 
 function updateWorld() {
     const bounds = getVisibleWorldBounds();
-
     if (!bounds) return;
-
     const size = WORLD.chunkSize;
     const half = size / 2;
     const playerChunkX = Math.round(player.position.x / size);
     const playerChunkZ = Math.round(player.position.z / size);
-
-    // Always cover the camera-visible area, while honoring the admin-defined
-    // minimum player-centered load radius.
-    const minChunkX = Math.min(
-        Math.floor((bounds.minX + half) / size),
-        playerChunkX - WORLD.loadRadius
-    );
-    const maxChunkX = Math.max(
-        Math.floor((bounds.maxX + half) / size),
-        playerChunkX + WORLD.loadRadius
-    );
-    const minChunkZ = Math.min(
-        Math.floor((bounds.minZ + half) / size),
-        playerChunkZ - WORLD.loadRadius
-    );
-    const maxChunkZ = Math.max(
-        Math.floor((bounds.maxZ + half) / size),
-        playerChunkZ + WORLD.loadRadius
-    );
-
-    const boundsKey = [
-        minChunkX,
-        maxChunkX,
-        minChunkZ,
-        maxChunkZ
-    ].join(":");
-
-    // No work unless the camera enters a new chunk viewing region.
-    if (WORLD.lastBoundsKey === boundsKey) return;
-
-    WORLD.lastBoundsKey = boundsKey;
-
-    // Generate every chunk needed by the visible camera area.
-    for (let cz = minChunkZ; cz <= maxChunkZ; cz++) {
-        for (let cx = minChunkX; cx <= maxChunkX; cx++) {
-            const key = chunkKey(cx, cz);
-
-            if (!WORLD.chunks.has(key)) {
-                WORLD.chunks.set(
-                    key,
-                    createWorldChunk(cx, cz)
-                );
+    const minChunkX = Math.min(Math.floor((bounds.minX + half) / size), playerChunkX - WORLD.loadRadius);
+    const maxChunkX = Math.max(Math.floor((bounds.maxX + half) / size), playerChunkX + WORLD.loadRadius);
+    const minChunkZ = Math.min(Math.floor((bounds.minZ + half) / size), playerChunkZ - WORLD.loadRadius);
+    const maxChunkZ = Math.max(Math.floor((bounds.maxZ + half) / size), playerChunkZ + WORLD.loadRadius);
+    const boundsKey = [minChunkX, maxChunkX, minChunkZ, maxChunkZ].join(":");
+    if (WORLD.lastBoundsKey !== boundsKey) {
+        WORLD.lastBoundsKey = boundsKey;
+        const pending = [];
+        for (let cz = minChunkZ; cz <= maxChunkZ; cz++) {
+            for (let cx = minChunkX; cx <= maxChunkX; cx++) {
+                const key = chunkKey(cx, cz);
+                if (WORLD.chunks.has(key)) continue;
+                const dx = cx * size - player.position.x;
+                const dz = cz * size - player.position.z;
+                pending.push({ cx, cz, distanceSq: dx * dx + dz * dz });
+            }
+        }
+        pending.sort((left, right) => left.distanceSq - right.distanceSq);
+        WORLD.pendingChunkBuilds = pending;
+        WORLD.pendingChunkBuildIndex = 0;
+        const unloadMinX = Math.min(minChunkX, playerChunkX - WORLD.unloadRadius);
+        const unloadMaxX = Math.max(maxChunkX, playerChunkX + WORLD.unloadRadius);
+        const unloadMinZ = Math.min(minChunkZ, playerChunkZ - WORLD.unloadRadius);
+        const unloadMaxZ = Math.max(maxChunkZ, playerChunkZ + WORLD.unloadRadius);
+        for (const [key, chunk] of WORLD.chunks) {
+            const coords = key.split(",").map(Number);
+            const cx = coords[0], cz = coords[1];
+            if (cx < unloadMinX || cx > unloadMaxX || cz < unloadMinZ || cz > unloadMaxZ) {
+                disposeWorldChunk(chunk);
+                WORLD.chunks.delete(key);
             }
         }
     }
-
-    // Keep the camera-visible region plus the configured player-centered
-    // unload radius. The larger radius provides hysteresis and avoids churn.
-    const unloadMinX = Math.min(minChunkX, playerChunkX - WORLD.unloadRadius);
-    const unloadMaxX = Math.max(maxChunkX, playerChunkX + WORLD.unloadRadius);
-    const unloadMinZ = Math.min(minChunkZ, playerChunkZ - WORLD.unloadRadius);
-    const unloadMaxZ = Math.max(maxChunkZ, playerChunkZ + WORLD.unloadRadius);
-
-    for (const [key, chunk] of WORLD.chunks) {
-        const [cx, cz] = key.split(",").map(Number);
-
-        const outside =
-            cx < unloadMinX ||
-            cx > unloadMaxX ||
-            cz < unloadMinZ ||
-            cz > unloadMaxZ;
-
-        if (outside) {
-            disposeWorldChunk(chunk);
-            WORLD.chunks.delete(key);
-        }
+    // Build only one missing chunk per frame; nearest chunks are queued first.
+    const next = WORLD.pendingChunkBuilds[WORLD.pendingChunkBuildIndex];
+    if (next) {
+        WORLD.pendingChunkBuildIndex++;
+        const key = chunkKey(next.cx, next.cz);
+        if (!WORLD.chunks.has(key)) WORLD.chunks.set(key, createWorldChunk(next.cx, next.cz));
     }
-
-    console.debug(
-        "World streaming:",
-        WORLD.chunks.size,
-        "chunks loaded.",
-        "terrain cache:",
-        chunkDataCache.getStats()
-    );
+    if (WORLD.pendingChunkBuildIndex >= WORLD.pendingChunkBuilds.length) {
+        WORLD.pendingChunkBuilds = [];
+        WORLD.pendingChunkBuildIndex = 0;
+    }
 }
 /* =========================================================
    PLAYER CHARACTER
@@ -2030,6 +1999,7 @@ canvas.addEventListener("pointerdown", event => {
     let nearestDistanceSq = 28 * 28;
     const projected = new THREE.Vector3();
 
+    let moveCommandAllArrived = swarmCommand.mode === "move";
     for (let i = 0; i < currentMinionCount; i++) {
         const data = minionPositions[i];
         projected.set(data.x, data.groundY + 0.48, data.z).project(camera);
@@ -2089,7 +2059,7 @@ canvas.addEventListener("pointerdown", event => {
     commandRay.setFromCamera(minionPickPointer, camera);
     const hit = new THREE.Vector3();
     if (commandRay.ray.intersectPlane(new THREE.Plane(new THREE.Vector3(0, 1, 0), 0), hit)) {
-        swarmCommand = { mode: "move", x: hit.x, z: hit.z, target: null };
+        swarmCommand = { mode: event.shiftKey ? "stay" : "move", x: hit.x, z: hit.z, target: null, arrivalSince: null };
         event.preventDefault();
     }
 });
@@ -2130,7 +2100,7 @@ function updateMinionMatrices(delta = 1 / 60) {
             ? liveAttackTarget.chunk.group.position.x + liveAttackTarget.animal.x : swarmCommand.x;
         const commandZ = liveAttackTarget
             ? liveAttackTarget.chunk.group.position.z + liveAttackTarget.animal.z : swarmCommand.z;
-        const commandActive = swarmCommand.mode === "move" || !!liveAttackTarget;
+        const commandActive = swarmCommand.mode === "move" || swarmCommand.mode === "stay" || !!liveAttackTarget;
         const targetX = commandActive
             ? commandX + Math.cos(orbitAngle) * (liveAttackTarget ? 4 + (i % 4) * 0.5 : formationRadius)
             : anchorX + Math.cos(orbitAngle) * formationRadius;
@@ -2147,6 +2117,7 @@ function updateMinionMatrices(delta = 1 / 60) {
         const toTargetX = targetX - data.x;
         const toTargetZ = targetZ - data.z;
         const targetDistance = Math.hypot(toTargetX, toTargetZ);
+        if (swarmCommand.mode === "move" && targetDistance > 1.6) moveCommandAllArrived = false;
         if (targetDistance > 0.25) {
             // Each minion refreshes its obstacle sensors every third frame,
             // with a different phase, spreading the work across the frame.
@@ -2308,6 +2279,17 @@ function updateMinionMatrices(delta = 1 / 60) {
         else matrixObject.rotation.x = 0;
         matrixObject.updateMatrix();
         renderer.mesh.setMatrixAt(slot, matrixObject.matrix);
+    }
+
+    if (swarmCommand.mode === "move") {
+        if (moveCommandAllArrived) {
+            if (swarmCommand.arrivalSince === null) swarmCommand.arrivalSince = elapsedTime;
+            if (elapsedTime - swarmCommand.arrivalSince >= 10) {
+                swarmCommand = { mode: "follow", x: player.position.x, z: player.position.z, target: null };
+            }
+        } else {
+            swarmCommand.arrivalSince = null;
+        }
     }
 
     if (selectedMinionInstance >= 0 && selectedMinionInstance < currentMinionCount) {
@@ -2826,7 +2808,7 @@ document.getElementById("menu-settings")?.addEventListener("click", () => {
 });
 document.getElementById("menu-keybindings")?.addEventListener("click", () => {
     const panel = document.getElementById("menu-subpanel");
-    panel.innerHTML = "<strong>Key Bindings</strong><div>W / A / S / D or Arrow Keys — Move</div><div>M — Toggle World Map</div><div>ESC — Toggle Game Menu</div><div>Mouse Wheel — Camera Zoom</div>";
+    panel.innerHTML = "<strong>Key Bindings</strong><div>W / A / S / D or Arrow Keys — Move</div><div>M — Toggle World Map</div><div>ESC — Toggle Game Menu</div><div>Click ground — Move swarm; regroup after arrival</div><div>Shift + Click ground — Hold position</div><div>Mouse Wheel — Camera Zoom</div>";
     panel.classList.remove("hidden");
 });
 document.getElementById("menu-exit")?.addEventListener("click", () => {
