@@ -9,6 +9,14 @@
         "subdivisions": 64,
         "loadRadius": 4,
         "unloadRadius": 5,
-        "seed": 824731
+        "seed": 824731,
+        "vegetation": {
+            "forestCoverage": 65,
+            "forestDensity": 78,
+            "groveSize": 65,
+            "openCopses": 32,
+            "treeSpacing": 4.2,
+            "maxTreesPerChunk": 1600
+        }
     }
 }
