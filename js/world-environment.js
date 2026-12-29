@@ -156,15 +156,15 @@ export function createWorldEnvironment({
         // direction kept it permanently above the world and flattened the cycle.
         sunDirection.set(Math.cos(angle), elevation, 0.28).normalize();
         sunlight.position.set(
-            playerPosition.x - sunDirection.x * 150,
-            playerPosition.y - sunDirection.y * 150,
-            playerPosition.z - sunDirection.z * 150
+            playerPosition.x + sunDirection.x * 150,
+            playerPosition.y + sunDirection.y * 150,
+            playerPosition.z + sunDirection.z * 150
         );
         sunlight.target.position.copy(playerPosition);
         moonlight.position.set(
-            playerPosition.x + sunDirection.x * 145,
-            playerPosition.y + sunDirection.y * 145,
-            playerPosition.z + sunDirection.z * 145
+            playerPosition.x - sunDirection.x * 145,
+            playerPosition.y - sunDirection.y * 145,
+            playerPosition.z - sunDirection.z * 145
         );
         moonlight.target.position.copy(playerPosition);
         sunlight.intensity = 0.015 + daylight * 3.1;
