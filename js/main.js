@@ -1325,12 +1325,14 @@ const minionRendererFallback = minionRenderers.get("unassigned");
 // exact instance color while retaining one instanced draw call per species.
 const minionStageColorCache = new Map();
 function getMinionStageColor(minion, renderer) {
-    const type = (minionDefinitions?.types || []).find(item => item.id === minion?.type);
-    const stage = type?.stages?.find(item => item.id === minion?.stageId);
-    const hex = stage?.color || renderer.color || 0xffffff;
-    const key = String(hex).toLowerCase();
+    const key = (minion?.type || "unassigned") + ":" + (minion?.stageId || "");
     if (!minionStageColorCache.has(key)) {
-        minionStageColorCache.set(key, new THREE.Color(key));
+        const type = (minionDefinitions?.types || []).find(item => item.id === minion?.type);
+        const stage = type?.stages?.find(item => item.id === minion?.stageId);
+        minionStageColorCache.set(
+            key,
+            new THREE.Color(stage?.color || renderer.color || 0xffffff)
+        );
     }
     return minionStageColorCache.get(key);
 }
