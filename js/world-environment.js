@@ -6,7 +6,8 @@ export function createWorldEnvironment({
     hemisphereLight,
     sunlight,
     waterMaterial,
-    waterMesh
+    waterMesh,
+    treeWindUniforms
 }) {
     const moonlight = new THREE.DirectionalLight(0x91a9d4, 0);
     moonlight.position.set(25, 40, -25);
@@ -136,6 +137,7 @@ export function createWorldEnvironment({
 
         const shader = waterMaterial.userData.waterShader;
         if (shader) shader.uniforms.uTime.value = elapsed;
+        if (treeWindUniforms) treeWindUniforms.uWindTime.value = elapsed;
         if (foam) foam.material.opacity = 0.13 + Math.sin(elapsed * 1.4) * 0.035;
 
         particleTimer += delta;
