@@ -29,12 +29,13 @@ function openDatabase() {
     });
 }
 
-function readAll(db) {
+function readAll(db, scope) {
     return new Promise(resolve => {
         if (!db) return resolve([]);
         try {
+            const range = IDBKeyRange.bound(scope + "|", scope + "|\uffff");
             const request = db.transaction(STORE_NAME, "readonly")
-                .objectStore(STORE_NAME).getAll();
+                .objectStore(STORE_NAME).getAll(range);
             request.onsuccess = () => resolve(request.result || []);
             request.onerror = () => resolve([]);
         } catch {
@@ -63,7 +64,8 @@ function trimRecords(db, scope) {
     try {
         const transaction = db.transaction(STORE_NAME, "readwrite");
         const store = transaction.objectStore(STORE_NAME);
-        const request = store.getAll();
+        const range = IDBKeyRange.bound(scope + "|", scope + "|\uffff");
+        const request = store.getAll(range);
         request.onsuccess = () => {
             const scoped = request.result
                 .filter(record => record.scope === scope)
@@ -86,7 +88,7 @@ export async function createChunkDataCache({
     const scope = [generatorVersion, seed, chunkSize, subdivisions].join(":");
     const db = await openDatabase();
     const memory = new Map();
-    const records = await readAll(db);
+    const records = await readAll(db, scope);
     const matching = records
         .filter(record => record.scope === scope)
         .sort((a, b) => (b.updatedAt || 0) - (a.updatedAt || 0))
