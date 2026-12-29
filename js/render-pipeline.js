@@ -97,9 +97,10 @@ export function createRenderPipeline(renderer, scene, camera) {
             outline.selectedObjects = [];
             outline.enabled = false;
         },
-        setCrowdLoad(count) {
-            // Keep screen-space AO for smaller groups; skip its full-screen cost in massive swarms.
-            ambientOcclusion.enabled = Number(count) <= 2500;
+        setCrowdLoad() {
+            // SSAO produces broad false dark bands with this large-far-plane
+            // orthographic camera. Keep it disabled until its depth range is tuned.
+            ambientOcclusion.enabled = false;
         },
         setDepthOfField(enabled) {
             depthOfField.enabled = Boolean(enabled);
