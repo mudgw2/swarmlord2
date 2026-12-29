@@ -454,3 +454,38 @@ body.menu-open .help-hint { opacity:.25; }
     font-weight:700;
     letter-spacing:.08em;
 }
+
+
+/* Compact UI spacing: reduce panel edge padding by 50%. */
+.hud-panel,
+.world-map-panel {
+    padding:7px 8px;
+}
+.organization-panel .org-header {
+    padding:7.5px 7px 4px;
+}
+.organization-panel .org-scroll {
+    padding:2.5px 3.5px 4px;
+}
+.minion-details {
+    padding:8px;
+}
+.escape-card {
+    padding:15px;
+}
+.menu-subpanel {
+    padding:6px;
+}
+.org-hover-card {
+    padding:5.5px;
+}
+.window-collapsed .org-header,
+.window-collapsed .details-header,
+.window-collapsed .world-map-heading,
+#minion-details .details-header,
+#minion-details.window-collapsed .details-header {
+    padding:4.5px 5.5px;
+}
+@media (max-width:650px) {
+    .world-map-panel { padding:5px; }
+}
