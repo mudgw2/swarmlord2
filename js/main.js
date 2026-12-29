@@ -402,7 +402,7 @@ function riverCenterX(z) {
                    valueNoise(9300, 1700, 520)) * 260;
     const meander = (valueNoise(-6400, z - 2300, 210) -
                      valueNoise(-6400, -2300, 210)) * 105;
-    return 92 + broad + meander + Math.sin(z / 430) * 72;
+    return 24 + broad * 0.42 + meander * 0.55 + Math.sin(z / 430) * 34;
 }
 
 function riverDistanceAt(x, z) {
