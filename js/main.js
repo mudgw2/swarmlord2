@@ -802,7 +802,7 @@ function createWorldChunk(cx, cz) {
     // the main minion silhouette for clear battlefield readability.
     // ---------------------------------------------------------
 
-    const grassCapacity = 3600;
+    const grassCapacity = 5000;
     const grass = new THREE.InstancedMesh(
         worldGrassGeometry,
         worldGrassMaterial,
@@ -815,7 +815,7 @@ function createWorldChunk(cx, cz) {
     // Fine candidate spacing creates a continuous ground-cover layer.
     // Multi-scale fields form broad vegetation patches, dense clumps and
     // naturally open pockets instead of evenly scattered isolated tufts.
-    const grassSpacing = 1.72;
+    const grassSpacing = 1.85;
     const grassMinX = Math.floor((cx * size - half) / grassSpacing);
     const grassMaxX = Math.ceil((cx * size + half) / grassSpacing);
     const grassMinZ = Math.floor((cz * size - half) / grassSpacing);
