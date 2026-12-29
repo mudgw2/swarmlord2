@@ -1630,24 +1630,62 @@ function getMinionHealthClass(minion) {
 
 function buildOrganizationRows() {
     const minions = [...minionRoster.minions.values()];
-    const leaders = minions.filter(m => m.leadershipTier > 0)
-        .sort((a, b) => a.leadershipTier - b.leadershipTier ||
-            getMinionDisplayName(a).localeCompare(getMinionDisplayName(b)) || a.id.localeCompare(b.id));
-    const rows = [];
+    const leaders = minions.filter(m => m.leadershipTier > 0);
+    const followersByLeader = new Map();
+    const leadersByParent = new Map();
+    const roots = [];
+
     for (const leader of leaders) {
-        rows.push({ kind: "leader", minion: leader });
-        if (leader.leadershipTier !== 1) continue;
-        const reports = minions.filter(m => m.leadershipTier === 0 && m.leaderId === leader.id)
-            .sort((a, b) => a.id.localeCompare(b.id));
-        for (let i = 0; i < reports.length; i += orgColumns) {
-            rows.push({ kind: "dots", minions: reports.slice(i, i + orgColumns) });
+        const parentId = leader.leaderId || null;
+        if (!parentId) roots.push(leader);
+        else {
+            if (!leadersByParent.has(parentId)) leadersByParent.set(parentId, []);
+            leadersByParent.get(parentId).push(leader);
         }
     }
+    for (const minion of minions) {
+        if (minion.leadershipTier !== 0 || !minion.leaderId) continue;
+        if (!followersByLeader.has(minion.leaderId)) followersByLeader.set(minion.leaderId, []);
+        followersByLeader.get(minion.leaderId).push(minion);
+    }
+
+    const byName = (a, b) =>
+        getMinionDisplayName(a).localeCompare(getMinionDisplayName(b)) || a.id.localeCompare(b.id);
+    roots.sort(byName);
+    for (const list of leadersByParent.values()) list.sort(byName);
+    for (const list of followersByLeader.values()) list.sort((a, b) => a.id.localeCompare(b.id));
+
+    const rows = [];
+    const visited = new Set();
+    const appendLeader = (leader, depth) => {
+        if (visited.has(leader.id)) return;
+        visited.add(leader.id);
+        rows.push({ kind: "leader", minion: leader, depth });
+
+        const reports = followersByLeader.get(leader.id) || [];
+        for (let i = 0; i < reports.length; i += orgColumns) {
+            rows.push({
+                kind: "dots",
+                minions: reports.slice(i, i + orgColumns),
+                depth: depth + 1
+            });
+        }
+        for (const child of leadersByParent.get(leader.id) || []) {
+            appendLeader(child, depth + 1);
+        }
+    };
+    for (const leader of roots) appendLeader(leader, 0);
+
+    // Keep any malformed/orphaned leader visible rather than hiding it.
+    for (const leader of leaders.sort((a, b) => a.leadershipTier - b.leadershipTier || byName(a, b))) {
+        if (!visited.has(leader.id)) appendLeader(leader, 0);
+    }
+
     rows.push({ kind: "divider" });
     const unassigned = minions.filter(m => m.leadershipTier === 0 && !m.leaderId)
         .sort((a, b) => a.id.localeCompare(b.id));
     for (let i = 0; i < unassigned.length; i += orgColumns) {
-        rows.push({ kind: "dots", minions: unassigned.slice(i, i + orgColumns), unassigned: true });
+        rows.push({ kind: "dots", minions: unassigned.slice(i, i + orgColumns), unassigned: true, depth: 0 });
     }
     return rows;
 }
@@ -1665,14 +1703,30 @@ function getFilteredOrganizationRows(rows) {
         return tierMatch && (!query ||
             getMinionDisplayName(minion).toLowerCase().includes(query) || minion.id.toLowerCase().includes(query));
     };
+
+    const leaderById = new Map([...minionRoster.minions.values()]
+        .filter(m => m.leadershipTier > 0).map(m => [m.id, m]));
+    const contextLeaders = new Set();
+    for (const minion of minionRoster.minions.values()) {
+        if (!matches(minion)) continue;
+        let parentId = minion.leaderId;
+        while (parentId && !contextLeaders.has(parentId)) {
+            contextLeaders.add(parentId);
+            const parent = leaderById.get(parentId);
+            parentId = parent ? parent.leaderId : null;
+        }
+    }
+
     const result = [];
-    for (let i = 0; i < rows.length; i++) {
-        const row = rows[i];
-        if (row.kind === "leader" && matches(row.minion)) result.push(row);
-        else if (row.kind === "dots") {
+    for (const row of rows) {
+        if (row.kind === "leader" && (matches(row.minion) || contextLeaders.has(row.minion.id))) {
+            result.push(row);
+        } else if (row.kind === "dots") {
             const filtered = row.minions.filter(matches);
             if (filtered.length) result.push({ ...row, minions: filtered });
-        } else if (row.kind === "divider" && result.length) result.push(row);
+        } else if (row.kind === "divider" && result.length) {
+            result.push(row);
+        }
     }
     while (result.length && result[result.length - 1].kind === "divider") result.pop();
     return result;
@@ -1750,9 +1804,10 @@ function renderOrganizationWindow() {
             heading.type = "button";
             heading.className = "org-leader-row" + (leader.id === selectedMinionId ? " selected" : "");
             heading.dataset.minionId = leader.id;
+            heading.style.paddingLeft = (9 + (row.depth || 0) * 15) + "px";
             const rank = document.createElement("span");
             rank.className = "org-leader-rank";
-            rank.textContent = "TIER " + leader.leadershipTier;
+            rank.textContent = "T" + leader.leadershipTier;
             const name = document.createElement("span");
             name.className = "org-leader-name";
             name.textContent = getMinionDisplayName(leader);
@@ -1764,6 +1819,7 @@ function renderOrganizationWindow() {
         } else {
             const line = document.createElement("div");
             line.className = "org-dot-line" + (row.unassigned ? " unassigned" : " assigned");
+            line.style.paddingLeft = (row.unassigned ? 9 : 18 + (row.depth || 0) * 15) + "px";
             for (const minion of row.minions) {
                 const dot = document.createElement("button");
                 dot.type = "button";
@@ -1812,16 +1868,16 @@ function populateLeaderOptions(minion, tier) {
     } else if (tier === 0) {
         addOption("", "Unassigned");
         for (const candidate of minionRoster.minions.values()) {
-            if (candidate.id !== minion.id && candidate.leadershipTier === 1) {
-                addOption(candidate.id, getMinionDisplayName(candidate) + " — Tier 1");
+            if (candidate.id !== minion.id && candidate.leadershipTier > 0) {
+                addOption(candidate.id, "T" + candidate.leadershipTier + " " + getMinionDisplayName(candidate));
             }
         }
     } else {
         const requiredTier = tier - 1;
-        addOption("", "Select a Tier " + requiredTier + " leader…");
+        addOption("", "Select a T" + requiredTier + " leader…");
         for (const candidate of minionRoster.minions.values()) {
             if (candidate.id !== minion.id && candidate.leadershipTier === requiredTier) {
-                addOption(candidate.id, getMinionDisplayName(candidate) + " — Tier " + requiredTier);
+                addOption(candidate.id, "T" + requiredTier + " " + getMinionDisplayName(candidate));
             }
         }
     }
