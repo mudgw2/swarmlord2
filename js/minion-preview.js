@@ -4,7 +4,7 @@ import { createProceduralMinionGeometry } from "./minion-geometry.js";
 const active = new WeakMap();
 
 /** Mounts a lightweight, independently rendered model preview in a container. */
-export function mountMinionPreview(container, typeId = "bug", color = "#ffffff") {
+export function mountMinionPreview(container, typeId = "bug", color = "#ffffff", stageId = "") {
     if (!container) return () => {};
     active.get(container)?.();
     container.replaceChildren();
@@ -25,10 +25,11 @@ export function mountMinionPreview(container, typeId = "bug", color = "#ffffff")
     key.position.set(-3,5,4); scene.add(key);
     const fill = new THREE.DirectionalLight(0x9db9d2,1.0);
     fill.position.set(3,2,-3); scene.add(fill);
-    const geometry = createProceduralMinionGeometry(typeId);
+    const geometry = createProceduralMinionGeometry(typeId, stageId);
     const material = new THREE.MeshStandardMaterial({color,roughness:0.82,vertexColors:true});
     const model = new THREE.Mesh(geometry,material);
-    model.scale.setScalar(1.35);
+    const stageGrowth = ({ larva:0.88, spiderling:0.88, chick:0.86, pup:0.9, worker:1, webber:1.08, raven:1.12, hunter:1.10, warrior:1.16, builder:1.12, stalker:1.20, alpha:1.22, elite:1.28 })[String(stageId).toLowerCase()] || 1;
+    model.scale.setScalar(1.35 * stageGrowth);
     model.position.y = -0.03;
     model.rotation.y = -0.35;
     scene.add(model);
