@@ -397,6 +397,12 @@ function createWorldChunk(cx, cz) {
         return Math.hypot(dx, dz) / (sampleDistance * 2);
     }
 
+    // Keep all environmental objects clear of the temporary test pond.
+    // The pond is centered at world coordinate (0, 45), with a 10-unit radius.
+    function isInsideWaterTestExclusion(wx, wz) {
+        return Math.hypot(wx, wz - 45) < 17;
+    }
+
     function forestSuitability(wx, wz) {
         const temperature = valueNoise(wx + 1700, wz - 900, 260);
         const moisture = valueNoise(wx - 1200, wz + 2100, 210);
@@ -493,6 +499,7 @@ function createWorldChunk(cx, cz) {
                 z < -half + 2 || z > half - 2) continue;
 
             if (Math.hypot(wx, wz) < 14) continue;
+            if (isInsideWaterTestExclusion(wx, wz)) continue;
 
             const suitability = forestSuitability(wx, wz);
             const selection = worldHash(gx, gz, WORLD.seed + 303);
@@ -567,6 +574,7 @@ function createWorldChunk(cx, cz) {
                 z < -half + 2 || z > half - 2) continue;
 
             if (Math.hypot(wx, wz) < 12) continue;
+            if (isInsideWaterTestExclusion(wx, wz)) continue;
 
             const exposure = geologicalExposure(wx, wz);
             const geologyRoll = worldHash(gx, gz, WORLD.seed + 603);
@@ -650,6 +658,8 @@ function createWorldChunk(cx, cz) {
 
             if (localX < -half || localX >= half ||
                 localZ < -half || localZ >= half) continue;
+
+            if (isInsideWaterTestExclusion(wx, wz)) continue;
 
             const exposure = geologicalExposure(wx, wz);
 
