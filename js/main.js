@@ -261,8 +261,8 @@ const worldGrassGeometry = new THREE.BufferGeometry();
         const points = [
             [-0.075, 0, 0],
             [ 0.075, 0, 0],
-            [ 0.018, 0.52, 0.045],
-            [-0.018, 0.52, 0.045]
+            [ 0.018, 1.0, 0.09],
+            [-0.018, 1.0, 0.09]
         ];
         for (const [x, y, z] of points) {
             positions.push(x * ca - z * sa, y, x * sa + z * ca);
@@ -775,7 +775,7 @@ function createWorldChunk(cx, cz) {
     // the main minion silhouette for clear battlefield readability.
     // ---------------------------------------------------------
 
-    const grassCapacity = 1800;
+    const grassCapacity = 900;
     const grass = new THREE.InstancedMesh(
         worldGrassGeometry,
         worldGrassMaterial,
@@ -785,7 +785,7 @@ function createWorldChunk(cx, cz) {
     grass.castShadow = false;
     grass.receiveShadow = false;
 
-    const grassSpacing = 2.15;
+    const grassSpacing = 2.55;
     const grassMinX = Math.floor((cx * size - half) / grassSpacing);
     const grassMaxX = Math.ceil((cx * size + half) / grassSpacing);
     const grassMinZ = Math.floor((cz * size - half) / grassSpacing);
