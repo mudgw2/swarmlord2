@@ -27,8 +27,8 @@ const DEFAULT_GAME_SETTINGS = {
         forestDensity: 78,
         groveSize: 65,
         openCopses: 32,
-        treeSpacing: 3.2,
-        maxTreesPerChunk: 3000
+        treeSpacing: 2.25,
+        maxTreesPerChunk: 5000
     }
 };
 
@@ -60,9 +60,9 @@ async function loadGameSettings() {
                 openCopses: integer(world.vegetation?.openCopses, DEFAULT_GAME_SETTINGS.vegetation.openCopses, 0, 100),
                 treeSpacing: (() => {
                     const value = Number(world.vegetation?.treeSpacing);
-                    return Number.isFinite(value) ? Math.max(2.2, Math.min(8, value)) : DEFAULT_GAME_SETTINGS.vegetation.treeSpacing;
+                    return Number.isFinite(value) ? Math.max(1.8, Math.min(8, value)) : DEFAULT_GAME_SETTINGS.vegetation.treeSpacing;
                 })(),
-                maxTreesPerChunk: integer(world.vegetation?.maxTreesPerChunk, DEFAULT_GAME_SETTINGS.vegetation.maxTreesPerChunk, 300, 4000)
+                maxTreesPerChunk: integer(world.vegetation?.maxTreesPerChunk, DEFAULT_GAME_SETTINGS.vegetation.maxTreesPerChunk, 300, 5000)
             }
         };
     } catch (error) {
@@ -76,7 +76,7 @@ const GAME_SETTINGS = await loadGameSettings();
 
 // Change this when procedural terrain/biome generation rules change. The
 // cache scope includes this version, world seed and chunk dimensions.
-const WORLD_GENERATOR_VERSION = 9;
+const WORLD_GENERATOR_VERSION = 10;
 // Vegetation controls affect completed chunk snapshots too. Include their
 // normalized values in the cache scope so changing World Settings cannot
 // silently restore trees generated with the previous settings.
