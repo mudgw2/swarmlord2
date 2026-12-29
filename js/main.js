@@ -33,7 +33,7 @@ const renderer = new THREE.WebGLRenderer({
 
 renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 2));
 renderer.setSize(window.innerWidth, window.innerHeight);
-renderer.shadowMap.enabled = true;
+renderer.shadowMap.enabled = false;
 renderer.shadowMap.type = THREE.PCFSoftShadowMap;
 renderer.outputColorSpace = THREE.SRGBColorSpace;
 renderer.toneMapping = THREE.ACESFilmicToneMapping;
@@ -100,7 +100,7 @@ scene.add(hemisphereLight);
 
 const sunlight = new THREE.DirectionalLight(0xffe2b0, 2.2);
 sunlight.position.set(-35, 65, 25);
-sunlight.castShadow = true;
+sunlight.castShadow = false;
 sunlight.shadow.mapSize.set(2048, 2048);
 sunlight.shadow.camera.left = -90;
 sunlight.shadow.camera.right = 90;
