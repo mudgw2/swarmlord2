@@ -1726,9 +1726,6 @@ function hideOrganizationTooltip(delay = 120) {
 
 function renderOrganizationWindow() {
     if (!orgScroll || !orgRows || !orgSpacer) return;
-    const availableWidth = Math.max(60, orgScroll.clientWidth - 14);
-    orgColumns = Math.max(1, Math.floor((availableWidth - 4) / ORG_DOT_STEP_X));
-    organizationRows = getFilteredOrganizationRows(buildOrganizationRows());
     const heightOf = row => row.kind === "leader" ? 25 : row.kind === "divider" ? 8 : ORG_DOT_STEP_Y;
     const offsets = new Array(organizationRows.length + 1);
     offsets[0] = 0;
@@ -1787,11 +1784,15 @@ function renderOrganizationWindow() {
 
 function refreshOrganization() {
     if (!orgPanel) return;
+    const availableWidth = Math.max(60, orgScroll.clientWidth - 14);
+    orgColumns = Math.max(1, Math.floor((availableWidth - 4) / ORG_DOT_STEP_X));
     const allRows = buildOrganizationRows();
     organizationRows = getFilteredOrganizationRows(allRows);
+    const visibleMinions = organizationRows.reduce((count, row) =>
+        count + (row.kind === "leader" ? 1 : row.kind === "dots" ? row.minions.length : 0), 0);
     if (orgCount) {
-        orgCount.textContent = organizationRows.length.toLocaleString() +
-            (organizationRows.length !== allRows.length ? " / " + allRows.length.toLocaleString() : "");
+        orgCount.textContent = visibleMinions.toLocaleString() +
+            (visibleMinions !== minionRoster.minions.size ? " / " + minionRoster.minions.size.toLocaleString() : "");
     }
     renderOrganizationWindow();
 }
@@ -1890,9 +1891,9 @@ document.getElementById("org-search")?.addEventListener("input", event => {
     refreshOrganization();
 });
 orgScroll?.addEventListener("scroll", renderOrganizationWindow, { passive: true });
-window.addEventListener("resize", renderOrganizationWindow);
+window.addEventListener("resize", refreshOrganization);
 if (orgScroll && "ResizeObserver" in window) {
-    new ResizeObserver(renderOrganizationWindow).observe(orgScroll);
+    new ResizeObserver(refreshOrganization).observe(orgScroll);
 }
 const orgHoverCard = document.getElementById("org-hover-card");
 orgHoverCard?.addEventListener("mouseenter", () => clearTimeout(orgTooltipTimer));
