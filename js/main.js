@@ -1114,31 +1114,40 @@ function getVisibleWorldBounds() {
     let minZ = Infinity;
     let maxZ = -Infinity;
 
-    for (const [x, y] of corners) {
-        worldScreenPoint.set(x, y);
-        worldRaycaster.setFromCamera(worldScreenPoint, camera);
+    // The terrain is not a flat y=0 plane. Its procedural elevation varies
+    // substantially, so intersecting the camera only with y=0 can
+    // underestimate the ground visible at the top/bottom of the screen.
+    // Sweep the full terrain elevation envelope and union the intersections.
+    const terrainPlanes = [-32, 0, 32];
 
-        const hit = worldRaycaster.ray.intersectPlane(
-            worldGroundPlane,
-            worldRayTarget
+    for (const planeY of terrainPlanes) {
+        const groundPlane = new THREE.Plane(
+            new THREE.Vector3(0, 1, 0),
+            -planeY
         );
 
-        if (!hit) continue;
+        for (const [x, y] of corners) {
+            worldScreenPoint.set(x, y);
+            worldRaycaster.setFromCamera(worldScreenPoint, camera);
 
-        minX = Math.min(minX, hit.x);
-        maxX = Math.max(maxX, hit.x);
-        minZ = Math.min(minZ, hit.z);
-        maxZ = Math.max(maxZ, hit.z);
+            const hit = worldRaycaster.ray.intersectPlane(
+                groundPlane,
+                worldRayTarget
+            );
+
+            if (!hit) continue;
+
+            minX = Math.min(minX, hit.x);
+            maxX = Math.max(maxX, hit.x);
+            minZ = Math.min(minZ, hit.z);
+            maxZ = Math.max(maxZ, hit.z);
+        }
     }
 
-    if (!Number.isFinite(minX)) {
-        return null;
-    }
+    if (!Number.isFinite(minX)) return null;
 
-    // Keep a very deep streaming apron beyond the camera frustum. The old
-    // four-chunk margin could expose the world boundary at extreme zoom-out
-    // and low screen angles, especially when fog is disabled.
-    const padding = WORLD.chunkSize * 12.0;
+    // Two chunks of apron beyond the complete elevation-aware frustum.
+    const padding = WORLD.chunkSize * 2;
 
     return {
         minX: minX - padding,
@@ -1187,9 +1196,8 @@ function updateWorld() {
         }
     }
 
-    // Retain a matching safety apron so a chunk is never discarded near
-    // the visible horizon while the camera is moving or zooming.
-    const unloadPadding = 12;
+    // Retain a three-chunk buffer beyond the elevation-aware visible bounds.
+    const unloadPadding = 3;
 
     for (const [key, chunk] of WORLD.chunks) {
         const [cx, cz] = key.split(",").map(Number);
