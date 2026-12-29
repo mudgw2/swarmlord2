@@ -157,7 +157,7 @@ $world = $config['world'] ?? [];
 </div><div class="form-actions"><span>Vegetation settings are seed-stable. Reloading rebuilds the affected chunk cache.</span><button type="submit">Save World Settings</button></div></form></section>
 <section class="panel" data-panel="minions"><div class="section-heading"><div><h2>Minion Types & Evolution Stages</h2><p>Each type represents a species. Add stages and define how each stage evolves.</p></div><button type="button" class="add-button" id="add-type">＋ Add Minion Type</button></div>
 <form method="post" class="data-form" data-kind="minion-types"><input type="hidden" name="csrf" value="<?=h($csrf)?>"><input type="hidden" name="action" value="minion-types"><input type="hidden" name="payload">
-<div id="type-list" class="card-list"></div><div class="form-actions sticky-actions"><span>Changes are written to the minion definitions.</span><button type="submit">Save Minion Types</button></div></form></section>
+<div class="preview-help">Rotate previews by dragging. Scroll to zoom.</div><div id="type-list" class="card-list"></div><div class="form-actions sticky-actions"><span>Changes are written to the minion definitions.</span><button type="submit">Save Minion Types</button></div></form></section>
 <section class="panel" data-panel="races"><div class="section-heading"><div><h2>Playable Races</h2><p>Define player species, descriptions, racial stat adjustments (including starting mana), traits, and visual profiles. Racial mana is the character's starting baseline; the class defines how much mana is gained per level.</p></div><button type="button" class="add-button" id="add-race">＋ Add Race</button></div><form method="post" class="data-form" data-kind="races"><input type="hidden" name="csrf" value="<?=h($csrf)?>"><input type="hidden" name="action" value="races"><input type="hidden" name="payload"><div id="race-list" class="card-list"></div><div class="form-actions sticky-actions"><span>Race definitions are templates; characters store their selected race and class separately.</span><button type="submit">Save Races</button></div></form></section>
 <section class="panel" data-panel="classes"><div class="section-heading"><div><h2>Player Classes</h2><p>Define class progression, including mana gained per level, starting species and stage, starting group size, and unlocked species.</p></div><button type="button" class="add-button" id="add-class">＋ Add Player Class</button></div>
 <form method="post" class="data-form" data-kind="player-classes"><input type="hidden" name="csrf" value="<?=h($csrf)?>"><input type="hidden" name="action" value="player-classes"><input type="hidden" name="payload">
@@ -171,5 +171,6 @@ $world = $config['world'] ?? [];
 <script type="application/json" id="class-data"><?=json_encode($classData, JSON_HEX_TAG|JSON_HEX_AMP|JSON_HEX_APOS|JSON_HEX_QUOT)?></script>
 <?php endif;?>
 <footer>SwarmLord II · Administration</footer></main>
-<script src="admin.js"></script>
+<script type="importmap">{"imports":{"three":"/swarmlord2/node_modules/three/build/three.module.js","three/addons/":"/swarmlord2/node_modules/three/examples/jsm/"}}</script>
+<script type="module" src="admin.js"></script>
 </body></html>
