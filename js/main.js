@@ -901,6 +901,31 @@ async function buildWorldChunk(cx, cz) {
         return 1 - THREE.MathUtils.smoothstep(nearest, radius * 0.48, radius);
     }
 
+    // Deterministic blue-noise thinning prevents neighboring candidates from
+    // bunching into collisions or retaining a visible square-grid rhythm.
+    // The same world-space test is used by every chunk, including at seams.
+    const minimumTreeDistance = treeSpacing * 0.58;
+    const minimumTreeDistanceSq = minimumTreeDistance * minimumTreeDistance;
+    function winsTreeSpacing(gx, gz, wx, wz) {
+        const priority = worldHash(gx, gz, WORLD.seed + 303);
+        for (let ox = -1; ox <= 1; ox++) {
+            for (let oz = -1; oz <= 1; oz++) {
+                if (ox === 0 && oz === 0) continue;
+                const nx = gx + ox;
+                const nz = gz + oz;
+                const neighborX = (nx + 0.5 +
+                    (worldHash(nx, nz, WORLD.seed + 101) - 0.5) * 0.94) * treeSpacing;
+                const neighborZ = (nz + 0.5 +
+                    (worldHash(nx, nz, WORLD.seed + 202) - 0.5) * 0.94) * treeSpacing;
+                const dx = wx - neighborX;
+                const dz = wz - neighborZ;
+                if (dx * dx + dz * dz < minimumTreeDistanceSq &&
+                    worldHash(nx, nz, WORLD.seed + 303) < priority) return false;
+            }
+        }
+        return true;
+    }
+
     let placedTrees = 0;
 
     for (let gx = treeMinX; gx <= treeMaxX; gx++) {
@@ -946,7 +971,8 @@ async function buildWorldChunk(cx, cz) {
                 density = 0.075 * openCopses * copse * ecologicalSuitability;
             }
 
-            if (worldHash(gx, gz, WORLD.seed + 303) > density) continue;
+            if (worldHash(gx, gz, WORLD.seed + 333) > density) continue;
+            if (!winsTreeSpacing(gx, gz, wx, wz)) continue;
 
             // Avoid bare rock and extreme slopes, but allow trees along
             // realistic forest margins and on gentle upland terrain.
