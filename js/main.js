@@ -2071,7 +2071,7 @@ function openMinionDetails(id) {
     document.getElementById("detail-title").textContent = "MINION PROFILE — " + getMinionDisplayName(minion);
     document.getElementById("detail-type").textContent = minion.type;
     document.getElementById("detail-level").textContent = minion.level;
-    document.getElementById("detail-evolution").textContent = "Tier " + minion.evolutionTier;
+    document.getElementById("detail-evolution").textContent = "Stage " + minion.evolutionTier;
     document.getElementById("detail-xp").textContent = minion.xp.toLocaleString() + " XP";
     document.getElementById("detail-hp").textContent = minion.stats.hp + " / " + minion.stats.maxHp;
     document.getElementById("detail-attack").textContent = minion.stats.attack;
