@@ -1,4 +1,5 @@
 import * as THREE from "../assets/vendor/three/0.170.0/build/three.module.js";
+import { MinionRoster, DEFAULT_SWARM } from "./minion-system.js";
 
 "use strict";
 
@@ -1293,6 +1294,10 @@ scene.add(minions);
 
 const minionPositions = [];
 
+// Every active minion has an individual identity and persistent gameplay data.
+// The roster is separate from transient movement/rendering state.
+const minionRoster = new MinionRoster(DEFAULT_SWARM);
+
 const MINION_AWARENESS = {
     speed: 13.5,
     lookAhead: 8.5,
@@ -1440,6 +1445,7 @@ function setMinionCount(count) {
     );
 
     minions.count = currentMinionCount;
+    minionRoster.ensureCount(currentMinionCount);
 
     const label = document.getElementById("minion-count");
 
