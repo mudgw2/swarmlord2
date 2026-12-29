@@ -1875,7 +1875,7 @@ function getVisibleWorldBounds() {
     // The camera looks diagonally down at the player. Expand the view-plane
     // diagonal to cover its full ground projection and terrain height changes.
     const viewRadius = Math.hypot(halfWidth, halfHeight) * 2.25;
-    const safetyMargin = WORLD.chunkSize * 3;
+    const safetyMargin = WORLD.chunkSize * 5;
     const radius = viewRadius + safetyMargin;
 
     return {
@@ -1929,8 +1929,10 @@ function updateWorld(frameDelta = 0) {
     // Throttle synchronous mesh construction; even one chunk can be expensive.
     const now = performance.now();
     const next = WORLD.pendingChunkBuilds[WORLD.pendingChunkBuildIndex];
-    if (next && now >= WORLD.nextChunkBuildAt &&
-        (WORLD.chunks.size === 0 || frameDelta < 0.018)) {
+    // Continue filling the visible footprint even when rendering slows.
+    // Pausing chunk construction at low FPS leaves the camera looking past
+    // the loaded terrain and exposes the far/bottom chunk boundary.
+    if (next && now >= WORLD.nextChunkBuildAt) {
         WORLD.pendingChunkBuildIndex++;
         const key = chunkKey(next.cx, next.cz);
         if (!WORLD.chunks.has(key) && !WORLD.loadingChunkKeys.has(key)) {
@@ -1965,7 +1967,7 @@ function updateWorld(frameDelta = 0) {
                 }
             }).finally(() => WORLD.loadingChunkKeys.delete(key));
         }
-        WORLD.nextChunkBuildAt = now + (WORLD.initialChunksReady ? 300 : 120);
+        WORLD.nextChunkBuildAt = now + (WORLD.initialChunksReady ? 180 : 100);
     }
     if (WORLD.pendingChunkBuildIndex >= WORLD.pendingChunkBuilds.length) {
         WORLD.pendingChunkBuilds = [];
