@@ -186,6 +186,7 @@ const WORLD = {
     lastChunkZ: null,
     lastBoundsKey: null,
     nextChunkBuildAt: 0,
+    loadingChunkKeys: new Set(),
     pendingChunkBuilds: [],
     pendingChunkBuildIndex: 0
 };
@@ -1609,8 +1610,8 @@ function createWorldChunk(cx, cz) {
 }
 
 function saveWorldChunkSnapshot(cx, cz, chunk) {
-    const groundMesh = chunk.group.children.find(child => child.isMesh && child.geometry === chunk.geometry);
     const snapshot = {
+        schema: 2,
         terrain: snapshotGeometry(chunk.geometry),
         trees: snapshotInstances(chunk.trees),
         trunks: snapshotInstances(chunk.trunks),
