@@ -255,7 +255,7 @@ const worldGrassGeometry = new THREE.BufferGeometry();
     const indices = [];
     // A tuft is a small colony of overlapping, tapered blades rather than
     // three identical crossed planes. The varied lean gives it a natural crown.
-    const bladeCount = 9;
+    const bladeCount = 24;
     for (let blade = 0; blade < bladeCount; blade++) {
         const angle = blade * 2.399963;
         const radial = blade % 3 === 0 ? 0.02 : 0.075 + (blade % 2) * 0.035;
@@ -802,7 +802,7 @@ function createWorldChunk(cx, cz) {
     // the main minion silhouette for clear battlefield readability.
     // ---------------------------------------------------------
 
-    const grassCapacity = 5000;
+    const grassCapacity = 15000;
     const grass = new THREE.InstancedMesh(
         worldGrassGeometry,
         worldGrassMaterial,
@@ -815,7 +815,7 @@ function createWorldChunk(cx, cz) {
     // Fine candidate spacing creates a continuous ground-cover layer.
     // Multi-scale fields form broad vegetation patches, dense clumps and
     // naturally open pockets instead of evenly scattered isolated tufts.
-    const grassSpacing = 1.85;
+    const grassSpacing = 1.05;
     const grassMinX = Math.floor((cx * size - half) / grassSpacing);
     const grassMaxX = Math.ceil((cx * size + half) / grassSpacing);
     const grassMinZ = Math.floor((cz * size - half) / grassSpacing);
