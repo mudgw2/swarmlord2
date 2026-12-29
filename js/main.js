@@ -57,7 +57,7 @@ const GAME_SETTINGS = await loadGameSettings();
 
 // Change this when procedural terrain/biome generation rules change. The
 // cache scope includes this version, world seed and chunk dimensions.
-const WORLD_GENERATOR_VERSION = 6;
+const WORLD_GENERATOR_VERSION = 7;
 const chunkDataCache = await createChunkDataCache({
     seed: GAME_SETTINGS.seed,
     chunkSize: GAME_SETTINGS.chunkSize,
@@ -874,24 +874,30 @@ async function buildWorldChunk(cx, cz) {
             const biome = getBiome(wx, wz);
             if (biome === "highlands") continue;
 
-            // Trees occupy connected woodland patches. A broad grove field
-            // establishes forest masses; a finer field creates glades and
-            // irregular edges. Open grassland receives only occasional trees.
+            // Vegetation is organized into real groves rather than independent
+            // random trees. A broad field defines forest-sized masses; a
+            // medium field creates smaller copses and clearings within them.
             const suitability = forestSuitability(wx, wz);
-            const groveLarge = valueNoise(wx + 7200, wz - 6100, 235);
-            const groveDetail = valueNoise(wx - 8300, wz + 4900, 82);
-            const groveField = groveLarge * 0.72 + groveDetail * 0.28;
-            const groveCoverage = THREE.MathUtils.smoothstep(groveField, 0.37, 0.68);
+            const forestMass = valueNoise(wx + 7200, wz - 6100, 260);
+            const forestEdge = THREE.MathUtils.smoothstep(forestMass, 0.43, 0.66);
+            const copseField = valueNoise(wx - 8300, wz + 4900, 46);
+            const copseCoverage = THREE.MathUtils.smoothstep(copseField, 0.42, 0.70);
 
-            let biomeTreeDensity = 0;
-            if (biome === "forest") biomeTreeDensity = 0.94;
-            else if (biome === "marsh") biomeTreeDensity = 0.30;
-            else if (biome === "grassland") biomeTreeDensity = 0.13;
-            else if (biome === "meadow") biomeTreeDensity = 0.055;
-
-            const density = biomeTreeDensity *
-                (0.12 + groveCoverage * 0.88) *
-                (0.42 + suitability * 0.58);
+            let density = 0;
+            if (biome === "forest") {
+                // Dense interior of broad forest regions, broken up by glades.
+                density = 0.96 * forestEdge * (0.16 + copseCoverage * 0.84);
+            } else if (biome === "marsh") {
+                // Wet woodland forms smaller, looser copses.
+                density = 0.34 * copseCoverage * (0.35 + suitability * 0.65);
+            } else if (biome === "grassland") {
+                // Mostly open land, with occasional distinct tree groups.
+                density = 0.015 + 0.22 * copseCoverage * forestEdge;
+            } else if (biome === "meadow") {
+                // Rare small groups at the edges of open meadows.
+                density = 0.004 + 0.075 * copseCoverage * forestEdge;
+            }
+            density *= 0.35 + suitability * 0.65;
 
             if (worldHash(gx, gz, WORLD.seed + 303) > density) continue;
 
