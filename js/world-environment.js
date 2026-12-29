@@ -61,9 +61,9 @@ export function createWorldEnvironment({
             float longWave = sin(vWaterWorldPosition.x * 0.42 + vWaterWorldPosition.z * 0.23 + uTime * 0.72);
             float crossWave = sin(vWaterWorldPosition.z * 0.67 - vWaterWorldPosition.x * 0.31 - uTime * 0.94);
             float movingReflection = pow(0.5 + 0.5 * sin(vWaterWorldPosition.x * 0.8 + vWaterWorldPosition.z * 0.38 + uTime * 1.1), 7.0);
-            float waterFresnel = 0.18 + 0.22 * abs(longWave * crossWave);
+            float waterFresnel = 0.08 + 0.13 * abs(longWave * crossWave);
             diffuseColor.rgb = mix(diffuseColor.rgb, skyReflection, waterFresnel);
-            diffuseColor.rgb += vec3(0.22, 0.29, 0.31) * movingReflection * (0.10 + uWindStrength * 0.13);
+            diffuseColor.rgb += vec3(0.12, 0.19, 0.17) * movingReflection * (0.045 + uWindStrength * 0.075);
             
             float rippleLight = 0.0;
             float rippleFoam = 0.0;
@@ -81,7 +81,7 @@ export function createWorldEnvironment({
             }
             diffuseColor.rgb += vec3(0.34, 0.48, 0.51) * min(0.85, rippleLight * 0.72);
             diffuseColor.rgb += vec3(0.55, 0.67, 0.65) * min(0.62, rippleFoam * 0.34);
-            diffuseColor.rgb *= 0.94 + 0.06 * (0.5 + 0.5 * longWave);`
+            diffuseColor.rgb *= 0.97 + 0.03 * (0.5 + 0.5 * longWave);`
         );
         waterMaterial.userData.waterShader = shader;
     };
@@ -124,9 +124,9 @@ export function createWorldEnvironment({
     particles.frustumCulled = false;
     scene.add(particles);
 
-    const dayColor = new THREE.Color(0x91a9bb);
-    const duskColor = new THREE.Color(0x9a705c);
-    const nightColor = new THREE.Color(0x101a31);
+    const dayColor = new THREE.Color(0x83a9bd);
+    const duskColor = new THREE.Color(0xc07852);
+    const nightColor = new THREE.Color(0x080f20);
     const currentSky = new THREE.Color();
     const currentFog = new THREE.Color();
     const sunDirection = new THREE.Vector3();
@@ -142,23 +142,25 @@ export function createWorldEnvironment({
         const elevation = Math.sin(angle);
         const daylight = THREE.MathUtils.smoothstep(elevation, -0.18, 0.22);
         const dusk = 1 - Math.min(1, Math.abs(elevation) * 3.2);
-        sunDirection.set(Math.cos(angle), Math.max(-0.15, elevation), 0.28).normalize();
-
+        // Let the sun genuinely pass below the horizon. Clamping its vertical
+        // direction kept it permanently above the world and flattened the cycle.
+        sunDirection.set(Math.cos(angle), elevation, 0.28).normalize();
         sunlight.position.set(
-            playerPosition.x - sunDirection.x * 90,
-            playerPosition.y + Math.max(12, sunDirection.y * 100),
-            playerPosition.z - sunDirection.z * 90
+            playerPosition.x - sunDirection.x * 150,
+            playerPosition.y - sunDirection.y * 150,
+            playerPosition.z - sunDirection.z * 150
         );
         sunlight.target.position.copy(playerPosition);
         moonlight.position.set(
-            playerPosition.x + sunDirection.x * 85,
-            playerPosition.y + 55,
-            playerPosition.z + sunDirection.z * 85
+            playerPosition.x + sunDirection.x * 145,
+            playerPosition.y + sunDirection.y * 145,
+            playerPosition.z + sunDirection.z * 145
         );
-        sunlight.intensity = 0.015 + daylight * 2.65;
-        moonlight.intensity = (1 - daylight) * 0.62;
-        ambientFillLight.intensity = 0.055 + daylight * 0.30;
-        hemisphereLight.intensity = 0.20 + daylight * 1.38;
+        moonlight.target.position.copy(playerPosition);
+        sunlight.intensity = 0.015 + daylight * 3.1;
+        moonlight.intensity = (1 - daylight) * 0.48;
+        ambientFillLight.intensity = 0.035 + daylight * 0.16;
+        hemisphereLight.intensity = 0.10 + daylight * 1.12;
         hemisphereLight.color.set(0x9fb5d0).lerp(warmHemisphereColor, daylight * 0.42);
         hemisphereLight.groundColor.set(0x252b38).lerp(daytimeGroundColor, daylight * 0.55);
 
