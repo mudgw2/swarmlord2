@@ -213,6 +213,7 @@ const WORLD = {
     lastChunkZ: null,
     lastBoundsKey: null,
     nextChunkBuildAt: 0,
+    initialChunksReady: false,
     loadingChunkKeys: new Set(),
     pendingChunkBuilds: [],
     pendingChunkBuildIndex: 0
@@ -1936,7 +1937,7 @@ function updateWorld(frameDelta = 0) {
                 }
             }).finally(() => WORLD.loadingChunkKeys.delete(key));
         }
-        WORLD.nextChunkBuildAt = now + 120;
+        WORLD.nextChunkBuildAt = now + (WORLD.initialChunksReady ? 300 : 120);
     }
     if (WORLD.pendingChunkBuildIndex >= WORLD.pendingChunkBuilds.length) {
         WORLD.pendingChunkBuilds = [];
@@ -3670,6 +3671,48 @@ function animate() {
    INITIALIZATION
    ========================================================= */
 
+// Bring up the player's immediate surroundings before declaring the game ready.
+// The much larger visible-world request is then streamed in the background.
+async function prepareInitialWorld(loadingElement) {
+    const centerX = Math.round(player.position.x / WORLD.chunkSize);
+    const centerZ = Math.round(player.position.z / WORLD.chunkSize);
+    const initial = [];
+
+    for (let dz = -1; dz <= 1; dz++) {
+        for (let dx = -1; dx <= 1; dx++) {
+            initial.push({
+                cx: centerX + dx,
+                cz: centerZ + dz,
+                distanceSq: dx * dx + dz * dz
+            });
+        }
+    }
+    initial.sort((a, b) => a.distanceSq - b.distanceSq);
+
+    let ready = 0;
+    for (const item of initial) {
+        const key = chunkKey(item.cx, item.cz);
+        if (!WORLD.chunks.has(key)) {
+            if (loadingElement) {
+                loadingElement.textContent =
+                    `Preparing nearby world… ${ready}/${initial.length}`;
+            }
+            const chunk = await loadWorldChunk(item.cx, item.cz);
+            WORLD.chunks.set(key, chunk);
+        }
+        ready++;
+        if (loadingElement) {
+            loadingElement.textContent =
+                `Preparing nearby world… ${ready}/${initial.length}`;
+        }
+        // Let the browser paint progress and process input between chunk builds.
+        await new Promise(resolve => requestAnimationFrame(resolve));
+    }
+
+    WORLD.initialChunksReady = true;
+    WORLD.nextChunkBuildAt = performance.now() + 800;
+}
+
 async function initializeGame() {
     try {
         simulationLibraries = await initializeSimulationLibraries();
@@ -3711,6 +3754,7 @@ async function initializeGame() {
     setMinionCount(CONFIG.initialMinions);
     updateCamera();
     const loadingElement = document.getElementById("loading-message");
+    await prepareInitialWorld(loadingElement);
     if (loadingElement) loadingElement.classList.add("hidden");
     animate();
     console.info("SwarmLord II initialized.");
