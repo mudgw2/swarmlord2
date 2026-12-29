@@ -3136,9 +3136,16 @@ function openEscapeMenu() {
 }
 
 document.getElementById("menu-resume")?.addEventListener("click", closeEscapeMenu);
+document.getElementById("creator-window-close")?.addEventListener("click", () => document.getElementById("character-creator-screen")?.classList.add("hidden"));
+document.getElementById("character-creator-screen")?.addEventListener("click", event => {
+    if (event.target.id === "character-creator-screen") event.currentTarget.classList.add("hidden");
+});
+
 
 document.getElementById("menu-character")?.addEventListener("click", () => {
-    const panel = document.getElementById("menu-subpanel");
+    const panel = document.getElementById("character-creator-content");
+    const creatorWindow = document.getElementById("character-creator-screen");
+    closeEscapeMenu();
     const escapeHtml = value => String(value ?? "").replace(/[&<>"']/g, char => ({
         "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;"
     })[char]);
@@ -3159,7 +3166,7 @@ document.getElementById("menu-character")?.addEventListener("click", () => {
         '<div class="creator-error" id="creator-error" role="status"></div>' +
         '<div class="creator-actions"><button type="button" id="creator-save" class="primary-button">Create Character</button><button type="button" id="creator-cancel">Cancel</button></div>' +
         '<p class="creator-intro">This prototype saves the character in this browser. Account-based/cloud character storage will come later.</p></div>';
-    panel.classList.remove("hidden");
+    creatorWindow?.classList.remove("hidden");
     const nameInput = document.getElementById("creator-name");
     const raceSelect = document.getElementById("creator-race");
     const classSelect = document.getElementById("creator-class");
@@ -3185,7 +3192,7 @@ document.getElementById("menu-character")?.addEventListener("click", () => {
     raceSelect?.addEventListener("change", updatePreview);
     classSelect?.addEventListener("change", updatePreview);
     updatePreview();
-    document.getElementById("creator-cancel")?.addEventListener("click", () => panel.classList.add("hidden"));
+    document.getElementById("creator-cancel")?.addEventListener("click", () => creatorWindow?.classList.add("hidden"));
     document.getElementById("creator-save")?.addEventListener("click", () => {
         const name = nameInput.value.trim();
         const race = (playerRaces.races || []).find(item => item.id === raceSelect.value);
@@ -3755,15 +3762,14 @@ function toggleCharacterScreen(force) {
 document.getElementById("character-screen-close")?.addEventListener("click", () => toggleCharacterScreen(false));
 document.getElementById("character-screen")?.addEventListener("click", event => { if (event.target.id === "character-screen") toggleCharacterScreen(false); });
 
-// Handle the character shortcut during capture so canvas/UI handlers cannot
-// swallow it. Use event.key as well as event.code for keyboard-layout support.
+// Character sheet shortcut is global (except while entering text in a form).
 document.addEventListener("keydown", event => {
     if (event.repeat || event.altKey || event.ctrlKey || event.metaKey) return;
     if (String(event.key).toLowerCase() !== "c" && event.code !== "KeyC") return;
     if (isFormElementFocused()) return;
-    if (!escapeMenu?.classList.contains("hidden")) return;
     event.preventDefault();
     event.stopImmediatePropagation();
+    if (!document.getElementById("character-creator-screen")?.classList.contains("hidden")) return;
     toggleCharacterScreen();
 }, true);
 
