@@ -1536,7 +1536,10 @@ function snapshotInstances(mesh) {
     return {
         count: mesh.count,
         matrices,
-        colors: mesh.instanceColor ? mesh.instanceColor.array.slice(0, mesh.count * 3) : null
+        colors: mesh.instanceColor ? mesh.instanceColor.array.slice(0, mesh.count * 3) : null,
+        castShadow: mesh.castShadow,
+        receiveShadow: mesh.receiveShadow,
+        frustumCulled: mesh.frustumCulled
     };
 }
 
@@ -1551,7 +1554,9 @@ function restoreInstances(snapshot, geometry, material) {
     }
     mesh.count = snapshot.count;
     mesh.instanceMatrix.needsUpdate = true;
-    mesh.castShadow = true;
+    mesh.castShadow = snapshot.castShadow;
+    mesh.receiveShadow = snapshot.receiveShadow;
+    mesh.frustumCulled = snapshot.frustumCulled;
     return mesh;
 }
 
