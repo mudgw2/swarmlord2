@@ -2,6 +2,7 @@ import * as THREE from "../assets/vendor/three/0.170.0/build/three.module.js";
 
 export function createWorldEnvironment({
     scene,
+    ambientFillLight,
     hemisphereLight,
     sunlight,
     waterMaterial,
@@ -122,7 +123,8 @@ export function createWorldEnvironment({
         );
         sunlight.intensity = 0.08 + daylight * 2.05;
         moonlight.intensity = (1 - daylight) * 0.42;
-        hemisphereLight.intensity = 0.24 + daylight * 1.42;
+        ambientFillLight.intensity = 0.035 + daylight * 0.32;
+        hemisphereLight.intensity = 0.12 + daylight * 1.42;
         hemisphereLight.color.set(0x9fb5d0).lerp(warmHemisphereColor, daylight * 0.42);
         hemisphereLight.groundColor.set(0x252b38).lerp(daytimeGroundColor, daylight * 0.55);
 
