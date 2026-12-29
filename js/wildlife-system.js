@@ -138,10 +138,11 @@ function makeHerd(species, count, cx, cz, size, terrainHeight, getBiome, seed) {
             depthTest: true,
             depthWrite: false
         });
-        background.scale.set(1.18, 0.13, 1);
+        // Both sprites share the exact same left-edge anchor and full width.
+        background.center.set(0, 0.5);
+        background.scale.set(1.08, 0.13, 1);
         background.visible = false;
         const fill = new THREE.Sprite(fillMaterial);
-        // Anchor the fill at its left edge so changing width never moves that edge.
         fill.center.set(0, 0.5);
         fill.scale.set(1.08, 0.075, 1);
         fill.visible = false;
@@ -220,13 +221,10 @@ export function updateWildlifeChunk(chunk, delta, playerPosition, terrainHeight)
             bar.background.visible = animal.health < animal.maxHealth;
             bar.fill.visible = animal.health < animal.maxHealth;
             if (bar.background.visible) {
-                bar.background.position.set(animal.x, animal.y + barHeight, animal.z);
-                // Keep the fill's left edge fixed inside the centered background.
-                bar.fill.position.set(
-                    animal.x - 0.54,
-                    animal.y + barHeight,
-                    animal.z
-                );
+                // Both sprites start at the same fixed left edge; only the fill width changes.
+                const barLeft = animal.x - 0.54;
+                bar.background.position.set(barLeft, animal.y + barHeight, animal.z);
+                bar.fill.position.set(barLeft, animal.y + barHeight, animal.z);
                 bar.fill.scale.x = 1.08 * healthRatio;
                 bar.fill.material.color.setHex(
                     healthRatio > 0.6 ? 0x39d66f : healthRatio > 0.3 ? 0xf0c341 : 0xe64b4b
