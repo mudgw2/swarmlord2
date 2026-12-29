@@ -25,7 +25,8 @@
             "speed": 7
           },
           "abilities": [],
-          "model": "bug-larva"
+          "model": "bug-larva",
+          "color": "#527a3d"
         },
         {
           "id": "worker",
@@ -44,7 +45,8 @@
           "abilities": [
             "gather"
           ],
-          "model": "bug-worker"
+          "model": "bug-worker",
+          "color": "#29451f"
         },
         {
           "id": "warrior",
@@ -63,7 +65,8 @@
             "gather",
             "bite"
           ],
-          "model": "bug-warrior"
+          "model": "bug-warrior",
+          "color": "#e6b83f"
         },
         {
           "id": "builder",
@@ -82,7 +85,8 @@
             "gather",
             "construct"
           ],
-          "model": "bug-builder"
+          "model": "bug-builder",
+          "color": "#42b8a0"
         },
         {
           "id": "elite",
@@ -99,7 +103,8 @@
             "bite",
             "charge"
           ],
-          "model": "bug-elite"
+          "model": "bug-elite",
+          "color": "#80551b"
         }
       ]
     },
@@ -127,7 +132,8 @@
             "speed": 12
           },
           "abilities": [],
-          "model": "spiderling"
+          "model": "spiderling",
+          "color": "#513c61"
         },
         {
           "id": "webber",
@@ -145,7 +151,8 @@
           "abilities": [
             "web"
           ],
-          "model": "spider-webber"
+          "model": "spider-webber",
+          "color": "#291d35"
         },
         {
           "id": "stalker",
@@ -162,7 +169,8 @@
             "web",
             "ambush"
           ],
-          "model": "spider-stalker"
+          "model": "spider-stalker",
+          "color": "#c05bd8"
         }
       ]
     },
@@ -188,7 +196,8 @@
             "speed": 11
           },
           "abilities": [],
-          "model": "crow-chick"
+          "model": "crow-chick",
+          "color": "#252a30"
         },
         {
           "id": "raven",
@@ -205,7 +214,8 @@
             "scout",
             "mark-target"
           ],
-          "model": "raven"
+          "model": "raven",
+          "color": "#15191f"
         }
       ]
     },
@@ -232,7 +242,8 @@
             "speed": 13
           },
           "abilities": [],
-          "model": "wolf-pup"
+          "model": "wolf-pup",
+          "color": "#9a8870"
         },
         {
           "id": "hunter",
@@ -251,7 +262,8 @@
             "track",
             "bite"
           ],
-          "model": "wolf-hunter"
+          "model": "wolf-hunter",
+          "color": "#594b3c"
         },
         {
           "id": "alpha",
@@ -269,7 +281,8 @@
             "bite",
             "pack-command"
           ],
-          "model": "wolf-alpha"
+          "model": "wolf-alpha",
+          "color": "#d8a64a"
         }
       ]
     }
