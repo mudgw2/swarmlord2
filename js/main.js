@@ -318,15 +318,8 @@ const worldWaterMaterial = new THREE.MeshStandardMaterial({
     side: THREE.DoubleSide
 });
 
-const worldRiverMaterial = new THREE.MeshStandardMaterial({
-    color: 0x397f91,
-    roughness: 0.18,
-    metalness: 0.08,
-    transparent: true,
-    opacity: 0.94,
-    depthWrite: false,
-    side: THREE.DoubleSide
-});
+// The river and pond use one shared water material and surface shader.
+const worldRiverMaterial = worldWaterMaterial;
 
 const worldOutcropMaterial = new THREE.MeshStandardMaterial({
     color: 0xffffff,
