@@ -97,6 +97,7 @@ const WORLD = {
     seed: 824731,
     chunks: new Map(),
     obstacles: new Set(),
+    obstacleGrid: new Map(),
     lastChunkX: null,
     lastChunkZ: null,
     lastBoundsKey: null
@@ -307,6 +308,42 @@ function getBiomeColor(x, z) {
     // Subtle local variation prevents large uniform color patches.
     const variation = (valueNoise(x + 4000, z - 3000, 13) - 0.5) * 0.10;
     return color.clone().multiplyScalar(1 + variation);
+}
+
+const OBSTACLE_CELL_SIZE = 16;
+
+function obstacleCellKey(x, z) {
+    return Math.floor(x / OBSTACLE_CELL_SIZE) + ',' + Math.floor(z / OBSTACLE_CELL_SIZE);
+}
+
+function registerWorldObstacle(obstacle) {
+    WORLD.obstacles.add(obstacle);
+    const key = obstacleCellKey(obstacle.x, obstacle.z);
+    if (!WORLD.obstacleGrid.has(key)) WORLD.obstacleGrid.set(key, new Set());
+    WORLD.obstacleGrid.get(key).add(obstacle);
+}
+
+function unregisterWorldObstacle(obstacle) {
+    unregisterWorldObstacle(obstacle);
+    const bucket = WORLD.obstacleGrid.get(obstacleCellKey(obstacle.x, obstacle.z));
+    if (!bucket) return;
+    bucket.delete(obstacle);
+    if (bucket.size === 0) WORLD.obstacleGrid.delete(obstacleCellKey(obstacle.x, obstacle.z));
+}
+
+function nearbyWorldObstacles(x, z, range) {
+    const found = [];
+    const minX = Math.floor((x - range) / OBSTACLE_CELL_SIZE);
+    const maxX = Math.floor((x + range) / OBSTACLE_CELL_SIZE);
+    const minZ = Math.floor((z - range) / OBSTACLE_CELL_SIZE);
+    const maxZ = Math.floor((z + range) / OBSTACLE_CELL_SIZE);
+    for (let gx = minX; gx <= maxX; gx++) {
+        for (let gz = minZ; gz <= maxZ; gz++) {
+            const bucket = WORLD.obstacleGrid.get(gx + ',' + gz);
+            if (bucket) found.push(...bucket);
+        }
+    }
+    return found;
 }
 
 function chunkKey(cx, cz) {
@@ -534,7 +571,7 @@ function createWorldChunk(cx, cz) {
 
             const treeObstacle = { x: wx, z: wz, radius: 0.78 * scale, type: "tree" };
             chunkObstacles.push(treeObstacle);
-            WORLD.obstacles.add(treeObstacle);
+            registerWorldObstacle(treeObstacle);
 
             placedTrees++;
         }
@@ -614,7 +651,7 @@ function createWorldChunk(cx, cz) {
 
             const rockObstacle = { x: wx, z: wz, radius: scale * 0.82, type: "rock" };
             chunkObstacles.push(rockObstacle);
-            WORLD.obstacles.add(rockObstacle);
+            registerWorldObstacle(rockObstacle);
 
             placedRocks++;
         }
@@ -1292,7 +1329,7 @@ function minionIsBlocked(x, z, radius = MINION_AWARENESS.bodyRadius) {
         return true;
     }
 
-    for (const obstacle of WORLD.obstacles) {
+    for (const obstacle of nearbyWorldObstacles(x, z, radius + 3)) {
         const combined = obstacle.radius + radius;
         const dx = x - obstacle.x;
         const dz = z - obstacle.z;
