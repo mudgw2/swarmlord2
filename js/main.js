@@ -1820,7 +1820,7 @@ function renderOrganizationWindow() {
             heading.style.paddingLeft = (9 + (row.depth || 0) * 15) + "px";
             const rank = document.createElement("span");
             rank.className = "org-leader-rank";
-            rank.textContent = "T" + leader.leadershipTier;
+            rank.textContent = getMinionLeadershipTitle(leader);
             const name = document.createElement("span");
             name.className = "org-leader-name";
             name.textContent = getMinionDisplayName(leader);
