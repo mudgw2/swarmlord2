@@ -136,17 +136,21 @@ export async function createChunkDataCache({
             writeRecord(db, record).then(() => trimRecords(db, scope));
         },
 
-        sampleHeight(x, z, calculate) {
-            if (!activeSamples) return calculate(x, z);
-            const key = x.toPrecision(12) + "," + z.toPrecision(12);
+        sampleValue(kind, x, z, calculate) {
+            if (!activeSamples) return calculate();
+            const key = kind + "|" + x.toPrecision(12) + "," + z.toPrecision(12);
             if (activeSamples.has(key)) {
                 cacheHits++;
                 return activeSamples.get(key);
             }
             cacheMisses++;
-            const value = calculate(x, z);
+            const value = calculate();
             activeSamples.set(key, value);
             return value;
+        },
+
+        sampleHeight(x, z, calculate) {
+            return this.sampleValue("height", x, z, () => calculate(x, z));
         },
 
         getStats() {
