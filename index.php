@@ -136,8 +136,8 @@ declare(strict_types=1);
     <script type="importmap">
     {
         "imports": {
-            "three": "/swarmlord2/assets/vendor/three/0.170.0/build/three.module.js",
-            "three/addons/": "/swarmlord2/vendor/node_modules/three/examples/jsm/"
+            "three": "/swarmlord2/node_modules/three/build/three.module.js",
+            "three/addons/": "/swarmlord2/node_modules/three/examples/jsm/"
         }
     }
     </script>
