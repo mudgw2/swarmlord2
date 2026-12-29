@@ -318,6 +318,16 @@ const worldWaterMaterial = new THREE.MeshStandardMaterial({
     side: THREE.DoubleSide
 });
 
+const worldRiverMaterial = new THREE.MeshStandardMaterial({
+    color: 0x397f91,
+    roughness: 0.3,
+    metalness: 0.02,
+    transparent: true,
+    opacity: 0.88,
+    depthWrite: false,
+    side: THREE.DoubleSide
+});
+
 const worldOutcropMaterial = new THREE.MeshStandardMaterial({
     color: 0xffffff,
     vertexColors: true,
@@ -385,23 +395,43 @@ const WATER_BASIN_DEPTH = 3.6;
 const WATER_BASIN_LEVEL = baseTerrainHeight(WATER_BASIN_X, WATER_BASIN_Z) - 0.6;
 const WATER_BASIN_FLOOR = WATER_BASIN_LEVEL - WATER_BASIN_DEPTH;
 
+// A persistent, meandering river corridor. Its broad bends are driven by
+// low-frequency world noise, so the channel remains continuous across chunks.
+function riverCenterX(z) {
+    const broad = (valueNoise(9300, z + 1700, 520) -
+                   valueNoise(9300, 1700, 520)) * 260;
+    const meander = (valueNoise(-6400, z - 2300, 210) -
+                     valueNoise(-6400, -2300, 210)) * 105;
+    return 92 + broad + meander + Math.sin(z / 430) * 72;
+}
+
+function riverDistanceAt(x, z) {
+    return Math.abs(x - riverCenterX(z));
+}
+
 function terrainHeight(x, z) {
     const naturalHeight = baseTerrainHeight(x, z);
-    const distance = Math.hypot(x - WATER_BASIN_X, z - WATER_BASIN_Z);
+    const pondDistance = Math.hypot(x - WATER_BASIN_X, z - WATER_BASIN_Z);
+    let height = naturalHeight;
 
-    if (distance <= WATER_BASIN_RADIUS) {
-        const radial = distance / WATER_BASIN_RADIUS;
-        return WATER_BASIN_LEVEL - WATER_BASIN_DEPTH * (1 - radial * radial);
+    if (pondDistance <= WATER_BASIN_RADIUS) {
+        const radial = pondDistance / WATER_BASIN_RADIUS;
+        height = WATER_BASIN_LEVEL - WATER_BASIN_DEPTH * (1 - radial * radial);
+    } else if (pondDistance < WATER_BASIN_RIM_RADIUS) {
+        const blend = THREE.MathUtils.smoothstep(
+            pondDistance, WATER_BASIN_RADIUS, WATER_BASIN_RIM_RADIUS
+        );
+        height = THREE.MathUtils.lerp(WATER_BASIN_LEVEL, naturalHeight, blend);
     }
 
-    if (distance >= WATER_BASIN_RIM_RADIUS) return naturalHeight;
-
-    const blend = THREE.MathUtils.smoothstep(
-        distance,
-        WATER_BASIN_RADIUS,
-        WATER_BASIN_RIM_RADIUS
-    );
-    return THREE.MathUtils.lerp(WATER_BASIN_LEVEL, naturalHeight, blend);
+    // Carve a shallow, smoothly banked river valley into the shared terrain
+    // function, so ground, vegetation and objects all respect the channel.
+    if (pondDistance > WATER_BASIN_RIM_RADIUS + 3) {
+        const distance = riverDistanceAt(x, z);
+        const channel = 1 - THREE.MathUtils.smoothstep(distance, 0, 7.2);
+        height -= channel * 3.1;
+    }
+    return height;
 }
 
 function biomeClimate(x, z) {
@@ -542,6 +572,53 @@ function createWorldChunk(cx, cz) {
 
     groundMesh.receiveShadow = true;
     group.add(groundMesh);
+
+    // Main river ribbon. Adjacent chunks sample the same world-space
+    // centerline and exact boundary coordinates, preventing visible seams.
+    {
+        const riverPositions = [];
+        const riverUvs = [];
+        const riverIndices = [];
+        const riverStartZ = cz * size - half;
+        const riverEndZ = cz * size + half;
+        const riverStep = 4;
+        const riverHalfWidth = 4.9;
+        const firstSample = Math.floor(riverStartZ / riverStep);
+        const lastSample = Math.ceil(riverEndZ / riverStep);
+
+        for (let sample = firstSample; sample <= lastSample; sample++) {
+            const wz = sample * riverStep;
+            if (wz < riverStartZ - 0.001 || wz > riverEndZ + 0.001) continue;
+            const centerX = riverCenterX(wz);
+            if (centerX + riverHalfWidth < cx * size - half ||
+                centerX - riverHalfWidth > cx * size + half) continue;
+
+            const surfaceY = baseTerrainHeight(centerX, wz) - 1.05;
+            riverPositions.push(
+                centerX - riverHalfWidth - cx * size, surfaceY, wz - cz * size,
+                centerX + riverHalfWidth - cx * size, surfaceY, wz - cz * size
+            );
+            riverUvs.push(0, wz * 0.035, 1, wz * 0.035);
+        }
+
+        for (let i = 0; i < riverPositions.length / 3 - 2; i += 2) {
+            riverIndices.push(i, i + 1, i + 2, i + 1, i + 3, i + 2);
+        }
+
+        if (riverIndices.length) {
+            const riverGeometry = new THREE.BufferGeometry();
+            riverGeometry.setAttribute("position", new THREE.Float32BufferAttribute(riverPositions, 3));
+            riverGeometry.setAttribute("uv", new THREE.Float32BufferAttribute(riverUvs, 2));
+            riverGeometry.setIndex(riverIndices);
+            riverGeometry.computeVertexNormals();
+            const riverMesh = new THREE.Mesh(riverGeometry, worldRiverMaterial);
+            riverMesh.renderOrder = 2;
+            riverMesh.frustumCulled = true;
+            riverMesh.castShadow = false;
+            riverMesh.receiveShadow = false;
+            group.add(riverMesh);
+        }
+    }
 
     // Environmental placement uses absolute world coordinates.
     // This keeps vegetation and geological regions continuous across chunks.
