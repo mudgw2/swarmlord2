@@ -3666,9 +3666,18 @@ function characterXpForNextLevel(level) {
 }
 
 function saveActivePlayerCharacter() {
-    if (!activeCharacter || !String(activeCharacter.id || "").startsWith("player-")) return;
+    if (!activeCharacter) return;
     try {
-        localStorage.setItem("swarmlord2.playerCharacter", JSON.stringify(activeCharacter));
+        if (String(activeCharacter.id || "").startsWith("player-")) {
+            localStorage.setItem("swarmlord2.playerCharacter", JSON.stringify(activeCharacter));
+        } else {
+            const stats = activeCharacter.stats || {};
+            localStorage.setItem("swarmlord2.characterProgress." + activeCharacter.id, JSON.stringify({
+                level: activeCharacter.level,
+                xp: activeCharacter.xp,
+                stats: { maxMana: stats.maxMana, mana: stats.mana }
+            }));
+        }
     } catch (error) {
         console.warn("Could not save character progression.", error);
     }
@@ -3958,6 +3967,20 @@ async function initializeGame() {
             ? savedCharacter
             : (characterData.characters || []).find(character => character.id === characterData.activeCharacterId)
                 || (characterData.characters || [])[0] || null;
+        if (activeCharacter && !String(activeCharacter.id || "").startsWith("player-")) {
+            try {
+                const progress = JSON.parse(localStorage.getItem("swarmlord2.characterProgress." + activeCharacter.id) || "null");
+                if (progress) {
+                    activeCharacter.level = Math.max(1, Number(progress.level) || 1);
+                    activeCharacter.xp = Math.max(0, Number(progress.xp) || 0);
+                    activeCharacter.stats ||= {};
+                    if (Number.isFinite(Number(progress.stats?.maxMana))) activeCharacter.stats.maxMana = Number(progress.stats.maxMana);
+                    if (Number.isFinite(Number(progress.stats?.mana))) activeCharacter.stats.mana = Number(progress.stats.mana);
+                }
+            } catch (error) {
+                console.warn("Saved character progression could not be restored.", error);
+            }
+        }
     } catch (error) {
         console.warn("Character data could not be loaded; using the fallback test setup.", error);
     }
