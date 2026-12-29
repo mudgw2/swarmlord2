@@ -2977,7 +2977,7 @@ function openMinionDetails(id) {
     const previewHost = document.getElementById("detail-model-preview");
     if (previewHost) {
         const stageColor = (minionDefinitions.types || []).find(t => t.id === minion.type)?.stages?.find(s => s.id === minion.stageId)?.color || "#ffffff";
-        mountMinionPreview(previewHost, minion.type, stageColor);
+        mountMinionPreview(previewHost, minion.type, stageColor, minion.stageId);
     }
     document.getElementById("detail-level").textContent = minion.level;
     document.getElementById("detail-evolution").textContent = "Stage " + minion.evolutionTier;
