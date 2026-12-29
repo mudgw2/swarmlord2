@@ -1622,11 +1622,9 @@ fetch("./data/minion-titles.json").then(response => response.ok ? response.json(
     refreshOrganization();
 }).catch(() => {});
 function getMinionLeadershipTitle(minion) {
-    const entry = minionLeadershipTitles.find(item =>
-        Number(item.tier) === Number(minion.leadershipTier) &&
-        item.minionTypeId === minion.type
-    );
-    return entry?.name || ("Tier " + minion.leadershipTier + " Leader");
+    const entry = minionLeadershipTitles.find(item => item.minionTypeId === minion.type);
+    const titleKey = "tier" + Number(minion.leadershipTier) + "Name";
+    return entry?.[titleKey] || ("Tier " + minion.leadershipTier + " Leader");
 }
 
 function getMinionDisplayName(minion) {
