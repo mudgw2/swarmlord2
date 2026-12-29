@@ -38,9 +38,8 @@ declare(strict_types=1);
         </section>
 
         <section id="player-bottom-hud" class="player-bottom-hud" aria-label="Player resources">
-            <div class="resource-orb health-orb" id="health-orb" title="Health">
+            <div class="resource-orb health-orb" id="health-orb" title="Health: 100/100" aria-label="Health: 100/100" tabindex="0">
                 <div class="orb-liquid"></div><div class="orb-glass"></div>
-                <div class="orb-caption"><strong id="hud-health">100</strong><span>HEALTH</span></div>
             </div>
             <div class="bottom-hud-center">
                 <div class="future-xp-track" role="progressbar" aria-label="Experience" aria-valuemin="0" aria-valuemax="100" aria-valuenow="0"><span id="hud-xp-value">0 / 100 XP</span><i id="hud-xp-fill"></i></div>
@@ -48,9 +47,8 @@ declare(strict_types=1);
                     <div class="hotbar-slot"><small>1</small><b>+</b></div><div class="hotbar-slot"><small>2</small><b>+</b></div><div class="hotbar-slot"><small>3</small><b>+</b></div><div class="hotbar-slot"><small>4</small><b>+</b></div><div class="hotbar-slot"><small>5</small><b>+</b></div><div class="hotbar-slot"><small>6</small><b>+</b></div><div class="hotbar-slot"><small>7</small><b>+</b></div><div class="hotbar-slot"><small>8</small><b>+</b></div>
                 </div>
             </div>
-            <div class="resource-orb mana-orb" id="mana-orb" title="Mana">
+            <div class="resource-orb mana-orb" id="mana-orb" title="Mana: 0/0" aria-label="Mana: 0/0" tabindex="0">
                 <div class="orb-liquid"></div><div class="orb-glass"></div>
-                <div class="orb-caption"><strong id="hud-mana">0</strong><span>MANA</span></div>
             </div>
         </section>
 
