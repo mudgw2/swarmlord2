@@ -1042,6 +1042,8 @@ async function buildWorldChunk(cx, cz) {
     }
     trees.count = placedTrees;
     trunks.count = placedTrees;
+    if (trees.instanceColor) trees.instanceColor.needsUpdate = true;
+    if (trunks.instanceColor) trunks.instanceColor.needsUpdate = true;
 
     trees.castShadow = true;
     trunks.castShadow = true;
