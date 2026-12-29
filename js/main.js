@@ -2713,6 +2713,8 @@ function animate() {
     updateMovement(delta);
     updateCamera();
     updateWorld();
+    worldEnvironment.update(delta, elapsedTime, player.position);
+    simulationLibraries?.update(delta, player.position);
     if (!escapeMenu || escapeMenu.classList.contains("hidden")) {
         updateMinionMatrices(delta);
     }
