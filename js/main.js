@@ -320,10 +320,10 @@ const worldWaterMaterial = new THREE.MeshStandardMaterial({
 
 const worldRiverMaterial = new THREE.MeshStandardMaterial({
     color: 0x397f91,
-    roughness: 0.3,
-    metalness: 0.02,
+    roughness: 0.18,
+    metalness: 0.08,
     transparent: true,
-    opacity: 0.88,
+    opacity: 0.94,
     depthWrite: false,
     side: THREE.DoubleSide
 });
@@ -399,10 +399,14 @@ const WATER_BASIN_FLOOR = WATER_BASIN_LEVEL - WATER_BASIN_DEPTH;
 // low-frequency world noise, so the channel remains continuous across chunks.
 function riverCenterX(z) {
     const broad = (valueNoise(9300, z + 1700, 520) -
-                   valueNoise(9300, 1700, 520)) * 260;
+                   valueNoise(9300, 1700, 520)) * 105;
     const meander = (valueNoise(-6400, z - 2300, 210) -
-                     valueNoise(-6400, -2300, 210)) * 105;
-    return 24 + broad * 0.42 + meander * 0.55 + Math.sin(z / 430) * 34;
+                     valueNoise(-6400, -2300, 210)) * 65;
+    // Several incommensurate bends prevent the channel reading as a line.
+    return 24 + broad + meander +
+        Math.sin(z / 118) * 24 +
+        Math.sin(z / 267 + 1.1) * 51 +
+        Math.sin(z / 590 - 0.7) * 78;
 }
 
 function riverDistanceAt(x, z) {
