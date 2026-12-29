@@ -843,6 +843,15 @@ function createWorldChunk(cx, cz) {
             if (slope > 1.05) continue;
 
             const biome = getBiome(wx, wz);
+
+            // Ground cover belongs on visibly green terrain, not the grey
+            // rocky highlands or other low-saturation ground surfaces.
+            const groundColor = getBiomeColor(wx, wz);
+            const groundHsl = { h: 0, s: 0, l: 0 };
+            groundColor.getHSL(groundHsl);
+            if (groundHsl.s < 0.16 ||
+                groundHsl.h < 0.17 || groundHsl.h > 0.43) continue;
+
             const woodland = forestSuitability(wx, wz);
             let biomeDensity = 0.84;
             if (biome === "meadow") biomeDensity = 0.96;
