@@ -43,7 +43,7 @@ declare(strict_types=1);
                 <div class="orb-caption"><strong id="hud-health">100</strong><span>HEALTH</span></div>
             </div>
             <div class="bottom-hud-center">
-                <div class="future-xp-track"><span>EXPERIENCE</span><i></i></div>
+                <div class="future-xp-track" role="progressbar" aria-label="Experience" aria-valuemin="0" aria-valuemax="100" aria-valuenow="0"><span id="hud-xp-value">0 / 100 XP</span><i id="hud-xp-fill"></i></div>
                 <div class="hotbar-placeholder" aria-label="Future ability hotbar">
                     <div class="hotbar-slot"><small>1</small><b>+</b></div><div class="hotbar-slot"><small>2</small><b>+</b></div><div class="hotbar-slot"><small>3</small><b>+</b></div><div class="hotbar-slot"><small>4</small><b>+</b></div><div class="hotbar-slot"><small>5</small><b>+</b></div><div class="hotbar-slot"><small>6</small><b>+</b></div><div class="hotbar-slot"><small>7</small><b>+</b></div><div class="hotbar-slot"><small>8</small><b>+</b></div>
                 </div>
