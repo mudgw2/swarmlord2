@@ -217,10 +217,14 @@ worldTreeMaterial.onBeforeCompile = shader => {
         #ifdef USE_INSTANCING
             float treeHeightFactor = clamp(position.y / 3.8, 0.0, 1.0);
             float treeWorldPhase = instanceMatrix[3].x * 0.071 + instanceMatrix[3].z * 0.053;
-            float treeSway = sin(uWindTime * 1.15 + treeWorldPhase)
-                           + 0.35 * sin(uWindTime * 1.9 + treeWorldPhase * 1.7);
-            transformed.x += treeSway * 0.16 * treeHeightFactor;
-            transformed.z += treeSway * 0.07 * treeHeightFactor;
+            float broadWind = sin(uWindTime * 0.48 + treeWorldPhase * 0.22);
+            float gustPulse = smoothstep(0.25, 0.95,
+                0.5 + 0.5 * sin(uWindTime * 0.27 + treeWorldPhase * 0.11 - 1.1));
+            float fineWind = sin(uWindTime * 1.35 + treeWorldPhase * 1.8);
+            float treeSway = broadWind * 0.62 + fineWind * 0.18 + gustPulse * 0.55;
+            float canopyBend = treeHeightFactor * treeHeightFactor;
+            transformed.x += treeSway * 0.19 * canopyBend;
+            transformed.z += (treeSway * 0.075 + broadWind * 0.035) * canopyBend;
         #endif`
     );
 };
