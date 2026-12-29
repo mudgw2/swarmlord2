@@ -22,6 +22,7 @@ export function createRenderPipeline(renderer, scene, camera) {
     composer.addPass(ambientOcclusion);
 
     const outline = new OutlinePass(size, scene, camera);
+    outline.enabled = false;
     outline.edgeStrength = 3.2;
     outline.edgeGlow = 0;
     outline.edgeThickness = 1.25;
@@ -77,6 +78,7 @@ export function createRenderPipeline(renderer, scene, camera) {
             if (!geometry) {
                 outlineProxy.visible = false;
                 outline.selectedObjects = [];
+                outline.enabled = false;
                 return;
             }
             if (outlineProxy.geometry !== geometry) outlineProxy.geometry = geometry;
@@ -85,10 +87,16 @@ export function createRenderPipeline(renderer, scene, camera) {
             outlineProxy.rotation.copy(rotation);
             outlineProxy.visible = true;
             outline.selectedObjects = [outlineProxy];
+            outline.enabled = true;
         },
         clearSelection() {
             outlineProxy.visible = false;
             outline.selectedObjects = [];
+            outline.enabled = false;
+        },
+        setCrowdLoad(count) {
+            // Keep screen-space AO for smaller groups; skip its full-screen cost in massive swarms.
+            ambientOcclusion.enabled = Number(count) <= 2500;
         },
         setDepthOfField(enabled) {
             depthOfField.enabled = Boolean(enabled);
