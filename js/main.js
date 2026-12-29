@@ -1317,7 +1317,7 @@ for (const [typeId, definition] of Object.entries(minionRendererDefinitions)) {
     mesh.receiveShadow = false;
     mesh.frustumCulled = false;
     scene.add(mesh);
-    minionRenderers.set(typeId, { mesh, ...definition, used: 0, colorKeys: [] });
+    minionRenderers.set(typeId, { mesh, ...definition, used: 0, colorKeys: [], pickIndices: [] });
 }
 const minionRendererFallback = minionRenderers.get("unassigned");
 
@@ -1540,6 +1540,29 @@ function setMinionCount(count) {
 
 const minionMatrixObject = new THREE.Object3D();
 
+// Pick instanced minions directly in the 3D viewport. The per-renderer
+// slot map resolves Three.js instance IDs back to the persistent roster ID.
+const minionPickRaycaster = new THREE.Raycaster();
+const minionPickPointer = new THREE.Vector2();
+const minionPickMeshes = [...minionRenderers.values()].map(entry => entry.mesh);
+canvas.addEventListener("click", event => {
+    if (event.button !== 0 || !currentMinionCount) return;
+    const rect = canvas.getBoundingClientRect();
+    if (!rect.width || !rect.height) return;
+    minionPickPointer.set(
+        ((event.clientX - rect.left) / rect.width) * 2 - 1,
+        -((event.clientY - rect.top) / rect.height) * 2 + 1
+    );
+    minionPickRaycaster.setFromCamera(minionPickPointer, camera);
+    const hits = minionPickRaycaster.intersectObjects(minionPickMeshes, false);
+    const hit = hits.find(item => Number.isInteger(item.instanceId));
+    if (!hit) return;
+    const renderer = [...minionRenderers.values()].find(entry => entry.mesh === hit.object);
+    const minionIndex = renderer?.pickIndices[hit.instanceId];
+    if (!Number.isInteger(minionIndex) || minionIndex < 0 || minionIndex >= currentMinionCount) return;
+    openMinionDetails("minion-" + (minionIndex + 1));
+});
+
 function updateMinionMatrices(delta = 1 / 60) {
     const updateStarted = performance.now();
     const matrixObject = minionMatrixObject;
@@ -1698,6 +1721,7 @@ function updateMinionMatrices(delta = 1 / 60) {
         matrixObject.rotation.set(0, data.heading, 0);
         const renderer = minionRenderers.get(minion?.type) || minionRendererFallback;
         const slot = renderer.used++;
+        renderer.pickIndices[slot] = i;
 
         const stageColor = getMinionStageColor(minion, renderer);
         const stageColorKey = stageColor.getHexString();
