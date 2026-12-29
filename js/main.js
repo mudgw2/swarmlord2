@@ -299,7 +299,7 @@ function valueNoise(x, z, scale) {
     return THREE.MathUtils.lerp(top, bottom, tz);
 }
 
-function terrainHeight(x, z) {
+function baseTerrainHeight(x, z) {
     const broad = (valueNoise(x, z, 190) - 0.5) * 2;
     const medium = (valueNoise(x + 300, z - 200, 85) - 0.5) * 2;
     const ridgeNoise = valueNoise(x - 850, z + 620, 115);
@@ -307,6 +307,28 @@ function terrainHeight(x, z) {
     const fine = (valueNoise(x - 500, z + 400, 30) - 0.5) * 2;
 
     return broad * 18 + medium * 7 + ridges * 10 - 5 + fine * 0.8;
+}
+
+// The temporary test pond is carved into the terrain itself. Its inner
+// floor is level, then blends smoothly back into the surrounding landscape.
+const WATER_BASIN_X = 0;
+const WATER_BASIN_Z = 45;
+const WATER_BASIN_FLOOR_RADIUS = 8.8;
+const WATER_BASIN_RIM_RADIUS = 16;
+const WATER_BASIN_DEPTH = 3.6;
+const WATER_BASIN_FLOOR = baseTerrainHeight(WATER_BASIN_X, WATER_BASIN_Z) - WATER_BASIN_DEPTH;
+
+function terrainHeight(x, z) {
+    const naturalHeight = baseTerrainHeight(x, z);
+    const distance = Math.hypot(x - WATER_BASIN_X, z - WATER_BASIN_Z);
+    if (distance >= WATER_BASIN_RIM_RADIUS) return naturalHeight;
+
+    const blend = THREE.MathUtils.smoothstep(
+        distance,
+        WATER_BASIN_FLOOR_RADIUS,
+        WATER_BASIN_RIM_RADIUS
+    );
+    return THREE.MathUtils.lerp(WATER_BASIN_FLOOR, naturalHeight, blend);
 }
 
 function getBiome(x, z) {
@@ -1255,7 +1277,7 @@ player.position.set(0, terrainHeight(0, 0), 0);
 
 // Temporary guaranteed water test pond.
 // Independent of natural basin generation and chunk loading.
-const worldWaterTestGeometry = new THREE.CircleGeometry(10, 48);
+const worldWaterTestGeometry = new THREE.CircleGeometry(8.8, 64);
 worldWaterTestGeometry.rotateX(-Math.PI / 2);
 
 const worldWaterTestPond = new THREE.Mesh(
@@ -1264,9 +1286,9 @@ const worldWaterTestPond = new THREE.Mesh(
 );
 
 worldWaterTestPond.position.set(
-    0,
-    terrainHeight(0, 45) + 0.25,
-    45
+    WATER_BASIN_X,
+    WATER_BASIN_FLOOR + 1.35,
+    WATER_BASIN_Z
 );
 
 worldWaterTestPond.renderOrder = 3;
