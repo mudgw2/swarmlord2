@@ -1292,13 +1292,30 @@ minions.frustumCulled = false;
 
 scene.add(minions);
 
-const selectedMinionGlow = new THREE.Mesh(
-    new THREE.TorusGeometry(0.62, 0.075, 8, 32),
-    new THREE.MeshBasicMaterial({ color: 0xffd84d, transparent: true, opacity: 0.95, depthWrite: false })
-);
-selectedMinionGlow.rotation.x = -Math.PI / 2;
+// Soft additive aura sprite that surrounds the selected minion's whole body.
+const glowCanvas = document.createElement("canvas");
+glowCanvas.width = 128;
+glowCanvas.height = 128;
+const glowContext = glowCanvas.getContext("2d");
+const glowGradient = glowContext.createRadialGradient(64, 64, 8, 64, 64, 62);
+glowGradient.addColorStop(0, "rgba(255,226,92,0.72)");
+glowGradient.addColorStop(0.28, "rgba(255,207,45,0.42)");
+glowGradient.addColorStop(0.58, "rgba(255,184,20,0.15)");
+glowGradient.addColorStop(1, "rgba(255,170,0,0)");
+glowContext.fillStyle = glowGradient;
+glowContext.fillRect(0, 0, 128, 128);
+const selectedGlowTexture = new THREE.CanvasTexture(glowCanvas);
+const selectedMinionGlow = new THREE.Sprite(new THREE.SpriteMaterial({
+    map: selectedGlowTexture,
+    color: 0xffed9a,
+    transparent: true,
+    opacity: 0.9,
+    blending: THREE.AdditiveBlending,
+    depthWrite: false
+}));
+selectedMinionGlow.scale.set(1.8, 2.15, 1);
 selectedMinionGlow.visible = false;
-selectedMinionGlow.renderOrder = 5;
+selectedMinionGlow.renderOrder = 4;
 scene.add(selectedMinionGlow);
 let selectedMinionInstance = -1;
 
@@ -1570,7 +1587,10 @@ function updateMinionMatrices(delta = 1 / 60) {
 
     if (selectedMinionInstance >= 0 && selectedMinionInstance < currentMinionCount) {
         const selectedPosition = minionPositions[selectedMinionInstance];
-        selectedMinionGlow.position.set(selectedPosition.x, selectedPosition.groundY + 0.035, selectedPosition.z);
+        const pulse = 1 + Math.sin(elapsedTime * 4.5) * 0.07;
+        selectedMinionGlow.position.set(selectedPosition.x, selectedPosition.groundY + 0.72, selectedPosition.z);
+        selectedMinionGlow.scale.set(1.8 * pulse, 2.15 * pulse, 1);
+        selectedMinionGlow.material.opacity = 0.78 + Math.sin(elapsedTime * 4.5) * 0.12;
         selectedMinionGlow.visible = true;
     } else {
         selectedMinionGlow.visible = false;
