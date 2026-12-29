@@ -60,7 +60,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
                         'chunkSize' => max(1, (int)($_POST['chunkSize'] ?? 128)),
                         'subdivisions' => max(1, (int)($_POST['subdivisions'] ?? 64)),
                         'loadRadius' => max(1, (int)($_POST['loadRadius'] ?? 4)),
-                        'unloadRadius' => max(1, (int)($_POST['unloadRadius'] ?? 5)),
+                        'unloadRadius' => max(max(1, (int)($_POST['loadRadius'] ?? 4)), (int)($_POST['unloadRadius'] ?? 5)),
                         'seed' => (int)($_POST['seed'] ?? 824731)
                     ]
                 ];
