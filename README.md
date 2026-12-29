@@ -1,43 +1,57 @@
-# SwarmLord II — Isometric Prototype
+# SwarmLord II
 
-SwarmLord II is an independent application. Its runtime JavaScript, CSS, data, and vendor dependencies are served from this project directory only. It contains no reference to `/swarmlord/`.
+SwarmLord II is an independent browser-based game. JavaScript dependencies are installed locally in this project and served by Apache; the game does not load runtime libraries from a CDN.
+
+## Requirements
+
+- PHP 8.2 or newer with the usual JSON/session support used by the admin interface.
+- Node.js 20 LTS or newer and npm 10 or newer for dependency installation only.
+- Apache (or another static/PHP web server) configured to serve this directory.
+
+Node.js is not required to run the game after the dependencies have been installed. Apache serves the browser modules directly from the local `node_modules` directory.
 
 ## Install
 
-1. Extract this directory as `/var/www/html/swarmlord2/`.
-2. Install the pinned local Three.js dependency once:
+1. Place this directory at `/var/www/html/swarmlord2/`.
+2. From the project root, install the pinned runtime dependencies:
 
    ```bash
    cd /var/www/html/swarmlord2
-   bash tools/install-three.sh
+   bash tools/install-dependencies.sh
    ```
 
-   This downloads Three.js r170 from the official npm package and places it inside this project at:
+   The script installs the exact direct dependency versions in `package.json` and creates/updates `package-lock.json`. Commit the generated lockfile to Git after the first install. Once that lockfile is committed, clean deployments should use `npm ci --omit=dev --no-audit --no-fund` (the installer automatically uses `npm ci` when a lockfile exists).
 
-   `assets/vendor/three/0.170.0/build/three.module.js`
+3. Ensure Apache can read the installed `node_modules` files.
+4. Open `http://your-server/swarmlord2/`.
 
-   The server needs outbound network access for this one-time download. After installation, the game runs using only local project files; it does not load libraries from a CDN or from the original SwarmLord directory.
+The dependencies are local. The browser import map resolves Three.js and its example add-ons from the same installed package, while Rapier and Yuka are imported from the project-local dependency directory. No Node.js server process is needed in production.
 
-3. Open `http://your-server/swarmlord2/`.
+## Dependencies
 
-If the server cannot access the internet, download the official `three` npm package version `0.170.0` on another machine and copy only `package/build/three.module.js` to the exact destination above.
+The versions are pinned exactly in `package.json`:
+
+- `three` 0.170.0 — rendering and post-processing add-ons.
+- `@dimforge/rapier3d-compat` 0.21.0 — physics library.
+- `yuka` 0.7.8 — steering and entity behaviors.
+
+Do not install a second copy of Three.js under a separate vendor directory. All game modules should resolve the same root `node_modules/three` package to avoid duplicate Three.js instances and incompatible object types.
 
 ## Current prototype
 
 - Orthographic isometric camera.
-- Procedural low-poly terrain generated from a 2D grid.
-- Procedural paths, trees, and rocks.
-- Controllable placeholder 3D commander.
-- Instanced minion population test: 100 through 5,000.
-- WASD / arrow-key movement and mouse-wheel zoom.
-- FPS display.
+- Procedural terrain, vegetation, water and streamed world chunks.
+- Instanced minion rendering and population testing up to 5,000 units.
+- Wildlife, basic swarm movement and attack commands.
+- Admin-controlled world generation settings.
 
 ## Controls
 
-- WASD or arrow keys: move.
+- WASD / arrow keys: move.
 - Mouse wheel: zoom.
-- Army buttons: change the instanced minion test population.
+- Army buttons: change the minion test population.
+- Left-click: select a minion, attack wildlife, or move the swarm.
 
-## Technical note
+## Troubleshooting
 
-The minion population test uses one `THREE.InstancedMesh`. It is a rendering stress test, not yet the final minion AI, combat, rank, or formation system. The terrain is currently a single procedural test area; chunk streaming and persistent world data are planned next.
+If the browser reports a 404 for a module under `/node_modules/`, confirm the install script completed successfully and that Apache is allowed to serve JavaScript files from that directory. If a package install fails, check Node/npm versions and outbound access to the npm registry, then rerun the installer.
