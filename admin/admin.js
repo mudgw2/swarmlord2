@@ -1,6 +1,6 @@
 (()=>{
 const parse=id=>JSON.parse(document.getElementById(id)?.textContent||'{}');
-const minionData=parse('minion-data'),classData=parse('class-data');
+const minionData=parse('minion-data'),classData=parse('class-data'),titleData=parse('title-data');
 const $=(tag,cls,text)=>{const n=document.createElement(tag);if(cls)n.className=cls;if(text!==undefined)n.textContent=text;return n};
 const input=(label,value,type='text',cls='')=>{const wrap=$('label','field '+cls,label),el=$('input');el.type=type;el.value=value??'';wrap.append(el);return wrap};
 const select=(label,value,options,cls='')=>{const wrap=$('label','field '+cls,label),el=$('select');options.forEach(o=>{const op=$('option','',o.label);op.value=o.value;el.append(op)});el.value=value??'';wrap.append(el);return wrap};
@@ -9,6 +9,7 @@ const values=card=>Object.fromEntries([...card.querySelectorAll('[data-key]')].f
 const types=Array.isArray(minionData.types)?minionData.types:[];
 const typeList=document.getElementById('type-list');
 const classList=document.getElementById('class-list');
+const titleList=document.getElementById('title-list');
 function renderStage(stage={},typeCard){
 const card=$('div','stage-card'),title=$('div','stage-title','Evolution Stage');
 const remove=button('Remove stage','remove-button',()=>card.remove());title.append(remove);card.append(title);
@@ -43,14 +44,30 @@ const skills=input('Starting skills (comma separated)',(item.startingSkills||[])
 function updateStages(){const chosen=typeSelect.querySelector('select').value;const found=types.find(t=>t.id===chosen);const el=stageSelect.querySelector('select');const keep=el.value;el.replaceChildren(...(found?.stages||[]).map(s=>{const o=$('option','',s.name||s.id);o.value=s.id;return o}));if([...el.options].some(o=>o.value===keep))el.value=keep;else if(el.options.length)el.selectedIndex=0;}
 typeSelect.querySelector('select').addEventListener('change',updateStages);updateStages();classList.append(card);
 }
-types.forEach(renderType);(classData.classes||[]).forEach(renderClass);
+types.forEach(renderType);(classData.classes||[]).forEach(renderClass);function renderTitles(){
+ const existing=Array.isArray(titleData.titles)?titleData.titles:[];
+ for(let tier=1;tier<=3;tier++){
+  const item=existing.find(x=>Number(x.tier)===tier)||{tier,name:'Tier '+tier+' Leader',minionTypeId:types[0]?.id||''};
+  const card=$('article','editor-card');card.dataset.titleTier=String(tier);
+  const top=$('div','card-top');top.append($('h3','','Leadership Tier '+tier));card.append(top);
+  const grid=$('div','field-grid');
+  const name=input('Display title',item.name||'','text');name.querySelector('input').dataset.key='name';grid.append(name);
+  const type=select('Associated minion type',item.minionTypeId||'',types.map(t=>({value:t.id,label:t.name||t.id})));type.querySelector('select').dataset.key='minionTypeId';grid.append(type);
+  card.append(grid);titleList.append(card);
+ }
+}
+renderTitles();
+
 document.getElementById('add-type')?.addEventListener('click',()=>renderType({id:'new-type',name:'New Minion Type',roles:[],stages:[]}));
 document.getElementById('add-class')?.addEventListener('click',()=>renderClass({id:'new-class',name:'New Player Class',startingQuantity:25,startingSkills:[],unlockedMinionTypes:[]}));
 document.querySelectorAll('[data-tab]').forEach(b=>b.addEventListener('click',()=>{document.querySelectorAll('[data-tab]').forEach(x=>x.classList.toggle('active',x===b));document.querySelectorAll('[data-panel]').forEach(p=>p.classList.toggle('active',p.dataset.panel===b.dataset.tab))}));
 document.querySelectorAll('.data-form').forEach(form=>form.addEventListener('submit',event=>{
 const kind=form.dataset.kind;
 let data;
-if(kind==='minion-types'){
+if(kind==='minion-titles'){
+ const result=[...titleList.querySelectorAll('[data-title-tier]')].map(card=>({tier:Number(card.dataset.titleTier),...values(card)}));
+ data={schemaVersion:1,titles:result};
+}else if(kind==='minion-types'){
 const result=[...typeList.querySelectorAll('[data-type]')].map(card=>{
 const base=values(card),stats={};card.querySelectorAll('[data-stat]').forEach(el=>stats[el.dataset.stat]=Number(el.value));
 const stages=[...card.querySelectorAll('[data-stage]')].map(s=>{const v=values(s);return {...v,order:Number(v.order)||1,nextStages:(v.nextStages||'').split(',').map(x=>x.trim()).filter(Boolean),abilities:(v.abilities||'').split(',').map(x=>x.trim()).filter(Boolean),stats:Object.fromEntries([...s.querySelectorAll('[data-stat]')].map(el=>[el.dataset.stat,Number(el.value)||0]))}});
