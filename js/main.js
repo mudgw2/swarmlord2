@@ -7,6 +7,7 @@ import { createWildlifeChunk, updateWildlifeChunk, disposeWildlifeChunk } from "
 import { createChunkDataCache } from "./chunk-cache.js";
 import { generateTerrainChunk } from "./chunk-generation.js";
 import { createProceduralMinionGeometry } from "./minion-geometry.js";
+import { mountMinionPreview } from "./minion-preview.js";
 
 "use strict";
 
@@ -2052,19 +2053,22 @@ const minionRendererDefinitions = {
         vertexColors: true
     },
     spider: {
-        geometry: new THREE.SphereGeometry(0.31, 7, 5),
+        geometry: createProceduralMinionGeometry("spider"),
         color: 0x55445f,
-        baseScale: [1.32, 0.62, 1.32]
+        baseScale: [1.18, 0.82, 1.18],
+        vertexColors: true
     },
     crow: {
-        geometry: new THREE.ConeGeometry(0.29, 0.82, 5),
+        geometry: createProceduralMinionGeometry("crow"),
         color: 0x252a30,
-        baseScale: [0.82, 1.05, 0.82]
+        baseScale: [1.0, 0.92, 1.0],
+        vertexColors: true
     },
     wolf: {
-        geometry: new THREE.CapsuleGeometry(0.22, 0.55, 3, 5),
+        geometry: createProceduralMinionGeometry("wolf"),
         color: 0x9a8870,
-        baseScale: [0.82, 0.78, 1.48]
+        baseScale: [1.0, 0.95, 1.25],
+        vertexColors: true
     },
 };
 for (const [typeId, definition] of Object.entries(minionRendererDefinitions)) {
@@ -2621,8 +2625,7 @@ function updateMinionMatrices(delta = 1 / 60) {
             0.85 * baseScale[1] * stageScale,
             0.85 * baseScale[2] * stageScale
         );
-        if (minion?.type === "crow") matrixObject.rotation.x = Math.PI / 2;
-        else matrixObject.rotation.x = 0;
+        matrixObject.rotation.x = 0;
         matrixObject.updateMatrix();
         renderer.mesh.setMatrixAt(slot, matrixObject.matrix);
     }
@@ -2652,7 +2655,7 @@ function updateMinionMatrices(delta = 1 / 60) {
                 0.85 * selectedBaseScale[1] * selectedStageScale,
                 0.85 * selectedBaseScale[2] * selectedStageScale
             ),
-            new THREE.Euler(selectedMinion?.type === "crow" ? Math.PI / 2 : 0, selectedPosition.heading, 0)
+            new THREE.Euler(0, selectedPosition.heading, 0)
         );
     } else {
         renderPipeline.clearSelection();
@@ -2971,6 +2974,11 @@ function openMinionDetails(id) {
     selectedMinionInstance = minionSlotById.get(id) ?? -1;
     document.getElementById("detail-title").textContent = "MINION PROFILE — " + getMinionDisplayName(minion);
     document.getElementById("detail-type").textContent = minion.type;
+    const previewHost = document.getElementById("detail-model-preview");
+    if (previewHost) {
+        const stageColor = (minionDefinitions.types || []).find(t => t.id === minion.type)?.stages?.find(s => s.id === minion.stageId)?.color || "#ffffff";
+        mountMinionPreview(previewHost, minion.type, stageColor);
+    }
     document.getElementById("detail-level").textContent = minion.level;
     document.getElementById("detail-evolution").textContent = "Stage " + minion.evolutionTier;
     document.getElementById("detail-xp").textContent = minion.xp.toLocaleString() + " XP";
