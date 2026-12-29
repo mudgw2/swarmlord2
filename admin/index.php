@@ -64,7 +64,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
                         'seed' => (int)($_POST['seed'] ?? 824731),
                         'vegetation' => $config['world']['vegetation'] ?? [
                             'forestCoverage' => 65, 'forestDensity' => 78, 'groveSize' => 65,
-                            'openCopses' => 32, 'treeSpacing' => 4.2, 'maxTreesPerChunk' => 1600
+                            'openCopses' => 32, 'treeSpacing' => 3.2, 'maxTreesPerChunk' => 3000
                         ]
                     ]
                 ];
@@ -80,8 +80,8 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
                     'forestDensity' => max(0, min(100, (int)($_POST['forestDensity'] ?? 78))),
                     'groveSize' => max(0, min(100, (int)($_POST['groveSize'] ?? 65))),
                     'openCopses' => max(0, min(100, (int)($_POST['openCopses'] ?? 32))),
-                    'treeSpacing' => max(2.5, min(8, (float)($_POST['treeSpacing'] ?? 4.2))),
-                    'maxTreesPerChunk' => max(300, min(4000, (int)($_POST['maxTreesPerChunk'] ?? 1600)))
+                    'treeSpacing' => max(2.2, min(8, (float)($_POST['treeSpacing'] ?? 3.2))),
+                    'maxTreesPerChunk' => max(300, min(5000, (int)($_POST['maxTreesPerChunk'] ?? 3000)))
                 ];
                 $newConfig['world'] = $worldSettings;
                 $encoded = json_encode($newConfig, JSON_PRETTY_PRINT | JSON_UNESCAPED_SLASHES);
@@ -150,8 +150,8 @@ $world = $config['world'] ?? [];
 <label>Forest density <span class="inline-note">Tree density inside suitable forest regions.</span><input name="forestDensity" type="range" min="0" max="100" value="<?=h((string)($world['vegetation']['forestDensity']??78))?>" oninput="this.nextElementSibling.value=this.value+'%'"><output><?=h((string)($world['vegetation']['forestDensity']??78))?>%</output></label>
 <label>Grove size <span class="inline-note">Controls the scale of dense stands and their clearings.</span><input name="groveSize" type="range" min="0" max="100" value="<?=h((string)($world['vegetation']['groveSize']??65))?>" oninput="this.nextElementSibling.value=this.value+'%'"><output><?=h((string)($world['vegetation']['groveSize']??65))?>%</output></label>
 <label>Open-land copses <span class="inline-note">Small tree groups in grassland and meadow.</span><input name="openCopses" type="range" min="0" max="100" value="<?=h((string)($world['vegetation']['openCopses']??32))?>" oninput="this.nextElementSibling.value=this.value+'%'"><output><?=h((string)($world['vegetation']['openCopses']??32))?>%</output></label>
-<label>Average tree spacing <span class="inline-note">Wider spacing reduces total trees and visual crowding.</span><input name="treeSpacing" type="number" min="2.5" max="8" step="0.1" value="<?=h((string)($world['vegetation']['treeSpacing']??4.2))?>"></label>
-<label>Maximum trees per chunk<input name="maxTreesPerChunk" type="number" min="300" max="4000" step="100" value="<?=h((string)($world['vegetation']['maxTreesPerChunk']??1600))?>"></label>
+<label>Average tree spacing <span class="inline-note">Wider spacing reduces total trees and visual crowding.</span><input name="treeSpacing" type="number" min="2.2" max="8" step="0.1" value="<?=h((string)($world['vegetation']['treeSpacing']??3.2))?>"></label>
+<label>Maximum trees per chunk<input name="maxTreesPerChunk" type="number" min="300" max="5000" step="100" value="<?=h((string)($world['vegetation']['maxTreesPerChunk']??3000))?>"></label>
 </div><div class="form-actions"><span>Vegetation settings are seed-stable. Reloading rebuilds the affected chunk cache.</span><button type="submit">Save World Settings</button></div></form></section>
 <section class="panel" data-panel="minions"><div class="section-heading"><div><h2>Minion Types & Evolution Stages</h2><p>Each type represents a species. Add stages and define how each stage evolves.</p></div><button type="button" class="add-button" id="add-type">＋ Add Minion Type</button></div>
 <form method="post" class="data-form" data-kind="minion-types"><input type="hidden" name="csrf" value="<?=h($csrf)?>"><input type="hidden" name="action" value="minion-types"><input type="hidden" name="payload">
