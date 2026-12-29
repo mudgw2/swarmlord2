@@ -1309,7 +1309,7 @@ const minionRendererDefinitions = {
 for (const [typeId, definition] of Object.entries(minionRendererDefinitions)) {
     const mesh = new THREE.InstancedMesh(
         definition.geometry,
-        new THREE.MeshStandardMaterial({ color: definition.color, roughness: 0.92 }),
+        new THREE.MeshStandardMaterial({ color: 0xffffff, roughness: 0.92 }),
         CONFIG.maxMinions
     );
     mesh.count = 0;
@@ -1321,10 +1321,19 @@ for (const [typeId, definition] of Object.entries(minionRendererDefinitions)) {
 }
 const minionRendererFallback = minionRenderers.get("unassigned");
 
-// Evolution stages use progressively darker instance tints. Keeping this as
-// per-instance color data preserves one instanced draw call per species.
-const minionStageColor = new THREE.Color();
-const MINION_STAGE_COLOR_FACTORS = [0, 1, 0.78, 0.60, 0.46];
+// Stage colors are stored in minion-types.json. Each stage gets its own
+// exact instance color while retaining one instanced draw call per species.
+const minionStageColorCache = new Map();
+function getMinionStageColor(minion, renderer) {
+    const type = (minionDefinitions?.types || []).find(item => item.id === minion?.type);
+    const stage = type?.stages?.find(item => item.id === minion?.stageId);
+    const hex = stage?.color || renderer.color || 0xffffff;
+    const key = String(hex).toLowerCase();
+    if (!minionStageColorCache.has(key)) {
+        minionStageColorCache.set(key, new THREE.Color(key));
+    }
+    return minionStageColorCache.get(key);
+}
 
 // Soft additive aura sprite that surrounds the selected minion's whole body.
 const glowCanvas = document.createElement("canvas");
@@ -1688,17 +1697,11 @@ function updateMinionMatrices(delta = 1 / 60) {
         const renderer = minionRenderers.get(minion?.type) || minionRendererFallback;
         const slot = renderer.used++;
 
-        const stageTier = THREE.MathUtils.clamp(
-            Math.floor(Number(minion?.evolutionTier) || 1),
-            1,
-            MINION_STAGE_COLOR_FACTORS.length - 1
-        );
-        if (renderer.colorKeys[slot] !== stageTier) {
-            renderer.mesh.setColorAt(
-                slot,
-                minionStageColor.setScalar(MINION_STAGE_COLOR_FACTORS[stageTier])
-            );
-            renderer.colorKeys[slot] = stageTier;
+        const stageColor = getMinionStageColor(minion, renderer);
+        const stageColorKey = stageColor.getHexString();
+        if (renderer.colorKeys[slot] !== stageColorKey) {
+            renderer.mesh.setColorAt(slot, stageColor);
+            renderer.colorKeys[slot] = stageColorKey;
             renderer.colorNeedsUpdate = true;
         }
 
