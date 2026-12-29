@@ -3211,6 +3211,7 @@ document.getElementById("menu-character")?.addEventListener("click", () => {
             startingStage: role.startingStage || "",
             startingQuantity: Math.max(0, Number(role.startingQuantity) || 0),
             secondaryMinions: [],
+            inventory: Array.from({ length: 10 }, () => null),
             startingSkills: Array.isArray(role.startingSkills) ? [...role.startingSkills] : [],
             createdAt: new Date().toISOString()
         };
@@ -3263,6 +3264,7 @@ function isFormElementFocused() {
 window.addEventListener("keydown", event => {
     if (event.code === "Escape" && !event.repeat) {
         event.preventDefault();
+        if (!document.getElementById("character-screen")?.classList.contains("hidden")) { toggleCharacterScreen(false); return; }
         if (escapeMenu?.classList.contains("hidden")) openEscapeMenu();
         else closeEscapeMenu();
         return;
@@ -3274,7 +3276,8 @@ window.addEventListener("keydown", event => {
         return;
     }
 
-    if (!escapeMenu?.classList.contains("hidden")) return;
+    if (event.code === "KeyC" && !event.repeat && escapeMenu?.classList.contains("hidden")) { event.preventDefault(); toggleCharacterScreen(); return; }
+    if (!escapeMenu?.classList.contains("hidden") || !document.getElementById("character-screen")?.classList.contains("hidden")) return;
     if (event.code === "KeyM" && !event.repeat) {
         event.preventDefault();
 
@@ -3657,6 +3660,41 @@ if (clearButton) {
         setMinionCount(0);
     });
 }
+
+function renderCharacterScreen() {
+    const character = activeCharacter || {};
+    const stats = character.stats || {};
+    const race = (playerRaces.races || []).find(item => item.id === character.raceId);
+    const role = (playerClasses.classes || []).find(item => item.id === character.classId);
+    const identity = document.getElementById("character-sheet-identity");
+    const statGrid = document.getElementById("character-sheet-stats");
+    const inventory = document.getElementById("character-inventory");
+    const title = document.getElementById("character-screen-title");
+    if (title) title.textContent = character.name || "Character";
+    if (identity) identity.innerHTML = '<strong>' + escapeHtml(character.name || "Unnamed") + '</strong><span>' + escapeHtml(race?.name || "Unknown Race") + ' · ' + escapeHtml(role?.name || "Unknown Class") + '</span><span>Level ' + Number(character.level || 1) + '</span>';
+    const values = [["Level",character.level??1],["Experience",character.xp??0],["Health",(stats.hp??stats.maxHp??100)+" / "+(stats.maxHp??100)],["Mana",(stats.mana??stats.maxMana??0)+" / "+(stats.maxMana??0)],["Attack",stats.attack??10],["Defense",stats.defense??5],["Speed",stats.speed??9],["Mana / Level",character.manaPerLevel??role?.manaPerLevel??0]];
+    if (statGrid) statGrid.innerHTML = values.map(([label,value]) => '<div class="character-stat"><span>'+escapeHtml(label)+'</span><strong>'+escapeHtml(String(value))+'</strong></div>').join("");
+    if (inventory) {
+        const slots = Array.isArray(character.inventory) ? character.inventory : [];
+        inventory.innerHTML = Array.from({length:10},(_,i) => '<div class="inventory-slot" data-slot="'+i+'"><small>'+(i+1)+'</small>'+(slots[i]?'<span>'+escapeHtml(slots[i].name||"Item")+'</span>':'<span class="slot-placeholder">EMPTY</span>')+'</div>').join("");
+    }
+}
+function toggleCharacterScreen(force) {
+    const screen = document.getElementById("character-screen");
+    if (!screen) return;
+    const show = typeof force === "boolean" ? force : screen.classList.contains("hidden");
+    if (show) {
+        if (!escapeMenu?.classList.contains("hidden")) closeEscapeMenu();
+        renderCharacterScreen();
+        screen.classList.remove("hidden");
+        keys.clear();
+    } else {
+        screen.classList.add("hidden");
+        keys.clear();
+    }
+}
+document.getElementById("character-screen-close")?.addEventListener("click", () => toggleCharacterScreen(false));
+document.getElementById("character-screen")?.addEventListener("click", event => { if (event.target.id === "character-screen") toggleCharacterScreen(false); });
 
 /* =========================================================
    HUD
