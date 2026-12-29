@@ -1253,6 +1253,7 @@ scene.add(worldWaterTestPond);
 
 const worldEnvironment = createWorldEnvironment({
     scene,
+    ambientFillLight,
     hemisphereLight,
     sunlight,
     waterMaterial: worldWaterMaterial,
