@@ -52,7 +52,7 @@ scene.background = new THREE.Color(0x171b20);
 scene.fog = new THREE.Fog(0x171b20, 220, 900);
 
 const camera = new THREE.OrthographicCamera(
-    -30, 30, 30, -30, 0.1, 400
+    -30, 30, 30, -30, 0.1, 5000
 );
 
 const cameraOffset = new THREE.Vector3(34, 38, 34);
