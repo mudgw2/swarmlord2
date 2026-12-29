@@ -24,6 +24,8 @@ export const LEADERSHIP = Object.freeze({
 
 export const PERSONALITY_TRAITS = Object.freeze({
     aggressive: { name: "Aggressive", description: "More eager to engage enemies.", effects: { aggression: 0.35 } },
+    predatory: { name: "Predatory", description: "Prioritizes isolated or weakened enemies.", effects: { woundedTargetPriority: 0.45, isolatedTargetPriority: 0.35 } },
+    vengeful: { name: "Vengeful", description: "Prioritizes enemies that recently attacked this minion.", effects: { attackerTargetPriority: 0.8 } },
     fearless: { name: "Fearless", description: "Holds its ground and moves decisively.", effects: { fearResistance: 1, speed: 1.08 } },
     guardian: { name: "Guardian", description: "Stays close to and prioritizes its assigned leader.", effects: { protectLeader: true } },
     devoted: { name: "Devoted", description: "Strongly favors protecting its assigned leader.", effects: { protectLeader: true, loyalty: 0.5 } },
@@ -137,6 +139,60 @@ export class MinionRoster {
             id: traitId,
             ...PERSONALITY_TRAITS[traitId]
         }));
+    }
+
+    getCombatProfile(id) {
+        const minion = this.require(id);
+        const has = trait => minion.personality.traits.includes(trait);
+        return {
+            aggression: has("aggressive") ? 1.35 : 1,
+            retreatThreshold: has("cowardly") ? 0.35 : has("cautious") ? 0.25 : 0.12,
+            fearResistance: has("fearless") ? 1 : 0,
+            protectLeader: has("guardian") || has("devoted"),
+            protectMaster: has("bodyguard"),
+            avoidFire: has("pyrophobic"),
+            stubbornness: has("stubborn") ? 0.4 : 0,
+            targetBias: {
+                wounded: has("predatory") ? 0.45 : 0,
+                isolated: has("predatory") ? 0.35 : 0,
+                recentAttacker: has("vengeful") ? 0.8 : 0
+            }
+        };
+    }
+
+    shouldRetreat(id, healthRatio, threatLevel = 0) {
+        const profile = this.getCombatProfile(id);
+        if (profile.fearResistance > 0) return false;
+        const danger = Math.max(0, Number(threatLevel) || 0);
+        const threshold = profile.retreatThreshold + Math.min(0.2, danger * 0.05);
+        return Number(healthRatio) <= threshold;
+    }
+
+    scoreCombatTarget(id, target, context = {}) {
+        const profile = this.getCombatProfile(id);
+        let score = 1 / Math.max(1, Number(target.distance) || 1);
+        const hpRatio = Math.max(0, Math.min(1, Number(target.healthRatio ?? 1)));
+        if (target.isolated) score += profile.targetBias.isolated;
+        score += (1 - hpRatio) * profile.targetBias.wounded;
+        if (target.recentAttacker === true) score += profile.targetBias.recentAttacker;
+        if (context.threatToLeader && profile.protectLeader) score += 0.5;
+        if (context.threatToMaster && profile.protectMaster) score += 0.75;
+        return score * profile.aggression;
+    }
+
+    chooseCombatTarget(id, targets, context = {}) {
+        if (!Array.isArray(targets) || !targets.length) return null;
+        let bestTarget = null;
+        let bestScore = -Infinity;
+        for (const target of targets) {
+            if (!target || target.alive === false) continue;
+            const score = this.scoreCombatTarget(id, target, context);
+            if (score > bestScore) {
+                bestScore = score;
+                bestTarget = target;
+            }
+        }
+        return bestTarget;
     }
 
     getLeadershipTitle(tier) {
