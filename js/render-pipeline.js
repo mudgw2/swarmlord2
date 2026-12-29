@@ -105,6 +105,10 @@ export function createRenderPipeline(renderer, scene, camera) {
         setDepthOfField(enabled) {
             depthOfField.enabled = Boolean(enabled);
         },
+        setDepthOfFieldFocus(distance) {
+            // BokehPass focus is measured along the camera view depth.
+            depthOfField.uniforms.focus.value = Math.max(0.1, Number(distance) || 0.1);
+        },
         getSize() {
             return { width: lastWidth, height: lastHeight };
         }
