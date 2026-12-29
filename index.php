@@ -37,6 +37,40 @@ declare(strict_types=1);
             <p class="panel-note">Instanced low-poly minions. These are test units, not finalized game entities.</p>
         </section>
 
+        <section id="player-bottom-hud" class="player-bottom-hud" aria-label="Player resources">
+            <div class="resource-orb health-orb" id="health-orb" title="Health">
+                <div class="orb-liquid"></div><div class="orb-glass"></div>
+                <div class="orb-caption"><strong id="hud-health">100</strong><span>HEALTH</span></div>
+            </div>
+            <div class="bottom-hud-center">
+                <div class="future-xp-track"><span>EXPERIENCE</span><i></i></div>
+                <div class="hotbar-placeholder" aria-label="Future ability hotbar">
+                    <div class="hotbar-slot"><small>1</small><b>+</b></div><div class="hotbar-slot"><small>2</small><b>+</b></div><div class="hotbar-slot"><small>3</small><b>+</b></div><div class="hotbar-slot"><small>4</small><b>+</b></div><div class="hotbar-slot"><small>5</small><b>+</b></div><div class="hotbar-slot"><small>6</small><b>+</b></div><div class="hotbar-slot"><small>7</small><b>+</b></div><div class="hotbar-slot"><small>8</small><b>+</b></div>
+                </div>
+            </div>
+            <div class="resource-orb mana-orb" id="mana-orb" title="Mana">
+                <div class="orb-liquid"></div><div class="orb-glass"></div>
+                <div class="orb-caption"><strong id="hud-mana">0</strong><span>MANA</span></div>
+            </div>
+        </section>
+
+        <section id="character-screen" class="character-screen hidden" role="dialog" aria-modal="true" aria-labelledby="character-screen-title">
+            <div class="character-sheet">
+                <header class="character-sheet-header">
+                    <div><div class="panel-heading">PLAYER PROFILE</div><h2 id="character-screen-title">Character</h2></div>
+                    <button type="button" id="character-screen-close" class="icon-button" aria-label="Close character screen">×</button>
+                </header>
+                <div class="character-sheet-identity" id="character-sheet-identity"></div>
+                <div class="character-sheet-content">
+                    <section class="sheet-section"><h3>ATTRIBUTES</h3><div id="character-sheet-stats" class="character-stat-grid"></div></section>
+                    <section class="sheet-section"><h3>INVENTORY <span>10 SLOTS</span></h3><div id="character-inventory" class="character-inventory">
+                        <div class="inventory-slot" data-slot="0"><small>1</small><span class="slot-placeholder">EMPTY</span></div><div class="inventory-slot" data-slot="1"><small>2</small><span class="slot-placeholder">EMPTY</span></div><div class="inventory-slot" data-slot="2"><small>3</small><span class="slot-placeholder">EMPTY</span></div><div class="inventory-slot" data-slot="3"><small>4</small><span class="slot-placeholder">EMPTY</span></div><div class="inventory-slot" data-slot="4"><small>5</small><span class="slot-placeholder">EMPTY</span></div><div class="inventory-slot" data-slot="5"><small>6</small><span class="slot-placeholder">EMPTY</span></div><div class="inventory-slot" data-slot="6"><small>7</small><span class="slot-placeholder">EMPTY</span></div><div class="inventory-slot" data-slot="7"><small>8</small><span class="slot-placeholder">EMPTY</span></div><div class="inventory-slot" data-slot="8"><small>9</small><span class="slot-placeholder">EMPTY</span></div><div class="inventory-slot" data-slot="9"><small>10</small><span class="slot-placeholder">EMPTY</span></div>
+                    </div><p class="inventory-note">No bags equipped · 10 base inventory slots. Item and equipment support will be added later.</p></section>
+                </div>
+                <footer class="character-sheet-footer">Press C or ESC to close</footer>
+            </div>
+        </section>
+
         <section id="world-map-panel" class="hud-panel world-map-panel hidden">
             <div class="world-map-heading">
                 <div class="panel-heading">WORLD MAP</div>
