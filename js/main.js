@@ -2830,6 +2830,55 @@ function updateWorldMap(force = false) {
 
     worldMapContext.putImageData(WORLD_MAP.imageData, 0, 0);
 
+    // Draw the same world-space river centerline used by terrain carving.
+    // At the widest map zoom the real river would be less than one pixel,
+    // so preserve a readable minimum cartographic width.
+    {
+        const riverStartZ = playerZ - radius;
+        const riverEndZ = playerZ + radius;
+        const riverStep = Math.max(4, worldUnitsPerPixel * 0.45);
+        const riverPoints = [];
+
+        for (let wz = riverStartZ; wz <= riverEndZ + riverStep; wz += riverStep) {
+            const wx = riverCenterX(wz);
+            const mapX = markerCenter + (wx - playerX) / worldUnitsPerPixel;
+            const mapY = markerCenter + (wz - playerZ) / worldUnitsPerPixel;
+            riverPoints.push([mapX, mapY]);
+        }
+
+        const riverWidth = Math.max(2.4, (9.8 / worldUnitsPerPixel));
+        worldMapContext.lineCap = "round";
+        worldMapContext.lineJoin = "round";
+        worldMapContext.beginPath();
+        riverPoints.forEach(([x, y], index) => {
+            if (index === 0) worldMapContext.moveTo(x, y);
+            else worldMapContext.lineTo(x, y);
+        });
+        worldMapContext.strokeStyle = "rgba(16, 39, 45, 0.9)";
+        worldMapContext.lineWidth = riverWidth + 2;
+        worldMapContext.stroke();
+
+        worldMapContext.beginPath();
+        riverPoints.forEach(([x, y], index) => {
+            if (index === 0) worldMapContext.moveTo(x, y);
+            else worldMapContext.lineTo(x, y);
+        });
+        worldMapContext.strokeStyle = "#397f91";
+        worldMapContext.lineWidth = riverWidth;
+        worldMapContext.stroke();
+
+        // Pale central glint separates the water from the dark bank at
+        // overview zoom without making the river unnaturally wide.
+        worldMapContext.beginPath();
+        riverPoints.forEach(([x, y], index) => {
+            if (index === 0) worldMapContext.moveTo(x, y);
+            else worldMapContext.lineTo(x, y);
+        });
+        worldMapContext.strokeStyle = "rgba(166, 213, 216, 0.52)";
+        worldMapContext.lineWidth = Math.max(0.7, riverWidth * 0.18);
+        worldMapContext.stroke();
+    }
+
     // Guaranteed test pond: same world coordinates as the 3D test mesh.
     const testPondMapX = markerCenter + (0 - playerX) / worldUnitsPerPixel;
     const testPondMapY = markerCenter + (45 - playerZ) / worldUnitsPerPixel;
