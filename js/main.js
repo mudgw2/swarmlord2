@@ -67,6 +67,16 @@ camera.updateMatrixWorld(true);
 
 const renderPipeline = createRenderPipeline(renderer, scene, camera);
 let simulationLibraries = null;
+let depthOfFieldEnabled = false;
+const depthOfFieldToggle = document.getElementById("dof-toggle");
+if (depthOfFieldToggle) {
+    depthOfFieldToggle.addEventListener("click", () => {
+        depthOfFieldEnabled = !depthOfFieldEnabled;
+        renderPipeline.setDepthOfField(depthOfFieldEnabled);
+        depthOfFieldToggle.setAttribute("aria-pressed", String(depthOfFieldEnabled));
+        depthOfFieldToggle.textContent = "CINEMATIC: " + (depthOfFieldEnabled ? "ON" : "OFF");
+    });
+}
 
 const clock = new THREE.Clock();
 
@@ -1510,6 +1520,7 @@ function setMinionCount(count) {
         0,
         CONFIG.maxMinions
     );
+    renderPipeline.setCrowdLoad(currentMinionCount);
 
     for (const renderer of minionRenderers.values()) { renderer.used = 0; renderer.mesh.count = 0; }
     minionRoster.ensureCount(currentMinionCount);
