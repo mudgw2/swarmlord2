@@ -253,21 +253,28 @@ const worldGrassGeometry = new THREE.BufferGeometry();
 {
     const positions = [];
     const indices = [];
-    for (let blade = 0; blade < 3; blade++) {
-        const angle = blade * Math.PI / 3;
+    // A tuft is a small colony of overlapping, tapered blades rather than
+    // three identical crossed planes. The varied lean gives it a natural crown.
+    const bladeCount = 9;
+    for (let blade = 0; blade < bladeCount; blade++) {
+        const angle = blade * 2.399963;
+        const radial = blade % 3 === 0 ? 0.02 : 0.075 + (blade % 2) * 0.035;
+        const height = 0.72 + ((blade * 7) % 5) * 0.075;
+        const lean = 0.10 + (blade % 4) * 0.025;
+        const width = 0.045 + (blade % 3) * 0.009;
         const ca = Math.cos(angle);
         const sa = Math.sin(angle);
         const base = positions.length / 3;
+        const centerX = Math.cos(angle) * radial;
+        const centerZ = Math.sin(angle) * radial;
         const points = [
-            [-0.075, 0, 0],
-            [ 0.075, 0, 0],
-            [ 0.018, 1.0, 0.09],
-            [-0.018, 1.0, 0.09]
+            [centerX - width * ca, 0, centerZ - width * sa],
+            [centerX + width * ca, 0, centerZ + width * sa],
+            [centerX + lean * ca, height * 0.72, centerZ + lean * sa],
+            [centerX + (lean + 0.012) * ca, height, centerZ + (lean + 0.012) * sa]
         ];
-        for (const [x, y, z] of points) {
-            positions.push(x * ca - z * sa, y, x * sa + z * ca);
-        }
-        indices.push(base, base + 1, base + 2, base, base + 2, base + 3);
+        for (const [x, y, z] of points) positions.push(x, y, z);
+        indices.push(base, base + 1, base + 2, base + 2, base + 1, base + 3);
     }
     worldGrassGeometry.setAttribute("position", new THREE.Float32BufferAttribute(positions, 3));
     worldGrassGeometry.setIndex(indices);
@@ -280,6 +287,26 @@ const worldGrassMaterial = new THREE.MeshStandardMaterial({
     vertexColors: false,
     side: THREE.DoubleSide
 });
+worldGrassMaterial.onBeforeCompile = shader => {
+    shader.uniforms.uWindTime = treeWindUniforms.uWindTime;
+    shader.vertexShader = shader.vertexShader.replace(
+        "#include <common>",
+        "#include <common>\\nuniform float uWindTime;"
+    );
+    shader.vertexShader = shader.vertexShader.replace(
+        "#include <begin_vertex>",
+        `#include <begin_vertex>
+        #ifdef USE_INSTANCING
+            float grassHeight = clamp(position.y, 0.0, 1.0);
+            float grassPhase = instanceMatrix[3].x * 0.13 + instanceMatrix[3].z * 0.11;
+            float grassSway = sin(uWindTime * 0.72 + grassPhase) * 0.055
+                            + sin(uWindTime * 0.31 + grassPhase * 0.47) * 0.035;
+            transformed.x += grassSway * grassHeight;
+            transformed.z += grassSway * 0.42 * grassHeight;
+        #endif`
+    );
+};
+worldGrassMaterial.customProgramCacheKey = () => "swarmlord-grass-wind-v2";
 
 const worldWaterMaterial = new THREE.MeshStandardMaterial({
     color: 0x397f91,
@@ -775,7 +802,7 @@ function createWorldChunk(cx, cz) {
     // the main minion silhouette for clear battlefield readability.
     // ---------------------------------------------------------
 
-    const grassCapacity = 900;
+    const grassCapacity = 3600;
     const grass = new THREE.InstancedMesh(
         worldGrassGeometry,
         worldGrassMaterial,
@@ -785,7 +812,10 @@ function createWorldChunk(cx, cz) {
     grass.castShadow = false;
     grass.receiveShadow = false;
 
-    const grassSpacing = 2.55;
+    // Fine candidate spacing creates a continuous ground-cover layer.
+    // Multi-scale fields form broad vegetation patches, dense clumps and
+    // naturally open pockets instead of evenly scattered isolated tufts.
+    const grassSpacing = 1.72;
     const grassMinX = Math.floor((cx * size - half) / grassSpacing);
     const grassMaxX = Math.ceil((cx * size + half) / grassSpacing);
     const grassMinZ = Math.floor((cz * size - half) / grassSpacing);
@@ -794,13 +824,14 @@ function createWorldChunk(cx, cz) {
     const grassColor = new THREE.Color();
 
     for (let gx = grassMinX; gx <= grassMaxX; gx++) {
+        if (placedGrass >= grassCapacity) break;
         for (let gz = grassMinZ; gz <= grassMaxZ; gz++) {
             if (placedGrass >= grassCapacity) break;
 
-            const wx = (gx + 0.18 +
-                worldHash(gx, gz, WORLD.seed + 901) * 0.64) * grassSpacing;
-            const wz = (gz + 0.18 +
-                worldHash(gx, gz, WORLD.seed + 902) * 0.64) * grassSpacing;
+            const jitterX = (worldHash(gx, gz, WORLD.seed + 901) - 0.5) * 0.72;
+            const jitterZ = (worldHash(gx, gz, WORLD.seed + 902) - 0.5) * 0.72;
+            const wx = (gx + 0.5 + jitterX) * grassSpacing;
+            const wz = (gz + 0.5 + jitterZ) * grassSpacing;
             const x = wx - cx * size;
             const z = wz - cz * size;
 
@@ -809,30 +840,47 @@ function createWorldChunk(cx, cz) {
             if (isInsideWaterTestExclusion(wx, wz)) continue;
 
             const slope = environmentalSlope(wx, wz, 2.5);
-            if (slope > 1.15) continue;
+            if (slope > 1.05) continue;
 
             const biome = getBiome(wx, wz);
             const woodland = forestSuitability(wx, wz);
-            let density = 0.42;
-            if (biome === "meadow") density = 0.82;
-            else if (biome === "grassland") density = 0.66;
-            else if (biome === "forest") density = 0.38 + woodland * 0.12;
-            else if (biome === "marsh") density = 0.48;
-            else if (biome === "highlands") density = 0.16;
+            let biomeDensity = 0.84;
+            if (biome === "meadow") biomeDensity = 0.96;
+            else if (biome === "grassland") biomeDensity = 0.88;
+            else if (biome === "forest") biomeDensity = 0.63 + woodland * 0.12;
+            else if (biome === "marsh") biomeDensity = 0.78;
+            else if (biome === "highlands") biomeDensity = 0.24;
 
-            const roll = worldHash(gx, gz, WORLD.seed + 903);
-            if (roll > density) continue;
+            // Broad patch field controls where vegetation takes hold;
+            // finer field creates irregular clumps within those patches.
+            const broadPatch = valueNoise(wx + 6200, wz - 5300, 38);
+            const localPatch = valueNoise(wx - 7400, wz + 6800, 13);
+            const finePatch = valueNoise(wx + 8100, wz + 2900, 5.5);
+            const patchStrength = THREE.MathUtils.smoothstep(
+                broadPatch * 0.62 + localPatch * 0.38,
+                0.34, 0.68
+            );
+            const clumpStrength = THREE.MathUtils.smoothstep(finePatch, 0.27, 0.72);
+            const patchDensity = 0.22 + patchStrength * 0.58 + clumpStrength * 0.20;
+            const selection = worldHash(gx, gz, WORLD.seed + 903);
+            if (selection > biomeDensity * patchDensity) continue;
 
+            // Keep the densest tall growth in distinct pockets and along
+            // damp woodland edges; most blades remain below minion knees.
+            const tallField = valueNoise(wx - 9200, wz + 1500, 18);
             const tallRoll = worldHash(gx, gz, WORLD.seed + 904);
-            const isTall = tallRoll > 0.87 &&
-                (biome === "meadow" || biome === "forest" || biome === "marsh");
+            const tallSuitability =
+                (biome === "meadow" ? 0.075 :
+                 biome === "forest" ? 0.045 :
+                 biome === "marsh" ? 0.11 : 0.012);
+            const isTall = tallField > 0.56 && tallRoll < tallSuitability;
 
             const height = isTall
-                ? 0.62 + worldHash(gx, gz, WORLD.seed + 905) * 0.22
-                : 0.30 + worldHash(gx, gz, WORLD.seed + 905) * 0.18;
-            const width = isTall ? 0.78 : 0.72;
+                ? 0.78 + worldHash(gx, gz, WORLD.seed + 905) * 0.24
+                : 0.38 + worldHash(gx, gz, WORLD.seed + 905) * 0.20;
+            const width = isTall ? 1.05 : 0.92;
 
-            object.position.set(x, terrainHeight(wx, wz) + 0.015, z);
+            object.position.set(x, terrainHeight(wx, wz) + 0.012, z);
             object.rotation.set(
                 0,
                 worldHash(gx, gz, WORLD.seed + 906) * Math.PI * 2,
@@ -842,12 +890,19 @@ function createWorldChunk(cx, cz) {
             object.updateMatrix();
             grass.setMatrixAt(placedGrass, object.matrix);
 
-            const variation = (worldHash(gx, gz, WORLD.seed + 907) - 0.5) * 0.16;
-            if (biome === "marsh") grassColor.setHSL(0.27 + variation * 0.12, 0.42, 0.31 + variation);
-            else if (biome === "forest") grassColor.setHSL(0.29 + variation * 0.12, 0.48, 0.25 + variation);
-            else if (biome === "highlands") grassColor.setHSL(0.24 + variation * 0.12, 0.28, 0.34 + variation);
-            else grassColor.setHSL(0.25 + variation * 0.12, 0.52, 0.34 + variation);
-            if (isTall) grassColor.offsetHSL(-0.015, -0.04, -0.025);
+            const variation = (worldHash(gx, gz, WORLD.seed + 907) - 0.5) * 0.10;
+            if (biome === "marsh") {
+                grassColor.setHSL(0.255 + variation * 0.10, 0.43, 0.29 + variation);
+            } else if (biome === "forest") {
+                grassColor.setHSL(0.285 + variation * 0.10, 0.47, 0.235 + variation);
+            } else if (biome === "highlands") {
+                grassColor.setHSL(0.22 + variation * 0.10, 0.25, 0.34 + variation);
+            } else if (biome === "meadow") {
+                grassColor.setHSL(0.245 + variation * 0.10, 0.48, 0.36 + variation);
+            } else {
+                grassColor.setHSL(0.265 + variation * 0.10, 0.49, 0.32 + variation);
+            }
+            if (isTall) grassColor.offsetHSL(-0.018, -0.035, -0.025);
             grass.setColorAt(placedGrass, grassColor);
             placedGrass++;
         }
