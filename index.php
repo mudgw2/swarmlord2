@@ -103,7 +103,7 @@ declare(strict_types=1);
                 <div><span>Defense</span><strong id="detail-defense">5</strong></div>
                 <div><span>Speed</span><strong id="detail-speed">13.5</strong></div>
                 <div><span>Intelligence</span><strong id="detail-intelligence">5</strong></div>
-                <div class="detail-personality-row"><span>Personality</span><strong id="detail-personality">Undetermined</strong></div>
+                <div class="detail-personality-row"><span>Personality Type</span><strong id="detail-personality">Undetermined</strong></div>
             </div>
             <label class="detail-label">Name <input id="detail-name" type="text" maxlength="32" placeholder="Give this minion a name"></label>
             <label class="detail-label">Leadership position
