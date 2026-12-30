@@ -4634,20 +4634,10 @@ async function captureScenePerformance() {
 
     const button = document.getElementById("scene-capture-button");
     try {
-        if (navigator.clipboard?.writeText && window.isSecureContext) {
-            await navigator.clipboard.writeText(json);
-        } else {
-            const textarea = document.createElement("textarea");
-            textarea.value = json;
-            textarea.setAttribute("readonly", "");
-            textarea.style.position = "fixed";
-            textarea.style.opacity = "0";
-            document.body.appendChild(textarea);
-            textarea.select();
-            const copied = document.execCommand("copy");
-            textarea.remove();
-            if (!copied) throw new Error("Clipboard copy was denied by the browser.");
+        if (!navigator.clipboard?.writeText || !window.isSecureContext) {
+            throw new Error("Clipboard API unavailable outside a secure browser context.");
         }
+        await navigator.clipboard.writeText(json);
 
         console.info("SwarmLord II compact scene performance capture copied to clipboard.", report);
         if (button) {
@@ -4659,14 +4649,91 @@ async function captureScenePerformance() {
             }, 1800);
         }
     } catch (error) {
-        console.warn("Could not copy scene performance report.", error);
+        console.warn("Automatic clipboard copy unavailable; opening manual copy dialog.", error);
+
+        const existingDialog = document.getElementById("scene-capture-copy-dialog");
+        existingDialog?.remove();
+
+        const overlay = document.createElement("div");
+        overlay.id = "scene-capture-copy-dialog";
+        overlay.setAttribute("role", "dialog");
+        overlay.setAttribute("aria-modal", "true");
+        overlay.setAttribute("aria-labelledby", "scene-capture-copy-title");
+        overlay.style.cssText = [
+            "position:fixed", "inset:0", "z-index:100000",
+            "display:flex", "align-items:center", "justify-content:center",
+            "padding:24px", "background:rgba(5,8,12,.82)",
+            "backdrop-filter:blur(8px)"
+        ].join(";");
+
+        const panel = document.createElement("section");
+        panel.style.cssText = [
+            "width:min(720px,100%)", "max-height:90vh", "display:flex",
+            "flex-direction:column", "gap:14px", "padding:22px",
+            "background:rgba(22,29,35,.98)", "color:#e6edf0",
+            "font:14px/1.5 system-ui,sans-serif",
+            "box-shadow:0 18px 70px rgba(0,0,0,.55)"
+        ].join(";");
+
+        const heading = document.createElement("h2");
+        heading.id = "scene-capture-copy-title";
+        heading.textContent = "SCENE REPORT READY";
+        heading.style.cssText = "margin:0;font-size:16px;letter-spacing:.12em;color:#d9c18b";
+
+        const instructions = document.createElement("p");
+        instructions.textContent = "Your browser blocked automatic clipboard access. The report is selected below. Press Ctrl+C (or Cmd+C), then close this window and paste the report into ChatGPT.";
+        instructions.style.cssText = "margin:0;color:#c4cdd2";
+
+        const textarea = document.createElement("textarea");
+        textarea.value = json;
+        textarea.setAttribute("aria-label", "Scene performance report");
+        textarea.setAttribute("readonly", "");
+        textarea.spellcheck = false;
+        textarea.style.cssText = [
+            "width:100%", "min-height:180px", "max-height:48vh",
+            "resize:vertical", "padding:12px", "box-sizing:border-box",
+            "background:rgba(5,10,14,.9)", "color:#e8f0f4",
+            "font:12px/1.45 ui-monospace,monospace",
+            "border:0", "outline:1px solid rgba(190,205,215,.25)"
+        ].join(";");
+
+        const footer = document.createElement("div");
+        footer.style.cssText = "display:flex;justify-content:flex-end;align-items:center;gap:10px";
+
+        const close = document.createElement("button");
+        close.type = "button";
+        close.textContent = "DONE";
+        close.style.cssText = "padding:10px 22px;background:rgba(145,165,175,.18);color:#fff;border:0;cursor:pointer;font-weight:700;letter-spacing:.08em";
+
+        const closeDialog = () => {
+            overlay.remove();
+            document.removeEventListener("keydown", onDialogKeydown);
+            if (button) button.focus();
+        };
+        const onDialogKeydown = event => {
+            if (event.key === "Escape") closeDialog();
+        };
+
+        close.addEventListener("click", closeDialog);
+        overlay.addEventListener("click", event => {
+            if (event.target === overlay) closeDialog();
+        });
+        document.addEventListener("keydown", onDialogKeydown);
+
+        footer.appendChild(close);
+        panel.append(heading, instructions, textarea, footer);
+        overlay.appendChild(panel);
+        document.body.appendChild(overlay);
+
+        requestAnimationFrame(() => {
+            textarea.focus();
+            textarea.select();
+            textarea.setSelectionRange(0, textarea.value.length);
+        });
+
         if (button) {
-            button.textContent = "COPY FAILED";
-            button.title = "Clipboard access failed. Check browser permissions.";
-            setTimeout(() => {
-                button.textContent = "CAPTURE SCENE";
-                button.title = "Copy compact scene performance diagnostics";
-            }, 2500);
+            button.textContent = "REPORT READY";
+            button.title = "Report opened for manual copying";
         }
     }
     return report;
