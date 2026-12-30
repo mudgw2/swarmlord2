@@ -1,0 +1,4348 @@
+{
+  "blender_version": "5.2.5 LTS",
+  "assets": [
+    {
+      "label": "Human_Male",
+      "path": "backups/converted/Human_Male.glb",
+      "exists": true,
+      "mesh_count": 4,
+      "armature_count": 1,
+      "meshes": [
+        {
+          "name": "Eyebrows",
+          "vertices": 646,
+          "polygons": 984,
+          "materials": [
+            "MI_Hair_1"
+          ],
+          "vertex_groups": 65
+        },
+        {
+          "name": "Eyes",
+          "vertices": 556,
+          "polygons": 768,
+          "materials": [
+            "MI_Eyes"
+          ],
+          "vertex_groups": 65
+        },
+        {
+          "name": "SuperHero_Male",
+          "vertices": 7281,
+          "polygons": 12566,
+          "materials": [
+            "MI_Superhero_Male"
+          ],
+          "vertex_groups": 65
+        },
+        {
+          "name": "Icosphere",
+          "vertices": 42,
+          "polygons": 80,
+          "materials": [],
+          "vertex_groups": 0
+        }
+      ],
+      "materials": [
+        "MI_Eyes",
+        "MI_Hair_1",
+        "MI_Superhero_Male"
+      ],
+      "actions": [],
+      "armature_name": "Armature",
+      "bone_count": 65,
+      "bones": [
+        {
+          "name": "root",
+          "parent": null,
+          "use_deform": true
+        },
+        {
+          "name": "pelvis",
+          "parent": "root",
+          "use_deform": true
+        },
+        {
+          "name": "spine_01",
+          "parent": "pelvis",
+          "use_deform": true
+        },
+        {
+          "name": "spine_02",
+          "parent": "spine_01",
+          "use_deform": true
+        },
+        {
+          "name": "spine_03",
+          "parent": "spine_02",
+          "use_deform": true
+        },
+        {
+          "name": "clavicle_l",
+          "parent": "spine_03",
+          "use_deform": true
+        },
+        {
+          "name": "upperarm_l",
+          "parent": "clavicle_l",
+          "use_deform": true
+        },
+        {
+          "name": "lowerarm_l",
+          "parent": "upperarm_l",
+          "use_deform": true
+        },
+        {
+          "name": "hand_l",
+          "parent": "lowerarm_l",
+          "use_deform": true
+        },
+        {
+          "name": "index_01_l",
+          "parent": "hand_l",
+          "use_deform": true
+        },
+        {
+          "name": "index_02_l",
+          "parent": "index_01_l",
+          "use_deform": true
+        },
+        {
+          "name": "index_03_l",
+          "parent": "index_02_l",
+          "use_deform": true
+        },
+        {
+          "name": "index_04_leaf_l",
+          "parent": "index_03_l",
+          "use_deform": true
+        },
+        {
+          "name": "middle_01_l",
+          "parent": "hand_l",
+          "use_deform": true
+        },
+        {
+          "name": "middle_02_l",
+          "parent": "middle_01_l",
+          "use_deform": true
+        },
+        {
+          "name": "middle_03_l",
+          "parent": "middle_02_l",
+          "use_deform": true
+        },
+        {
+          "name": "middle_04_leaf_l",
+          "parent": "middle_03_l",
+          "use_deform": true
+        },
+        {
+          "name": "pinky_01_l",
+          "parent": "hand_l",
+          "use_deform": true
+        },
+        {
+          "name": "pinky_02_l",
+          "parent": "pinky_01_l",
+          "use_deform": true
+        },
+        {
+          "name": "pinky_03_l",
+          "parent": "pinky_02_l",
+          "use_deform": true
+        },
+        {
+          "name": "pinky_04_leaf_l",
+          "parent": "pinky_03_l",
+          "use_deform": true
+        },
+        {
+          "name": "ring_01_l",
+          "parent": "hand_l",
+          "use_deform": true
+        },
+        {
+          "name": "ring_02_l",
+          "parent": "ring_01_l",
+          "use_deform": true
+        },
+        {
+          "name": "ring_03_l",
+          "parent": "ring_02_l",
+          "use_deform": true
+        },
+        {
+          "name": "ring_04_leaf_l",
+          "parent": "ring_03_l",
+          "use_deform": true
+        },
+        {
+          "name": "thumb_01_l",
+          "parent": "hand_l",
+          "use_deform": true
+        },
+        {
+          "name": "thumb_02_l",
+          "parent": "thumb_01_l",
+          "use_deform": true
+        },
+        {
+          "name": "thumb_03_l",
+          "parent": "thumb_02_l",
+          "use_deform": true
+        },
+        {
+          "name": "thumb_04_leaf_l",
+          "parent": "thumb_03_l",
+          "use_deform": true
+        },
+        {
+          "name": "clavicle_r",
+          "parent": "spine_03",
+          "use_deform": true
+        },
+        {
+          "name": "upperarm_r",
+          "parent": "clavicle_r",
+          "use_deform": true
+        },
+        {
+          "name": "lowerarm_r",
+          "parent": "upperarm_r",
+          "use_deform": true
+        },
+        {
+          "name": "hand_r",
+          "parent": "lowerarm_r",
+          "use_deform": true
+        },
+        {
+          "name": "index_01_r",
+          "parent": "hand_r",
+          "use_deform": true
+        },
+        {
+          "name": "index_02_r",
+          "parent": "index_01_r",
+          "use_deform": true
+        },
+        {
+          "name": "index_03_r",
+          "parent": "index_02_r",
+          "use_deform": true
+        },
+        {
+          "name": "index_04_leaf_r",
+          "parent": "index_03_r",
+          "use_deform": true
+        },
+        {
+          "name": "middle_01_r",
+          "parent": "hand_r",
+          "use_deform": true
+        },
+        {
+          "name": "middle_02_r",
+          "parent": "middle_01_r",
+          "use_deform": true
+        },
+        {
+          "name": "middle_03_r",
+          "parent": "middle_02_r",
+          "use_deform": true
+        },
+        {
+          "name": "middle_04_leaf_r",
+          "parent": "middle_03_r",
+          "use_deform": true
+        },
+        {
+          "name": "pinky_01_r",
+          "parent": "hand_r",
+          "use_deform": true
+        },
+        {
+          "name": "pinky_02_r",
+          "parent": "pinky_01_r",
+          "use_deform": true
+        },
+        {
+          "name": "pinky_03_r",
+          "parent": "pinky_02_r",
+          "use_deform": true
+        },
+        {
+          "name": "pinky_04_leaf_r",
+          "parent": "pinky_03_r",
+          "use_deform": true
+        },
+        {
+          "name": "ring_01_r",
+          "parent": "hand_r",
+          "use_deform": true
+        },
+        {
+          "name": "ring_02_r",
+          "parent": "ring_01_r",
+          "use_deform": true
+        },
+        {
+          "name": "ring_03_r",
+          "parent": "ring_02_r",
+          "use_deform": true
+        },
+        {
+          "name": "ring_04_leaf_r",
+          "parent": "ring_03_r",
+          "use_deform": true
+        },
+        {
+          "name": "thumb_01_r",
+          "parent": "hand_r",
+          "use_deform": true
+        },
+        {
+          "name": "thumb_02_r",
+          "parent": "thumb_01_r",
+          "use_deform": true
+        },
+        {
+          "name": "thumb_03_r",
+          "parent": "thumb_02_r",
+          "use_deform": true
+        },
+        {
+          "name": "thumb_04_leaf_r",
+          "parent": "thumb_03_r",
+          "use_deform": true
+        },
+        {
+          "name": "neck_01",
+          "parent": "spine_03",
+          "use_deform": true
+        },
+        {
+          "name": "Head",
+          "parent": "neck_01",
+          "use_deform": true
+        },
+        {
+          "name": "thigh_l",
+          "parent": "pelvis",
+          "use_deform": true
+        },
+        {
+          "name": "calf_l",
+          "parent": "thigh_l",
+          "use_deform": true
+        },
+        {
+          "name": "foot_l",
+          "parent": "calf_l",
+          "use_deform": true
+        },
+        {
+          "name": "ball_l",
+          "parent": "foot_l",
+          "use_deform": true
+        },
+        {
+          "name": "ball_leaf_l",
+          "parent": "ball_l",
+          "use_deform": true
+        },
+        {
+          "name": "thigh_r",
+          "parent": "pelvis",
+          "use_deform": true
+        },
+        {
+          "name": "calf_r",
+          "parent": "thigh_r",
+          "use_deform": true
+        },
+        {
+          "name": "foot_r",
+          "parent": "calf_r",
+          "use_deform": true
+        },
+        {
+          "name": "ball_r",
+          "parent": "foot_r",
+          "use_deform": true
+        },
+        {
+          "name": "ball_leaf_r",
+          "parent": "ball_r",
+          "use_deform": true
+        }
+      ],
+      "armature_scale": [
+        1.0,
+        1.0,
+        1.0
+      ],
+      "dimensions": [
+        1.90212,
+        2.0,
+        2.81008
+      ],
+      "bounds_min": [
+        -0.95106,
+        -1.0,
+        -1.0
+      ],
+      "bounds_max": [
+        0.95106,
+        1.0,
+        1.81008
+      ]
+    },
+    {
+      "label": "Human_Female",
+      "path": "backups/converted/Human_Female.glb",
+      "exists": true,
+      "mesh_count": 5,
+      "armature_count": 1,
+      "meshes": [
+        {
+          "name": "Eyebrows",
+          "vertices": 912,
+          "polygons": 1480,
+          "materials": [
+            "MI_Hair_2"
+          ],
+          "vertex_groups": 65
+        },
+        {
+          "name": "Eyes",
+          "vertices": 556,
+          "polygons": 768,
+          "materials": [
+            "MI_Eyes"
+          ],
+          "vertex_groups": 65
+        },
+        {
+          "name": "Superhero_Female",
+          "vertices": 7376,
+          "polygons": 12812,
+          "materials": [
+            "MI_Superhero_Female"
+          ],
+          "vertex_groups": 65
+        },
+        {
+          "name": "Icosphere",
+          "vertices": 42,
+          "polygons": 80,
+          "materials": [],
+          "vertex_groups": 0
+        },
+        {
+          "name": "Icosphere.001",
+          "vertices": 42,
+          "polygons": 80,
+          "materials": [],
+          "vertex_groups": 0
+        }
+      ],
+      "materials": [
+        "MI_Eyes",
+        "MI_Hair_2",
+        "MI_Superhero_Female"
+      ],
+      "actions": [],
+      "armature_name": "Armature",
+      "bone_count": 65,
+      "bones": [
+        {
+          "name": "root",
+          "parent": null,
+          "use_deform": true
+        },
+        {
+          "name": "pelvis",
+          "parent": "root",
+          "use_deform": true
+        },
+        {
+          "name": "spine_01",
+          "parent": "pelvis",
+          "use_deform": true
+        },
+        {
+          "name": "spine_02",
+          "parent": "spine_01",
+          "use_deform": true
+        },
+        {
+          "name": "spine_03",
+          "parent": "spine_02",
+          "use_deform": true
+        },
+        {
+          "name": "clavicle_l",
+          "parent": "spine_03",
+          "use_deform": true
+        },
+        {
+          "name": "upperarm_l",
+          "parent": "clavicle_l",
+          "use_deform": true
+        },
+        {
+          "name": "lowerarm_l",
+          "parent": "upperarm_l",
+          "use_deform": true
+        },
+        {
+          "name": "hand_l",
+          "parent": "lowerarm_l",
+          "use_deform": true
+        },
+        {
+          "name": "index_01_l",
+          "parent": "hand_l",
+          "use_deform": true
+        },
+        {
+          "name": "index_02_l",
+          "parent": "index_01_l",
+          "use_deform": true
+        },
+        {
+          "name": "index_03_l",
+          "parent": "index_02_l",
+          "use_deform": true
+        },
+        {
+          "name": "index_04_leaf_l",
+          "parent": "index_03_l",
+          "use_deform": true
+        },
+        {
+          "name": "middle_01_l",
+          "parent": "hand_l",
+          "use_deform": true
+        },
+        {
+          "name": "middle_02_l",
+          "parent": "middle_01_l",
+          "use_deform": true
+        },
+        {
+          "name": "middle_03_l",
+          "parent": "middle_02_l",
+          "use_deform": true
+        },
+        {
+          "name": "middle_04_leaf_l",
+          "parent": "middle_03_l",
+          "use_deform": true
+        },
+        {
+          "name": "pinky_01_l",
+          "parent": "hand_l",
+          "use_deform": true
+        },
+        {
+          "name": "pinky_02_l",
+          "parent": "pinky_01_l",
+          "use_deform": true
+        },
+        {
+          "name": "pinky_03_l",
+          "parent": "pinky_02_l",
+          "use_deform": true
+        },
+        {
+          "name": "pinky_04_leaf_l",
+          "parent": "pinky_03_l",
+          "use_deform": true
+        },
+        {
+          "name": "ring_01_l",
+          "parent": "hand_l",
+          "use_deform": true
+        },
+        {
+          "name": "ring_02_l",
+          "parent": "ring_01_l",
+          "use_deform": true
+        },
+        {
+          "name": "ring_03_l",
+          "parent": "ring_02_l",
+          "use_deform": true
+        },
+        {
+          "name": "ring_04_leaf_l",
+          "parent": "ring_03_l",
+          "use_deform": true
+        },
+        {
+          "name": "thumb_01_l",
+          "parent": "hand_l",
+          "use_deform": true
+        },
+        {
+          "name": "thumb_02_l",
+          "parent": "thumb_01_l",
+          "use_deform": true
+        },
+        {
+          "name": "thumb_03_l",
+          "parent": "thumb_02_l",
+          "use_deform": true
+        },
+        {
+          "name": "thumb_04_leaf_l",
+          "parent": "thumb_03_l",
+          "use_deform": true
+        },
+        {
+          "name": "clavicle_r",
+          "parent": "spine_03",
+          "use_deform": true
+        },
+        {
+          "name": "upperarm_r",
+          "parent": "clavicle_r",
+          "use_deform": true
+        },
+        {
+          "name": "lowerarm_r",
+          "parent": "upperarm_r",
+          "use_deform": true
+        },
+        {
+          "name": "hand_r",
+          "parent": "lowerarm_r",
+          "use_deform": true
+        },
+        {
+          "name": "index_01_r",
+          "parent": "hand_r",
+          "use_deform": true
+        },
+        {
+          "name": "index_02_r",
+          "parent": "index_01_r",
+          "use_deform": true
+        },
+        {
+          "name": "index_03_r",
+          "parent": "index_02_r",
+          "use_deform": true
+        },
+        {
+          "name": "index_04_leaf_r",
+          "parent": "index_03_r",
+          "use_deform": true
+        },
+        {
+          "name": "middle_01_r",
+          "parent": "hand_r",
+          "use_deform": true
+        },
+        {
+          "name": "middle_02_r",
+          "parent": "middle_01_r",
+          "use_deform": true
+        },
+        {
+          "name": "middle_03_r",
+          "parent": "middle_02_r",
+          "use_deform": true
+        },
+        {
+          "name": "middle_04_leaf_r",
+          "parent": "middle_03_r",
+          "use_deform": true
+        },
+        {
+          "name": "pinky_01_r",
+          "parent": "hand_r",
+          "use_deform": true
+        },
+        {
+          "name": "pinky_02_r",
+          "parent": "pinky_01_r",
+          "use_deform": true
+        },
+        {
+          "name": "pinky_03_r",
+          "parent": "pinky_02_r",
+          "use_deform": true
+        },
+        {
+          "name": "pinky_04_leaf_r",
+          "parent": "pinky_03_r",
+          "use_deform": true
+        },
+        {
+          "name": "ring_01_r",
+          "parent": "hand_r",
+          "use_deform": true
+        },
+        {
+          "name": "ring_02_r",
+          "parent": "ring_01_r",
+          "use_deform": true
+        },
+        {
+          "name": "ring_03_r",
+          "parent": "ring_02_r",
+          "use_deform": true
+        },
+        {
+          "name": "ring_04_leaf_r",
+          "parent": "ring_03_r",
+          "use_deform": true
+        },
+        {
+          "name": "thumb_01_r",
+          "parent": "hand_r",
+          "use_deform": true
+        },
+        {
+          "name": "thumb_02_r",
+          "parent": "thumb_01_r",
+          "use_deform": true
+        },
+        {
+          "name": "thumb_03_r",
+          "parent": "thumb_02_r",
+          "use_deform": true
+        },
+        {
+          "name": "thumb_04_leaf_r",
+          "parent": "thumb_03_r",
+          "use_deform": true
+        },
+        {
+          "name": "neck_01",
+          "parent": "spine_03",
+          "use_deform": true
+        },
+        {
+          "name": "Head",
+          "parent": "neck_01",
+          "use_deform": true
+        },
+        {
+          "name": "thigh_l",
+          "parent": "pelvis",
+          "use_deform": true
+        },
+        {
+          "name": "calf_l",
+          "parent": "thigh_l",
+          "use_deform": true
+        },
+        {
+          "name": "foot_l",
+          "parent": "calf_l",
+          "use_deform": true
+        },
+        {
+          "name": "ball_l",
+          "parent": "foot_l",
+          "use_deform": true
+        },
+        {
+          "name": "ball_leaf_l",
+          "parent": "ball_l",
+          "use_deform": true
+        },
+        {
+          "name": "thigh_r",
+          "parent": "pelvis",
+          "use_deform": true
+        },
+        {
+          "name": "calf_r",
+          "parent": "thigh_r",
+          "use_deform": true
+        },
+        {
+          "name": "foot_r",
+          "parent": "calf_r",
+          "use_deform": true
+        },
+        {
+          "name": "ball_r",
+          "parent": "foot_r",
+          "use_deform": true
+        },
+        {
+          "name": "ball_leaf_r",
+          "parent": "ball_r",
+          "use_deform": true
+        }
+      ],
+      "armature_scale": [
+        1.0,
+        1.0,
+        1.0
+      ],
+      "dimensions": [
+        1.90212,
+        2.0,
+        2.76664
+      ],
+      "bounds_min": [
+        -0.95106,
+        -1.0,
+        -1.0
+      ],
+      "bounds_max": [
+        0.95106,
+        1.0,
+        1.76664
+      ]
+    },
+    {
+      "label": "Elf_Male",
+      "path": "backups/Elf_Male.glb",
+      "exists": true,
+      "mesh_count": 7,
+      "armature_count": 1,
+      "meshes": [
+        {
+          "name": "Elf_Male_Body",
+          "vertices": 5673,
+          "polygons": 9710,
+          "materials": [
+            "MI_Elf_Male"
+          ],
+          "vertex_groups": 65
+        },
+        {
+          "name": "Elf_Male_Eyes",
+          "vertices": 452,
+          "polygons": 768,
+          "materials": [
+            "MI_Eyes_Green"
+          ],
+          "vertex_groups": 65
+        },
+        {
+          "name": "Elf_Male_Hair",
+          "vertices": 1414,
+          "polygons": 2065,
+          "materials": [
+            "MI_FantasyHair"
+          ],
+          "vertex_groups": 65
+        },
+        {
+          "name": "Elf_Male_Horns",
+          "vertices": 416,
+          "polygons": 610,
+          "materials": [
+            "MI_FantasyHair"
+          ],
+          "vertex_groups": 65
+        },
+        {
+          "name": "Icosphere",
+          "vertices": 42,
+          "polygons": 80,
+          "materials": [],
+          "vertex_groups": 0
+        },
+        {
+          "name": "Icosphere.001",
+          "vertices": 42,
+          "polygons": 80,
+          "materials": [],
+          "vertex_groups": 0
+        },
+        {
+          "name": "Icosphere.002",
+          "vertices": 42,
+          "polygons": 80,
+          "materials": [],
+          "vertex_groups": 0
+        }
+      ],
+      "materials": [
+        "MI_Elf_Male",
+        "MI_Eyes_Green",
+        "MI_FantasyHair"
+      ],
+      "actions": [],
+      "armature_name": "Armature",
+      "bone_count": 65,
+      "bones": [
+        {
+          "name": "root",
+          "parent": null,
+          "use_deform": true
+        },
+        {
+          "name": "pelvis",
+          "parent": "root",
+          "use_deform": true
+        },
+        {
+          "name": "spine_01",
+          "parent": "pelvis",
+          "use_deform": true
+        },
+        {
+          "name": "spine_02",
+          "parent": "spine_01",
+          "use_deform": true
+        },
+        {
+          "name": "spine_03",
+          "parent": "spine_02",
+          "use_deform": true
+        },
+        {
+          "name": "neck_01",
+          "parent": "spine_03",
+          "use_deform": true
+        },
+        {
+          "name": "Head",
+          "parent": "neck_01",
+          "use_deform": true
+        },
+        {
+          "name": "clavicle_l",
+          "parent": "spine_03",
+          "use_deform": true
+        },
+        {
+          "name": "upperarm_l",
+          "parent": "clavicle_l",
+          "use_deform": true
+        },
+        {
+          "name": "lowerarm_l",
+          "parent": "upperarm_l",
+          "use_deform": true
+        },
+        {
+          "name": "hand_l",
+          "parent": "lowerarm_l",
+          "use_deform": true
+        },
+        {
+          "name": "index_01_l",
+          "parent": "hand_l",
+          "use_deform": true
+        },
+        {
+          "name": "index_02_l",
+          "parent": "index_01_l",
+          "use_deform": true
+        },
+        {
+          "name": "index_03_l",
+          "parent": "index_02_l",
+          "use_deform": true
+        },
+        {
+          "name": "index_04_leaf_l",
+          "parent": "index_03_l",
+          "use_deform": true
+        },
+        {
+          "name": "middle_01_l",
+          "parent": "hand_l",
+          "use_deform": true
+        },
+        {
+          "name": "middle_02_l",
+          "parent": "middle_01_l",
+          "use_deform": true
+        },
+        {
+          "name": "middle_03_l",
+          "parent": "middle_02_l",
+          "use_deform": true
+        },
+        {
+          "name": "middle_04_leaf_l",
+          "parent": "middle_03_l",
+          "use_deform": true
+        },
+        {
+          "name": "pinky_01_l",
+          "parent": "hand_l",
+          "use_deform": true
+        },
+        {
+          "name": "pinky_02_l",
+          "parent": "pinky_01_l",
+          "use_deform": true
+        },
+        {
+          "name": "pinky_03_l",
+          "parent": "pinky_02_l",
+          "use_deform": true
+        },
+        {
+          "name": "pinky_04_leaf_l",
+          "parent": "pinky_03_l",
+          "use_deform": true
+        },
+        {
+          "name": "ring_01_l",
+          "parent": "hand_l",
+          "use_deform": true
+        },
+        {
+          "name": "ring_02_l",
+          "parent": "ring_01_l",
+          "use_deform": true
+        },
+        {
+          "name": "ring_03_l",
+          "parent": "ring_02_l",
+          "use_deform": true
+        },
+        {
+          "name": "ring_04_leaf_l",
+          "parent": "ring_03_l",
+          "use_deform": true
+        },
+        {
+          "name": "thumb_01_l",
+          "parent": "hand_l",
+          "use_deform": true
+        },
+        {
+          "name": "thumb_02_l",
+          "parent": "thumb_01_l",
+          "use_deform": true
+        },
+        {
+          "name": "thumb_03_l",
+          "parent": "thumb_02_l",
+          "use_deform": true
+        },
+        {
+          "name": "thumb_04_leaf_l",
+          "parent": "thumb_03_l",
+          "use_deform": true
+        },
+        {
+          "name": "clavicle_r",
+          "parent": "spine_03",
+          "use_deform": true
+        },
+        {
+          "name": "upperarm_r",
+          "parent": "clavicle_r",
+          "use_deform": true
+        },
+        {
+          "name": "lowerarm_r",
+          "parent": "upperarm_r",
+          "use_deform": true
+        },
+        {
+          "name": "hand_r",
+          "parent": "lowerarm_r",
+          "use_deform": true
+        },
+        {
+          "name": "index_01_r",
+          "parent": "hand_r",
+          "use_deform": true
+        },
+        {
+          "name": "index_02_r",
+          "parent": "index_01_r",
+          "use_deform": true
+        },
+        {
+          "name": "index_03_r",
+          "parent": "index_02_r",
+          "use_deform": true
+        },
+        {
+          "name": "index_04_leaf_r",
+          "parent": "index_03_r",
+          "use_deform": true
+        },
+        {
+          "name": "middle_01_r",
+          "parent": "hand_r",
+          "use_deform": true
+        },
+        {
+          "name": "middle_02_r",
+          "parent": "middle_01_r",
+          "use_deform": true
+        },
+        {
+          "name": "middle_03_r",
+          "parent": "middle_02_r",
+          "use_deform": true
+        },
+        {
+          "name": "middle_04_leaf_r",
+          "parent": "middle_03_r",
+          "use_deform": true
+        },
+        {
+          "name": "pinky_01_r",
+          "parent": "hand_r",
+          "use_deform": true
+        },
+        {
+          "name": "pinky_02_r",
+          "parent": "pinky_01_r",
+          "use_deform": true
+        },
+        {
+          "name": "pinky_03_r",
+          "parent": "pinky_02_r",
+          "use_deform": true
+        },
+        {
+          "name": "pinky_04_leaf_r",
+          "parent": "pinky_03_r",
+          "use_deform": true
+        },
+        {
+          "name": "ring_01_r",
+          "parent": "hand_r",
+          "use_deform": true
+        },
+        {
+          "name": "ring_02_r",
+          "parent": "ring_01_r",
+          "use_deform": true
+        },
+        {
+          "name": "ring_03_r",
+          "parent": "ring_02_r",
+          "use_deform": true
+        },
+        {
+          "name": "ring_04_leaf_r",
+          "parent": "ring_03_r",
+          "use_deform": true
+        },
+        {
+          "name": "thumb_01_r",
+          "parent": "hand_r",
+          "use_deform": true
+        },
+        {
+          "name": "thumb_02_r",
+          "parent": "thumb_01_r",
+          "use_deform": true
+        },
+        {
+          "name": "thumb_03_r",
+          "parent": "thumb_02_r",
+          "use_deform": true
+        },
+        {
+          "name": "thumb_04_leaf_r",
+          "parent": "thumb_03_r",
+          "use_deform": true
+        },
+        {
+          "name": "thigh_l",
+          "parent": "pelvis",
+          "use_deform": true
+        },
+        {
+          "name": "calf_l",
+          "parent": "thigh_l",
+          "use_deform": true
+        },
+        {
+          "name": "foot_l",
+          "parent": "calf_l",
+          "use_deform": true
+        },
+        {
+          "name": "ball_l",
+          "parent": "foot_l",
+          "use_deform": true
+        },
+        {
+          "name": "ball_leaf_l",
+          "parent": "ball_l",
+          "use_deform": true
+        },
+        {
+          "name": "thigh_r",
+          "parent": "pelvis",
+          "use_deform": true
+        },
+        {
+          "name": "calf_r",
+          "parent": "thigh_r",
+          "use_deform": true
+        },
+        {
+          "name": "foot_r",
+          "parent": "calf_r",
+          "use_deform": true
+        },
+        {
+          "name": "ball_r",
+          "parent": "foot_r",
+          "use_deform": true
+        },
+        {
+          "name": "ball_leaf_r",
+          "parent": "ball_r",
+          "use_deform": true
+        }
+      ],
+      "armature_scale": [
+        1.0,
+        1.0,
+        1.0
+      ],
+      "dimensions": [
+        1.90212,
+        2.0,
+        2.89168
+      ],
+      "bounds_min": [
+        -0.95106,
+        -1.0,
+        -1.0
+      ],
+      "bounds_max": [
+        0.95106,
+        1.0,
+        1.89168
+      ]
+    },
+    {
+      "label": "Elf_Female",
+      "path": "backups/Elf_Female.glb",
+      "exists": true,
+      "mesh_count": 8,
+      "armature_count": 1,
+      "meshes": [
+        {
+          "name": "Elf_Female_Body",
+          "vertices": 5764,
+          "polygons": 9898,
+          "materials": [
+            "MI_Elf_Female"
+          ],
+          "vertex_groups": 65
+        },
+        {
+          "name": "Elf_Female_Eyes",
+          "vertices": 452,
+          "polygons": 768,
+          "materials": [
+            "MI_Eyes_Green"
+          ],
+          "vertex_groups": 65
+        },
+        {
+          "name": "Elf_Female_Hair",
+          "vertices": 1099,
+          "polygons": 1714,
+          "materials": [
+            "MI_FantasyHair"
+          ],
+          "vertex_groups": 65
+        },
+        {
+          "name": "Elf_Male_Horns",
+          "vertices": 416,
+          "polygons": 610,
+          "materials": [
+            "MI_FantasyHair"
+          ],
+          "vertex_groups": 65
+        },
+        {
+          "name": "Icosphere",
+          "vertices": 42,
+          "polygons": 80,
+          "materials": [],
+          "vertex_groups": 0
+        },
+        {
+          "name": "Icosphere.001",
+          "vertices": 42,
+          "polygons": 80,
+          "materials": [],
+          "vertex_groups": 0
+        },
+        {
+          "name": "Icosphere.002",
+          "vertices": 42,
+          "polygons": 80,
+          "materials": [],
+          "vertex_groups": 0
+        },
+        {
+          "name": "Icosphere.003",
+          "vertices": 42,
+          "polygons": 80,
+          "materials": [],
+          "vertex_groups": 0
+        }
+      ],
+      "materials": [
+        "MI_Elf_Female",
+        "MI_Eyes_Green",
+        "MI_FantasyHair"
+      ],
+      "actions": [],
+      "armature_name": "Armature",
+      "bone_count": 65,
+      "bones": [
+        {
+          "name": "root",
+          "parent": null,
+          "use_deform": true
+        },
+        {
+          "name": "pelvis",
+          "parent": "root",
+          "use_deform": true
+        },
+        {
+          "name": "spine_01",
+          "parent": "pelvis",
+          "use_deform": true
+        },
+        {
+          "name": "spine_02",
+          "parent": "spine_01",
+          "use_deform": true
+        },
+        {
+          "name": "spine_03",
+          "parent": "spine_02",
+          "use_deform": true
+        },
+        {
+          "name": "neck_01",
+          "parent": "spine_03",
+          "use_deform": true
+        },
+        {
+          "name": "Head",
+          "parent": "neck_01",
+          "use_deform": true
+        },
+        {
+          "name": "clavicle_l",
+          "parent": "spine_03",
+          "use_deform": true
+        },
+        {
+          "name": "upperarm_l",
+          "parent": "clavicle_l",
+          "use_deform": true
+        },
+        {
+          "name": "lowerarm_l",
+          "parent": "upperarm_l",
+          "use_deform": true
+        },
+        {
+          "name": "hand_l",
+          "parent": "lowerarm_l",
+          "use_deform": true
+        },
+        {
+          "name": "index_01_l",
+          "parent": "hand_l",
+          "use_deform": true
+        },
+        {
+          "name": "index_02_l",
+          "parent": "index_01_l",
+          "use_deform": true
+        },
+        {
+          "name": "index_03_l",
+          "parent": "index_02_l",
+          "use_deform": true
+        },
+        {
+          "name": "index_04_leaf_l",
+          "parent": "index_03_l",
+          "use_deform": true
+        },
+        {
+          "name": "middle_01_l",
+          "parent": "hand_l",
+          "use_deform": true
+        },
+        {
+          "name": "middle_02_l",
+          "parent": "middle_01_l",
+          "use_deform": true
+        },
+        {
+          "name": "middle_03_l",
+          "parent": "middle_02_l",
+          "use_deform": true
+        },
+        {
+          "name": "middle_04_leaf_l",
+          "parent": "middle_03_l",
+          "use_deform": true
+        },
+        {
+          "name": "pinky_01_l",
+          "parent": "hand_l",
+          "use_deform": true
+        },
+        {
+          "name": "pinky_02_l",
+          "parent": "pinky_01_l",
+          "use_deform": true
+        },
+        {
+          "name": "pinky_03_l",
+          "parent": "pinky_02_l",
+          "use_deform": true
+        },
+        {
+          "name": "pinky_04_leaf_l",
+          "parent": "pinky_03_l",
+          "use_deform": true
+        },
+        {
+          "name": "ring_01_l",
+          "parent": "hand_l",
+          "use_deform": true
+        },
+        {
+          "name": "ring_02_l",
+          "parent": "ring_01_l",
+          "use_deform": true
+        },
+        {
+          "name": "ring_03_l",
+          "parent": "ring_02_l",
+          "use_deform": true
+        },
+        {
+          "name": "ring_04_leaf_l",
+          "parent": "ring_03_l",
+          "use_deform": true
+        },
+        {
+          "name": "thumb_01_l",
+          "parent": "hand_l",
+          "use_deform": true
+        },
+        {
+          "name": "thumb_02_l",
+          "parent": "thumb_01_l",
+          "use_deform": true
+        },
+        {
+          "name": "thumb_03_l",
+          "parent": "thumb_02_l",
+          "use_deform": true
+        },
+        {
+          "name": "thumb_04_leaf_l",
+          "parent": "thumb_03_l",
+          "use_deform": true
+        },
+        {
+          "name": "clavicle_r",
+          "parent": "spine_03",
+          "use_deform": true
+        },
+        {
+          "name": "upperarm_r",
+          "parent": "clavicle_r",
+          "use_deform": true
+        },
+        {
+          "name": "lowerarm_r",
+          "parent": "upperarm_r",
+          "use_deform": true
+        },
+        {
+          "name": "hand_r",
+          "parent": "lowerarm_r",
+          "use_deform": true
+        },
+        {
+          "name": "index_01_r",
+          "parent": "hand_r",
+          "use_deform": true
+        },
+        {
+          "name": "index_02_r",
+          "parent": "index_01_r",
+          "use_deform": true
+        },
+        {
+          "name": "index_03_r",
+          "parent": "index_02_r",
+          "use_deform": true
+        },
+        {
+          "name": "index_04_leaf_r",
+          "parent": "index_03_r",
+          "use_deform": true
+        },
+        {
+          "name": "middle_01_r",
+          "parent": "hand_r",
+          "use_deform": true
+        },
+        {
+          "name": "middle_02_r",
+          "parent": "middle_01_r",
+          "use_deform": true
+        },
+        {
+          "name": "middle_03_r",
+          "parent": "middle_02_r",
+          "use_deform": true
+        },
+        {
+          "name": "middle_04_leaf_r",
+          "parent": "middle_03_r",
+          "use_deform": true
+        },
+        {
+          "name": "pinky_01_r",
+          "parent": "hand_r",
+          "use_deform": true
+        },
+        {
+          "name": "pinky_02_r",
+          "parent": "pinky_01_r",
+          "use_deform": true
+        },
+        {
+          "name": "pinky_03_r",
+          "parent": "pinky_02_r",
+          "use_deform": true
+        },
+        {
+          "name": "pinky_04_leaf_r",
+          "parent": "pinky_03_r",
+          "use_deform": true
+        },
+        {
+          "name": "ring_01_r",
+          "parent": "hand_r",
+          "use_deform": true
+        },
+        {
+          "name": "ring_02_r",
+          "parent": "ring_01_r",
+          "use_deform": true
+        },
+        {
+          "name": "ring_03_r",
+          "parent": "ring_02_r",
+          "use_deform": true
+        },
+        {
+          "name": "ring_04_leaf_r",
+          "parent": "ring_03_r",
+          "use_deform": true
+        },
+        {
+          "name": "thumb_01_r",
+          "parent": "hand_r",
+          "use_deform": true
+        },
+        {
+          "name": "thumb_02_r",
+          "parent": "thumb_01_r",
+          "use_deform": true
+        },
+        {
+          "name": "thumb_03_r",
+          "parent": "thumb_02_r",
+          "use_deform": true
+        },
+        {
+          "name": "thumb_04_leaf_r",
+          "parent": "thumb_03_r",
+          "use_deform": true
+        },
+        {
+          "name": "thigh_l",
+          "parent": "pelvis",
+          "use_deform": true
+        },
+        {
+          "name": "calf_l",
+          "parent": "thigh_l",
+          "use_deform": true
+        },
+        {
+          "name": "foot_l",
+          "parent": "calf_l",
+          "use_deform": true
+        },
+        {
+          "name": "ball_l",
+          "parent": "foot_l",
+          "use_deform": true
+        },
+        {
+          "name": "ball_leaf_l",
+          "parent": "ball_l",
+          "use_deform": true
+        },
+        {
+          "name": "thigh_r",
+          "parent": "pelvis",
+          "use_deform": true
+        },
+        {
+          "name": "calf_r",
+          "parent": "thigh_r",
+          "use_deform": true
+        },
+        {
+          "name": "foot_r",
+          "parent": "calf_r",
+          "use_deform": true
+        },
+        {
+          "name": "ball_r",
+          "parent": "foot_r",
+          "use_deform": true
+        },
+        {
+          "name": "ball_leaf_r",
+          "parent": "ball_r",
+          "use_deform": true
+        }
+      ],
+      "armature_scale": [
+        1.0,
+        1.0,
+        1.0
+      ],
+      "dimensions": [
+        1.90212,
+        2.0,
+        2.81152
+      ],
+      "bounds_min": [
+        -0.95106,
+        -1.0,
+        -1.0
+      ],
+      "bounds_max": [
+        0.95106,
+        1.0,
+        1.81152
+      ]
+    },
+    {
+      "label": "Orc_Male",
+      "path": "backups/Orc_Male.glb",
+      "exists": true,
+      "mesh_count": 8,
+      "armature_count": 1,
+      "meshes": [
+        {
+          "name": "Orc_Male_Body",
+          "vertices": 5871,
+          "polygons": 10046,
+          "materials": [
+            "MI_Orc_Male"
+          ],
+          "vertex_groups": 65
+        },
+        {
+          "name": "Orc_Male_Eyes",
+          "vertices": 590,
+          "polygons": 768,
+          "materials": [
+            "MI_Eyes_Brown"
+          ],
+          "vertex_groups": 65
+        },
+        {
+          "name": "Orc_Male_Hair",
+          "vertices": 1277,
+          "polygons": 1890,
+          "materials": [
+            "MI_FantasyHair"
+          ],
+          "vertex_groups": 65
+        },
+        {
+          "name": "Icosphere",
+          "vertices": 42,
+          "polygons": 80,
+          "materials": [],
+          "vertex_groups": 0
+        },
+        {
+          "name": "Icosphere.001",
+          "vertices": 42,
+          "polygons": 80,
+          "materials": [],
+          "vertex_groups": 0
+        },
+        {
+          "name": "Icosphere.002",
+          "vertices": 42,
+          "polygons": 80,
+          "materials": [],
+          "vertex_groups": 0
+        },
+        {
+          "name": "Icosphere.003",
+          "vertices": 42,
+          "polygons": 80,
+          "materials": [],
+          "vertex_groups": 0
+        },
+        {
+          "name": "Icosphere.004",
+          "vertices": 42,
+          "polygons": 80,
+          "materials": [],
+          "vertex_groups": 0
+        }
+      ],
+      "materials": [
+        "MI_Eyes_Brown",
+        "MI_FantasyHair",
+        "MI_Orc_Male"
+      ],
+      "actions": [],
+      "armature_name": "Armature",
+      "bone_count": 65,
+      "bones": [
+        {
+          "name": "root",
+          "parent": null,
+          "use_deform": true
+        },
+        {
+          "name": "pelvis",
+          "parent": "root",
+          "use_deform": true
+        },
+        {
+          "name": "spine_01",
+          "parent": "pelvis",
+          "use_deform": true
+        },
+        {
+          "name": "spine_02",
+          "parent": "spine_01",
+          "use_deform": true
+        },
+        {
+          "name": "spine_03",
+          "parent": "spine_02",
+          "use_deform": true
+        },
+        {
+          "name": "neck_01",
+          "parent": "spine_03",
+          "use_deform": true
+        },
+        {
+          "name": "Head",
+          "parent": "neck_01",
+          "use_deform": true
+        },
+        {
+          "name": "clavicle_l",
+          "parent": "spine_03",
+          "use_deform": true
+        },
+        {
+          "name": "upperarm_l",
+          "parent": "clavicle_l",
+          "use_deform": true
+        },
+        {
+          "name": "lowerarm_l",
+          "parent": "upperarm_l",
+          "use_deform": true
+        },
+        {
+          "name": "hand_l",
+          "parent": "lowerarm_l",
+          "use_deform": true
+        },
+        {
+          "name": "index_01_l",
+          "parent": "hand_l",
+          "use_deform": true
+        },
+        {
+          "name": "index_02_l",
+          "parent": "index_01_l",
+          "use_deform": true
+        },
+        {
+          "name": "index_03_l",
+          "parent": "index_02_l",
+          "use_deform": true
+        },
+        {
+          "name": "index_04_leaf_l",
+          "parent": "index_03_l",
+          "use_deform": true
+        },
+        {
+          "name": "middle_01_l",
+          "parent": "hand_l",
+          "use_deform": true
+        },
+        {
+          "name": "middle_02_l",
+          "parent": "middle_01_l",
+          "use_deform": true
+        },
+        {
+          "name": "middle_03_l",
+          "parent": "middle_02_l",
+          "use_deform": true
+        },
+        {
+          "name": "middle_04_leaf_l",
+          "parent": "middle_03_l",
+          "use_deform": true
+        },
+        {
+          "name": "pinky_01_l",
+          "parent": "hand_l",
+          "use_deform": true
+        },
+        {
+          "name": "pinky_02_l",
+          "parent": "pinky_01_l",
+          "use_deform": true
+        },
+        {
+          "name": "pinky_03_l",
+          "parent": "pinky_02_l",
+          "use_deform": true
+        },
+        {
+          "name": "pinky_04_leaf_l",
+          "parent": "pinky_03_l",
+          "use_deform": true
+        },
+        {
+          "name": "ring_01_l",
+          "parent": "hand_l",
+          "use_deform": true
+        },
+        {
+          "name": "ring_02_l",
+          "parent": "ring_01_l",
+          "use_deform": true
+        },
+        {
+          "name": "ring_03_l",
+          "parent": "ring_02_l",
+          "use_deform": true
+        },
+        {
+          "name": "ring_04_leaf_l",
+          "parent": "ring_03_l",
+          "use_deform": true
+        },
+        {
+          "name": "thumb_01_l",
+          "parent": "hand_l",
+          "use_deform": true
+        },
+        {
+          "name": "thumb_02_l",
+          "parent": "thumb_01_l",
+          "use_deform": true
+        },
+        {
+          "name": "thumb_03_l",
+          "parent": "thumb_02_l",
+          "use_deform": true
+        },
+        {
+          "name": "thumb_04_leaf_l",
+          "parent": "thumb_03_l",
+          "use_deform": true
+        },
+        {
+          "name": "clavicle_r",
+          "parent": "spine_03",
+          "use_deform": true
+        },
+        {
+          "name": "upperarm_r",
+          "parent": "clavicle_r",
+          "use_deform": true
+        },
+        {
+          "name": "lowerarm_r",
+          "parent": "upperarm_r",
+          "use_deform": true
+        },
+        {
+          "name": "hand_r",
+          "parent": "lowerarm_r",
+          "use_deform": true
+        },
+        {
+          "name": "index_01_r",
+          "parent": "hand_r",
+          "use_deform": true
+        },
+        {
+          "name": "index_02_r",
+          "parent": "index_01_r",
+          "use_deform": true
+        },
+        {
+          "name": "index_03_r",
+          "parent": "index_02_r",
+          "use_deform": true
+        },
+        {
+          "name": "index_04_leaf_r",
+          "parent": "index_03_r",
+          "use_deform": true
+        },
+        {
+          "name": "middle_01_r",
+          "parent": "hand_r",
+          "use_deform": true
+        },
+        {
+          "name": "middle_02_r",
+          "parent": "middle_01_r",
+          "use_deform": true
+        },
+        {
+          "name": "middle_03_r",
+          "parent": "middle_02_r",
+          "use_deform": true
+        },
+        {
+          "name": "middle_04_leaf_r",
+          "parent": "middle_03_r",
+          "use_deform": true
+        },
+        {
+          "name": "pinky_01_r",
+          "parent": "hand_r",
+          "use_deform": true
+        },
+        {
+          "name": "pinky_02_r",
+          "parent": "pinky_01_r",
+          "use_deform": true
+        },
+        {
+          "name": "pinky_03_r",
+          "parent": "pinky_02_r",
+          "use_deform": true
+        },
+        {
+          "name": "pinky_04_leaf_r",
+          "parent": "pinky_03_r",
+          "use_deform": true
+        },
+        {
+          "name": "ring_01_r",
+          "parent": "hand_r",
+          "use_deform": true
+        },
+        {
+          "name": "ring_02_r",
+          "parent": "ring_01_r",
+          "use_deform": true
+        },
+        {
+          "name": "ring_03_r",
+          "parent": "ring_02_r",
+          "use_deform": true
+        },
+        {
+          "name": "ring_04_leaf_r",
+          "parent": "ring_03_r",
+          "use_deform": true
+        },
+        {
+          "name": "thumb_01_r",
+          "parent": "hand_r",
+          "use_deform": true
+        },
+        {
+          "name": "thumb_02_r",
+          "parent": "thumb_01_r",
+          "use_deform": true
+        },
+        {
+          "name": "thumb_03_r",
+          "parent": "thumb_02_r",
+          "use_deform": true
+        },
+        {
+          "name": "thumb_04_leaf_r",
+          "parent": "thumb_03_r",
+          "use_deform": true
+        },
+        {
+          "name": "thigh_l",
+          "parent": "pelvis",
+          "use_deform": true
+        },
+        {
+          "name": "calf_l",
+          "parent": "thigh_l",
+          "use_deform": true
+        },
+        {
+          "name": "foot_l",
+          "parent": "calf_l",
+          "use_deform": true
+        },
+        {
+          "name": "ball_l",
+          "parent": "foot_l",
+          "use_deform": true
+        },
+        {
+          "name": "ball_leaf_l",
+          "parent": "ball_l",
+          "use_deform": true
+        },
+        {
+          "name": "thigh_r",
+          "parent": "pelvis",
+          "use_deform": true
+        },
+        {
+          "name": "calf_r",
+          "parent": "thigh_r",
+          "use_deform": true
+        },
+        {
+          "name": "foot_r",
+          "parent": "calf_r",
+          "use_deform": true
+        },
+        {
+          "name": "ball_r",
+          "parent": "foot_r",
+          "use_deform": true
+        },
+        {
+          "name": "ball_leaf_r",
+          "parent": "ball_r",
+          "use_deform": true
+        }
+      ],
+      "armature_scale": [
+        1.0,
+        1.0,
+        1.0
+      ],
+      "dimensions": [
+        1.90212,
+        2.0,
+        2.84523
+      ],
+      "bounds_min": [
+        -0.95106,
+        -1.0,
+        -1.0
+      ],
+      "bounds_max": [
+        0.95106,
+        1.0,
+        1.84523
+      ]
+    },
+    {
+      "label": "Orc_Female",
+      "path": "backups/Orc_Female.glb",
+      "exists": true,
+      "mesh_count": 9,
+      "armature_count": 1,
+      "meshes": [
+        {
+          "name": "Orc_Female_Body",
+          "vertices": 5834,
+          "polygons": 10006,
+          "materials": [
+            "MI_Orc_Female"
+          ],
+          "vertex_groups": 65
+        },
+        {
+          "name": "Orc_Female_Eyes",
+          "vertices": 590,
+          "polygons": 768,
+          "materials": [
+            "MI_Eyes_Orc"
+          ],
+          "vertex_groups": 65
+        },
+        {
+          "name": "Orc_Female_Hair",
+          "vertices": 1830,
+          "polygons": 2633,
+          "materials": [
+            "MI_FantasyHair"
+          ],
+          "vertex_groups": 65
+        },
+        {
+          "name": "Icosphere",
+          "vertices": 42,
+          "polygons": 80,
+          "materials": [],
+          "vertex_groups": 0
+        },
+        {
+          "name": "Icosphere.001",
+          "vertices": 42,
+          "polygons": 80,
+          "materials": [],
+          "vertex_groups": 0
+        },
+        {
+          "name": "Icosphere.002",
+          "vertices": 42,
+          "polygons": 80,
+          "materials": [],
+          "vertex_groups": 0
+        },
+        {
+          "name": "Icosphere.003",
+          "vertices": 42,
+          "polygons": 80,
+          "materials": [],
+          "vertex_groups": 0
+        },
+        {
+          "name": "Icosphere.004",
+          "vertices": 42,
+          "polygons": 80,
+          "materials": [],
+          "vertex_groups": 0
+        },
+        {
+          "name": "Icosphere.005",
+          "vertices": 42,
+          "polygons": 80,
+          "materials": [],
+          "vertex_groups": 0
+        }
+      ],
+      "materials": [
+        "MI_Eyes_Orc",
+        "MI_FantasyHair",
+        "MI_Orc_Female"
+      ],
+      "actions": [],
+      "armature_name": "Armature",
+      "bone_count": 65,
+      "bones": [
+        {
+          "name": "root",
+          "parent": null,
+          "use_deform": true
+        },
+        {
+          "name": "pelvis",
+          "parent": "root",
+          "use_deform": true
+        },
+        {
+          "name": "spine_01",
+          "parent": "pelvis",
+          "use_deform": true
+        },
+        {
+          "name": "spine_02",
+          "parent": "spine_01",
+          "use_deform": true
+        },
+        {
+          "name": "spine_03",
+          "parent": "spine_02",
+          "use_deform": true
+        },
+        {
+          "name": "neck_01",
+          "parent": "spine_03",
+          "use_deform": true
+        },
+        {
+          "name": "Head",
+          "parent": "neck_01",
+          "use_deform": true
+        },
+        {
+          "name": "clavicle_l",
+          "parent": "spine_03",
+          "use_deform": true
+        },
+        {
+          "name": "upperarm_l",
+          "parent": "clavicle_l",
+          "use_deform": true
+        },
+        {
+          "name": "lowerarm_l",
+          "parent": "upperarm_l",
+          "use_deform": true
+        },
+        {
+          "name": "hand_l",
+          "parent": "lowerarm_l",
+          "use_deform": true
+        },
+        {
+          "name": "index_01_l",
+          "parent": "hand_l",
+          "use_deform": true
+        },
+        {
+          "name": "index_02_l",
+          "parent": "index_01_l",
+          "use_deform": true
+        },
+        {
+          "name": "index_03_l",
+          "parent": "index_02_l",
+          "use_deform": true
+        },
+        {
+          "name": "index_04_leaf_l",
+          "parent": "index_03_l",
+          "use_deform": true
+        },
+        {
+          "name": "middle_01_l",
+          "parent": "hand_l",
+          "use_deform": true
+        },
+        {
+          "name": "middle_02_l",
+          "parent": "middle_01_l",
+          "use_deform": true
+        },
+        {
+          "name": "middle_03_l",
+          "parent": "middle_02_l",
+          "use_deform": true
+        },
+        {
+          "name": "middle_04_leaf_l",
+          "parent": "middle_03_l",
+          "use_deform": true
+        },
+        {
+          "name": "pinky_01_l",
+          "parent": "hand_l",
+          "use_deform": true
+        },
+        {
+          "name": "pinky_02_l",
+          "parent": "pinky_01_l",
+          "use_deform": true
+        },
+        {
+          "name": "pinky_03_l",
+          "parent": "pinky_02_l",
+          "use_deform": true
+        },
+        {
+          "name": "pinky_04_leaf_l",
+          "parent": "pinky_03_l",
+          "use_deform": true
+        },
+        {
+          "name": "ring_01_l",
+          "parent": "hand_l",
+          "use_deform": true
+        },
+        {
+          "name": "ring_02_l",
+          "parent": "ring_01_l",
+          "use_deform": true
+        },
+        {
+          "name": "ring_03_l",
+          "parent": "ring_02_l",
+          "use_deform": true
+        },
+        {
+          "name": "ring_04_leaf_l",
+          "parent": "ring_03_l",
+          "use_deform": true
+        },
+        {
+          "name": "thumb_01_l",
+          "parent": "hand_l",
+          "use_deform": true
+        },
+        {
+          "name": "thumb_02_l",
+          "parent": "thumb_01_l",
+          "use_deform": true
+        },
+        {
+          "name": "thumb_03_l",
+          "parent": "thumb_02_l",
+          "use_deform": true
+        },
+        {
+          "name": "thumb_04_leaf_l",
+          "parent": "thumb_03_l",
+          "use_deform": true
+        },
+        {
+          "name": "clavicle_r",
+          "parent": "spine_03",
+          "use_deform": true
+        },
+        {
+          "name": "upperarm_r",
+          "parent": "clavicle_r",
+          "use_deform": true
+        },
+        {
+          "name": "lowerarm_r",
+          "parent": "upperarm_r",
+          "use_deform": true
+        },
+        {
+          "name": "hand_r",
+          "parent": "lowerarm_r",
+          "use_deform": true
+        },
+        {
+          "name": "index_01_r",
+          "parent": "hand_r",
+          "use_deform": true
+        },
+        {
+          "name": "index_02_r",
+          "parent": "index_01_r",
+          "use_deform": true
+        },
+        {
+          "name": "index_03_r",
+          "parent": "index_02_r",
+          "use_deform": true
+        },
+        {
+          "name": "index_04_leaf_r",
+          "parent": "index_03_r",
+          "use_deform": true
+        },
+        {
+          "name": "middle_01_r",
+          "parent": "hand_r",
+          "use_deform": true
+        },
+        {
+          "name": "middle_02_r",
+          "parent": "middle_01_r",
+          "use_deform": true
+        },
+        {
+          "name": "middle_03_r",
+          "parent": "middle_02_r",
+          "use_deform": true
+        },
+        {
+          "name": "middle_04_leaf_r",
+          "parent": "middle_03_r",
+          "use_deform": true
+        },
+        {
+          "name": "pinky_01_r",
+          "parent": "hand_r",
+          "use_deform": true
+        },
+        {
+          "name": "pinky_02_r",
+          "parent": "pinky_01_r",
+          "use_deform": true
+        },
+        {
+          "name": "pinky_03_r",
+          "parent": "pinky_02_r",
+          "use_deform": true
+        },
+        {
+          "name": "pinky_04_leaf_r",
+          "parent": "pinky_03_r",
+          "use_deform": true
+        },
+        {
+          "name": "ring_01_r",
+          "parent": "hand_r",
+          "use_deform": true
+        },
+        {
+          "name": "ring_02_r",
+          "parent": "ring_01_r",
+          "use_deform": true
+        },
+        {
+          "name": "ring_03_r",
+          "parent": "ring_02_r",
+          "use_deform": true
+        },
+        {
+          "name": "ring_04_leaf_r",
+          "parent": "ring_03_r",
+          "use_deform": true
+        },
+        {
+          "name": "thumb_01_r",
+          "parent": "hand_r",
+          "use_deform": true
+        },
+        {
+          "name": "thumb_02_r",
+          "parent": "thumb_01_r",
+          "use_deform": true
+        },
+        {
+          "name": "thumb_03_r",
+          "parent": "thumb_02_r",
+          "use_deform": true
+        },
+        {
+          "name": "thumb_04_leaf_r",
+          "parent": "thumb_03_r",
+          "use_deform": true
+        },
+        {
+          "name": "thigh_l",
+          "parent": "pelvis",
+          "use_deform": true
+        },
+        {
+          "name": "calf_l",
+          "parent": "thigh_l",
+          "use_deform": true
+        },
+        {
+          "name": "foot_l",
+          "parent": "calf_l",
+          "use_deform": true
+        },
+        {
+          "name": "ball_l",
+          "parent": "foot_l",
+          "use_deform": true
+        },
+        {
+          "name": "ball_leaf_l",
+          "parent": "ball_l",
+          "use_deform": true
+        },
+        {
+          "name": "thigh_r",
+          "parent": "pelvis",
+          "use_deform": true
+        },
+        {
+          "name": "calf_r",
+          "parent": "thigh_r",
+          "use_deform": true
+        },
+        {
+          "name": "foot_r",
+          "parent": "calf_r",
+          "use_deform": true
+        },
+        {
+          "name": "ball_r",
+          "parent": "foot_r",
+          "use_deform": true
+        },
+        {
+          "name": "ball_leaf_r",
+          "parent": "ball_r",
+          "use_deform": true
+        }
+      ],
+      "armature_scale": [
+        1.0,
+        1.0,
+        1.0
+      ],
+      "dimensions": [
+        1.90212,
+        2.0,
+        2.74629
+      ],
+      "bounds_min": [
+        -0.95106,
+        -1.0,
+        -1.0
+      ],
+      "bounds_max": [
+        0.95106,
+        1.0,
+        1.74629
+      ]
+    },
+    {
+      "label": "UAL1_Standard",
+      "path": "backups/UAL1_Standard.glb",
+      "exists": true,
+      "mesh_count": 8,
+      "armature_count": 1,
+      "meshes": [
+        {
+          "name": "Mannequin",
+          "vertices": 8546,
+          "polygons": 13743,
+          "materials": [
+            "M_Main",
+            "M_Joints"
+          ],
+          "vertex_groups": 65
+        },
+        {
+          "name": "Icosphere",
+          "vertices": 42,
+          "polygons": 80,
+          "materials": [],
+          "vertex_groups": 0
+        },
+        {
+          "name": "Icosphere.001",
+          "vertices": 42,
+          "polygons": 80,
+          "materials": [],
+          "vertex_groups": 0
+        },
+        {
+          "name": "Icosphere.002",
+          "vertices": 42,
+          "polygons": 80,
+          "materials": [],
+          "vertex_groups": 0
+        },
+        {
+          "name": "Icosphere.003",
+          "vertices": 42,
+          "polygons": 80,
+          "materials": [],
+          "vertex_groups": 0
+        },
+        {
+          "name": "Icosphere.004",
+          "vertices": 42,
+          "polygons": 80,
+          "materials": [],
+          "vertex_groups": 0
+        },
+        {
+          "name": "Icosphere.005",
+          "vertices": 42,
+          "polygons": 80,
+          "materials": [],
+          "vertex_groups": 0
+        },
+        {
+          "name": "Icosphere.006",
+          "vertices": 42,
+          "polygons": 80,
+          "materials": [],
+          "vertex_groups": 0
+        }
+      ],
+      "materials": [
+        "M_Joints",
+        "M_Main"
+      ],
+      "actions": [
+        "A_TPose",
+        "Crouch_Fwd_Loop",
+        "Crouch_Idle_Loop",
+        "Dance_Loop",
+        "Death01",
+        "Driving_Loop",
+        "Fixing_Kneeling",
+        "Hit_Chest",
+        "Hit_Head",
+        "Idle_Loop",
+        "Idle_Talking_Loop",
+        "Idle_Torch_Loop",
+        "Interact",
+        "Jog_Fwd_Loop",
+        "Jump_Land",
+        "Jump_Loop",
+        "Jump_Start",
+        "PickUp_Table",
+        "Pistol_Aim_Down",
+        "Pistol_Aim_Neutral",
+        "Pistol_Aim_Up",
+        "Pistol_Idle_Loop",
+        "Pistol_Reload",
+        "Pistol_Shoot",
+        "Punch_Cross",
+        "Punch_Jab",
+        "Push_Loop",
+        "Roll",
+        "Sitting_Enter",
+        "Sitting_Exit",
+        "Sitting_Idle_Loop",
+        "Sitting_Talking_Loop",
+        "Spell_Simple_Enter",
+        "Spell_Simple_Exit",
+        "Spell_Simple_Idle_Loop",
+        "Spell_Simple_Shoot",
+        "Sprint_Loop",
+        "Swim_Fwd_Loop",
+        "Swim_Idle_Loop",
+        "Sword_Attack",
+        "Sword_Idle",
+        "Walk_Formal_Loop",
+        "Walk_Loop"
+      ],
+      "armature_name": "Armature",
+      "bone_count": 65,
+      "bones": [
+        {
+          "name": "root",
+          "parent": null,
+          "use_deform": true
+        },
+        {
+          "name": "pelvis",
+          "parent": "root",
+          "use_deform": true
+        },
+        {
+          "name": "spine_01",
+          "parent": "pelvis",
+          "use_deform": true
+        },
+        {
+          "name": "spine_02",
+          "parent": "spine_01",
+          "use_deform": true
+        },
+        {
+          "name": "spine_03",
+          "parent": "spine_02",
+          "use_deform": true
+        },
+        {
+          "name": "neck_01",
+          "parent": "spine_03",
+          "use_deform": true
+        },
+        {
+          "name": "Head",
+          "parent": "neck_01",
+          "use_deform": true
+        },
+        {
+          "name": "clavicle_l",
+          "parent": "spine_03",
+          "use_deform": true
+        },
+        {
+          "name": "upperarm_l",
+          "parent": "clavicle_l",
+          "use_deform": true
+        },
+        {
+          "name": "lowerarm_l",
+          "parent": "upperarm_l",
+          "use_deform": true
+        },
+        {
+          "name": "hand_l",
+          "parent": "lowerarm_l",
+          "use_deform": true
+        },
+        {
+          "name": "index_01_l",
+          "parent": "hand_l",
+          "use_deform": true
+        },
+        {
+          "name": "index_02_l",
+          "parent": "index_01_l",
+          "use_deform": true
+        },
+        {
+          "name": "index_03_l",
+          "parent": "index_02_l",
+          "use_deform": true
+        },
+        {
+          "name": "index_04_leaf_l",
+          "parent": "index_03_l",
+          "use_deform": true
+        },
+        {
+          "name": "middle_01_l",
+          "parent": "hand_l",
+          "use_deform": true
+        },
+        {
+          "name": "middle_02_l",
+          "parent": "middle_01_l",
+          "use_deform": true
+        },
+        {
+          "name": "middle_03_l",
+          "parent": "middle_02_l",
+          "use_deform": true
+        },
+        {
+          "name": "middle_04_leaf_l",
+          "parent": "middle_03_l",
+          "use_deform": true
+        },
+        {
+          "name": "pinky_01_l",
+          "parent": "hand_l",
+          "use_deform": true
+        },
+        {
+          "name": "pinky_02_l",
+          "parent": "pinky_01_l",
+          "use_deform": true
+        },
+        {
+          "name": "pinky_03_l",
+          "parent": "pinky_02_l",
+          "use_deform": true
+        },
+        {
+          "name": "pinky_04_leaf_l",
+          "parent": "pinky_03_l",
+          "use_deform": true
+        },
+        {
+          "name": "ring_01_l",
+          "parent": "hand_l",
+          "use_deform": true
+        },
+        {
+          "name": "ring_02_l",
+          "parent": "ring_01_l",
+          "use_deform": true
+        },
+        {
+          "name": "ring_03_l",
+          "parent": "ring_02_l",
+          "use_deform": true
+        },
+        {
+          "name": "ring_04_leaf_l",
+          "parent": "ring_03_l",
+          "use_deform": true
+        },
+        {
+          "name": "thumb_01_l",
+          "parent": "hand_l",
+          "use_deform": true
+        },
+        {
+          "name": "thumb_02_l",
+          "parent": "thumb_01_l",
+          "use_deform": true
+        },
+        {
+          "name": "thumb_03_l",
+          "parent": "thumb_02_l",
+          "use_deform": true
+        },
+        {
+          "name": "thumb_04_leaf_l",
+          "parent": "thumb_03_l",
+          "use_deform": true
+        },
+        {
+          "name": "clavicle_r",
+          "parent": "spine_03",
+          "use_deform": true
+        },
+        {
+          "name": "upperarm_r",
+          "parent": "clavicle_r",
+          "use_deform": true
+        },
+        {
+          "name": "lowerarm_r",
+          "parent": "upperarm_r",
+          "use_deform": true
+        },
+        {
+          "name": "hand_r",
+          "parent": "lowerarm_r",
+          "use_deform": true
+        },
+        {
+          "name": "index_01_r",
+          "parent": "hand_r",
+          "use_deform": true
+        },
+        {
+          "name": "index_02_r",
+          "parent": "index_01_r",
+          "use_deform": true
+        },
+        {
+          "name": "index_03_r",
+          "parent": "index_02_r",
+          "use_deform": true
+        },
+        {
+          "name": "index_04_leaf_r",
+          "parent": "index_03_r",
+          "use_deform": true
+        },
+        {
+          "name": "middle_01_r",
+          "parent": "hand_r",
+          "use_deform": true
+        },
+        {
+          "name": "middle_02_r",
+          "parent": "middle_01_r",
+          "use_deform": true
+        },
+        {
+          "name": "middle_03_r",
+          "parent": "middle_02_r",
+          "use_deform": true
+        },
+        {
+          "name": "middle_04_leaf_r",
+          "parent": "middle_03_r",
+          "use_deform": true
+        },
+        {
+          "name": "pinky_01_r",
+          "parent": "hand_r",
+          "use_deform": true
+        },
+        {
+          "name": "pinky_02_r",
+          "parent": "pinky_01_r",
+          "use_deform": true
+        },
+        {
+          "name": "pinky_03_r",
+          "parent": "pinky_02_r",
+          "use_deform": true
+        },
+        {
+          "name": "pinky_04_leaf_r",
+          "parent": "pinky_03_r",
+          "use_deform": true
+        },
+        {
+          "name": "ring_01_r",
+          "parent": "hand_r",
+          "use_deform": true
+        },
+        {
+          "name": "ring_02_r",
+          "parent": "ring_01_r",
+          "use_deform": true
+        },
+        {
+          "name": "ring_03_r",
+          "parent": "ring_02_r",
+          "use_deform": true
+        },
+        {
+          "name": "ring_04_leaf_r",
+          "parent": "ring_03_r",
+          "use_deform": true
+        },
+        {
+          "name": "thumb_01_r",
+          "parent": "hand_r",
+          "use_deform": true
+        },
+        {
+          "name": "thumb_02_r",
+          "parent": "thumb_01_r",
+          "use_deform": true
+        },
+        {
+          "name": "thumb_03_r",
+          "parent": "thumb_02_r",
+          "use_deform": true
+        },
+        {
+          "name": "thumb_04_leaf_r",
+          "parent": "thumb_03_r",
+          "use_deform": true
+        },
+        {
+          "name": "thigh_l",
+          "parent": "pelvis",
+          "use_deform": true
+        },
+        {
+          "name": "calf_l",
+          "parent": "thigh_l",
+          "use_deform": true
+        },
+        {
+          "name": "foot_l",
+          "parent": "calf_l",
+          "use_deform": true
+        },
+        {
+          "name": "ball_l",
+          "parent": "foot_l",
+          "use_deform": true
+        },
+        {
+          "name": "ball_leaf_l",
+          "parent": "ball_l",
+          "use_deform": true
+        },
+        {
+          "name": "thigh_r",
+          "parent": "pelvis",
+          "use_deform": true
+        },
+        {
+          "name": "calf_r",
+          "parent": "thigh_r",
+          "use_deform": true
+        },
+        {
+          "name": "foot_r",
+          "parent": "calf_r",
+          "use_deform": true
+        },
+        {
+          "name": "ball_r",
+          "parent": "foot_r",
+          "use_deform": true
+        },
+        {
+          "name": "ball_leaf_r",
+          "parent": "ball_r",
+          "use_deform": true
+        }
+      ],
+      "armature_scale": [
+        1.0,
+        1.0,
+        1.0
+      ],
+      "dimensions": [
+        1.94445,
+        2.0,
+        2.82918
+      ],
+      "bounds_min": [
+        -0.97223,
+        -1.0,
+        -1.0
+      ],
+      "bounds_max": [
+        0.97223,
+        1.0,
+        1.82918
+      ]
+    }
+  ],
+  "animation_compatibility": {
+    "Human_Male": {
+      "matches_ual1_hierarchy_exactly": false,
+      "bone_count_matches": true,
+      "missing_ual1_bones": [],
+      "extra_asset_bones": [],
+      "parent_mismatches": [],
+      "asset_bone_order_matches": false,
+      "first_asset_bones": [
+        "root",
+        "pelvis",
+        "spine_01",
+        "spine_02",
+        "spine_03",
+        "clavicle_l",
+        "upperarm_l",
+        "lowerarm_l",
+        "hand_l",
+        "index_01_l",
+        "index_02_l",
+        "index_03_l",
+        "index_04_leaf_l",
+        "middle_01_l",
+        "middle_02_l",
+        "middle_03_l",
+        "middle_04_leaf_l",
+        "pinky_01_l",
+        "pinky_02_l",
+        "pinky_03_l"
+      ],
+      "first_ual1_bones": [
+        "root",
+        "pelvis",
+        "spine_01",
+        "spine_02",
+        "spine_03",
+        "neck_01",
+        "Head",
+        "clavicle_l",
+        "upperarm_l",
+        "lowerarm_l",
+        "hand_l",
+        "index_01_l",
+        "index_02_l",
+        "index_03_l",
+        "index_04_leaf_l",
+        "middle_01_l",
+        "middle_02_l",
+        "middle_03_l",
+        "middle_04_leaf_l",
+        "pinky_01_l"
+      ],
+      "rest_pose_difference_count": 64,
+      "rest_pose_differences_sample": [
+        {
+          "bone": "pelvis",
+          "max_matrix_delta": 0.0324
+        },
+        {
+          "bone": "spine_01",
+          "max_matrix_delta": 0.0215
+        },
+        {
+          "bone": "spine_02",
+          "max_matrix_delta": 0.054387
+        },
+        {
+          "bone": "spine_03",
+          "max_matrix_delta": 0.192163
+        },
+        {
+          "bone": "neck_01",
+          "max_matrix_delta": 0.10078
+        },
+        {
+          "bone": "Head",
+          "max_matrix_delta": 0.0311
+        },
+        {
+          "bone": "clavicle_l",
+          "max_matrix_delta": 0.066404
+        },
+        {
+          "bone": "upperarm_l",
+          "max_matrix_delta": 0.020112
+        },
+        {
+          "bone": "lowerarm_l",
+          "max_matrix_delta": 0.014699
+        },
+        {
+          "bone": "hand_l",
+          "max_matrix_delta": 0.032413
+        },
+        {
+          "bone": "index_01_l",
+          "max_matrix_delta": 0.03822
+        },
+        {
+          "bone": "index_02_l",
+          "max_matrix_delta": 0.043025
+        },
+        {
+          "bone": "index_03_l",
+          "max_matrix_delta": 0.049937
+        },
+        {
+          "bone": "index_04_leaf_l",
+          "max_matrix_delta": 0.055948
+        },
+        {
+          "bone": "middle_01_l",
+          "max_matrix_delta": 0.038574
+        },
+        {
+          "bone": "middle_02_l",
+          "max_matrix_delta": 0.043386
+        },
+        {
+          "bone": "middle_03_l",
+          "max_matrix_delta": 0.047197
+        },
+        {
+          "bone": "middle_04_leaf_l",
+          "max_matrix_delta": 0.051108
+        },
+        {
+          "bone": "pinky_01_l",
+          "max_matrix_delta": 0.041571
+        },
+        {
+          "bone": "pinky_02_l",
+          "max_matrix_delta": 0.050178
+        }
+      ],
+      "rest_orientation_difference_count": 58,
+      "rest_orientation_differences_sample": [
+        {
+          "bone": "pelvis",
+          "rotation_difference_degrees": 1.9106
+        },
+        {
+          "bone": "spine_01",
+          "rotation_difference_degrees": 1.2105
+        },
+        {
+          "bone": "spine_02",
+          "rotation_difference_degrees": 3.1164
+        },
+        {
+          "bone": "spine_03",
+          "rotation_difference_degrees": 11.1204
+        },
+        {
+          "bone": "neck_01",
+          "rotation_difference_degrees": 5.9501
+        },
+        {
+          "bone": "Head",
+          "rotation_difference_degrees": 0.2017
+        },
+        {
+          "bone": "clavicle_l",
+          "rotation_difference_degrees": 4.3228
+        },
+        {
+          "bone": "upperarm_l",
+          "rotation_difference_degrees": 0.7528
+        },
+        {
+          "bone": "lowerarm_l",
+          "rotation_difference_degrees": 0.7992
+        },
+        {
+          "bone": "index_01_l",
+          "rotation_difference_degrees": 2.336
+        },
+        {
+          "bone": "index_02_l",
+          "rotation_difference_degrees": 2.3584
+        },
+        {
+          "bone": "index_03_l",
+          "rotation_difference_degrees": 2.3657
+        },
+        {
+          "bone": "index_04_leaf_l",
+          "rotation_difference_degrees": 3.2122
+        },
+        {
+          "bone": "middle_01_l",
+          "rotation_difference_degrees": 2.5663
+        },
+        {
+          "bone": "middle_02_l",
+          "rotation_difference_degrees": 2.5996
+        },
+        {
+          "bone": "middle_03_l",
+          "rotation_difference_degrees": 2.5809
+        },
+        {
+          "bone": "middle_04_leaf_l",
+          "rotation_difference_degrees": 3.3386
+        },
+        {
+          "bone": "pinky_01_l",
+          "rotation_difference_degrees": 3.0158
+        },
+        {
+          "bone": "pinky_02_l",
+          "rotation_difference_degrees": 2.9592
+        },
+        {
+          "bone": "pinky_03_l",
+          "rotation_difference_degrees": 2.9484
+        }
+      ]
+    },
+    "Human_Female": {
+      "matches_ual1_hierarchy_exactly": false,
+      "bone_count_matches": true,
+      "missing_ual1_bones": [],
+      "extra_asset_bones": [],
+      "parent_mismatches": [],
+      "asset_bone_order_matches": false,
+      "first_asset_bones": [
+        "root",
+        "pelvis",
+        "spine_01",
+        "spine_02",
+        "spine_03",
+        "clavicle_l",
+        "upperarm_l",
+        "lowerarm_l",
+        "hand_l",
+        "index_01_l",
+        "index_02_l",
+        "index_03_l",
+        "index_04_leaf_l",
+        "middle_01_l",
+        "middle_02_l",
+        "middle_03_l",
+        "middle_04_leaf_l",
+        "pinky_01_l",
+        "pinky_02_l",
+        "pinky_03_l"
+      ],
+      "first_ual1_bones": [
+        "root",
+        "pelvis",
+        "spine_01",
+        "spine_02",
+        "spine_03",
+        "neck_01",
+        "Head",
+        "clavicle_l",
+        "upperarm_l",
+        "lowerarm_l",
+        "hand_l",
+        "index_01_l",
+        "index_02_l",
+        "index_03_l",
+        "index_04_leaf_l",
+        "middle_01_l",
+        "middle_02_l",
+        "middle_03_l",
+        "middle_04_leaf_l",
+        "pinky_01_l"
+      ],
+      "rest_pose_difference_count": 64,
+      "rest_pose_differences_sample": [
+        {
+          "bone": "pelvis",
+          "max_matrix_delta": 0.0151
+        },
+        {
+          "bone": "spine_01",
+          "max_matrix_delta": 0.006546
+        },
+        {
+          "bone": "spine_02",
+          "max_matrix_delta": 0.036601
+        },
+        {
+          "bone": "spine_03",
+          "max_matrix_delta": 0.16392
+        },
+        {
+          "bone": "neck_01",
+          "max_matrix_delta": 0.228294
+        },
+        {
+          "bone": "Head",
+          "max_matrix_delta": 0.0191
+        },
+        {
+          "bone": "clavicle_l",
+          "max_matrix_delta": 0.0554
+        },
+        {
+          "bone": "upperarm_l",
+          "max_matrix_delta": 0.0403
+        },
+        {
+          "bone": "lowerarm_l",
+          "max_matrix_delta": 0.0744
+        },
+        {
+          "bone": "hand_l",
+          "max_matrix_delta": 0.0978
+        },
+        {
+          "bone": "index_01_l",
+          "max_matrix_delta": 0.1289
+        },
+        {
+          "bone": "index_02_l",
+          "max_matrix_delta": 0.1379
+        },
+        {
+          "bone": "index_03_l",
+          "max_matrix_delta": 0.1456
+        },
+        {
+          "bone": "index_04_leaf_l",
+          "max_matrix_delta": 0.1522
+        },
+        {
+          "bone": "middle_01_l",
+          "max_matrix_delta": 0.1329
+        },
+        {
+          "bone": "middle_02_l",
+          "max_matrix_delta": 0.1388
+        },
+        {
+          "bone": "middle_03_l",
+          "max_matrix_delta": 0.1434
+        },
+        {
+          "bone": "middle_04_leaf_l",
+          "max_matrix_delta": 0.1482
+        },
+        {
+          "bone": "pinky_01_l",
+          "max_matrix_delta": 0.1361
+        },
+        {
+          "bone": "pinky_02_l",
+          "max_matrix_delta": 0.1455
+        }
+      ],
+      "rest_orientation_difference_count": 62,
+      "rest_orientation_differences_sample": [
+        {
+          "bone": "pelvis",
+          "rotation_difference_degrees": 0.4648
+        },
+        {
+          "bone": "spine_01",
+          "rotation_difference_degrees": 0.3753
+        },
+        {
+          "bone": "spine_02",
+          "rotation_difference_degrees": 2.0973
+        },
+        {
+          "bone": "spine_03",
+          "rotation_difference_degrees": 9.465
+        },
+        {
+          "bone": "neck_01",
+          "rotation_difference_degrees": 13.7688
+        },
+        {
+          "bone": "Head",
+          "rotation_difference_degrees": 0.8261
+        },
+        {
+          "bone": "clavicle_l",
+          "rotation_difference_degrees": 1.2455
+        },
+        {
+          "bone": "upperarm_l",
+          "rotation_difference_degrees": 0.0791
+        },
+        {
+          "bone": "lowerarm_l",
+          "rotation_difference_degrees": 0.6668
+        },
+        {
+          "bone": "hand_l",
+          "rotation_difference_degrees": 0.9091
+        },
+        {
+          "bone": "index_01_l",
+          "rotation_difference_degrees": 1.4451
+        },
+        {
+          "bone": "index_02_l",
+          "rotation_difference_degrees": 1.6907
+        },
+        {
+          "bone": "index_03_l",
+          "rotation_difference_degrees": 1.7059
+        },
+        {
+          "bone": "index_04_leaf_l",
+          "rotation_difference_degrees": 1.7064
+        },
+        {
+          "bone": "middle_01_l",
+          "rotation_difference_degrees": 0.5036
+        },
+        {
+          "bone": "middle_02_l",
+          "rotation_difference_degrees": 0.7733
+        },
+        {
+          "bone": "middle_03_l",
+          "rotation_difference_degrees": 0.5323
+        },
+        {
+          "bone": "middle_04_leaf_l",
+          "rotation_difference_degrees": 0.5323
+        },
+        {
+          "bone": "pinky_01_l",
+          "rotation_difference_degrees": 1.2398
+        },
+        {
+          "bone": "pinky_02_l",
+          "rotation_difference_degrees": 1.1392
+        }
+      ]
+    },
+    "Elf_Male": {
+      "matches_ual1_hierarchy_exactly": true,
+      "bone_count_matches": true,
+      "missing_ual1_bones": [],
+      "extra_asset_bones": [],
+      "parent_mismatches": [],
+      "asset_bone_order_matches": true,
+      "first_asset_bones": [
+        "root",
+        "pelvis",
+        "spine_01",
+        "spine_02",
+        "spine_03",
+        "neck_01",
+        "Head",
+        "clavicle_l",
+        "upperarm_l",
+        "lowerarm_l",
+        "hand_l",
+        "index_01_l",
+        "index_02_l",
+        "index_03_l",
+        "index_04_leaf_l",
+        "middle_01_l",
+        "middle_02_l",
+        "middle_03_l",
+        "middle_04_leaf_l",
+        "pinky_01_l"
+      ],
+      "first_ual1_bones": [
+        "root",
+        "pelvis",
+        "spine_01",
+        "spine_02",
+        "spine_03",
+        "neck_01",
+        "Head",
+        "clavicle_l",
+        "upperarm_l",
+        "lowerarm_l",
+        "hand_l",
+        "index_01_l",
+        "index_02_l",
+        "index_03_l",
+        "index_04_leaf_l",
+        "middle_01_l",
+        "middle_02_l",
+        "middle_03_l",
+        "middle_04_leaf_l",
+        "pinky_01_l"
+      ],
+      "rest_pose_difference_count": 64,
+      "rest_pose_differences_sample": [
+        {
+          "bone": "pelvis",
+          "max_matrix_delta": 0.143639
+        },
+        {
+          "bone": "spine_01",
+          "max_matrix_delta": 0.159551
+        },
+        {
+          "bone": "spine_02",
+          "max_matrix_delta": 0.023678
+        },
+        {
+          "bone": "spine_03",
+          "max_matrix_delta": 0.128469
+        },
+        {
+          "bone": "neck_01",
+          "max_matrix_delta": 0.10078
+        },
+        {
+          "bone": "Head",
+          "max_matrix_delta": 0.0311
+        },
+        {
+          "bone": "clavicle_l",
+          "max_matrix_delta": 0.05936
+        },
+        {
+          "bone": "upperarm_l",
+          "max_matrix_delta": 0.029345
+        },
+        {
+          "bone": "lowerarm_l",
+          "max_matrix_delta": 0.094931
+        },
+        {
+          "bone": "hand_l",
+          "max_matrix_delta": 0.124334
+        },
+        {
+          "bone": "index_01_l",
+          "max_matrix_delta": 0.045031
+        },
+        {
+          "bone": "index_02_l",
+          "max_matrix_delta": 0.045828
+        },
+        {
+          "bone": "index_03_l",
+          "max_matrix_delta": 0.046179
+        },
+        {
+          "bone": "index_04_leaf_l",
+          "max_matrix_delta": 0.046579
+        },
+        {
+          "bone": "middle_01_l",
+          "max_matrix_delta": 0.053454
+        },
+        {
+          "bone": "middle_02_l",
+          "max_matrix_delta": 0.055691
+        },
+        {
+          "bone": "middle_03_l",
+          "max_matrix_delta": 0.053346
+        },
+        {
+          "bone": "middle_04_leaf_l",
+          "max_matrix_delta": 0.053346
+        },
+        {
+          "bone": "pinky_01_l",
+          "max_matrix_delta": 0.04033
+        },
+        {
+          "bone": "pinky_02_l",
+          "max_matrix_delta": 0.041485
+        }
+      ],
+      "rest_orientation_difference_count": 62,
+      "rest_orientation_differences_sample": [
+        {
+          "bone": "pelvis",
+          "rotation_difference_degrees": 8.3713
+        },
+        {
+          "bone": "spine_01",
+          "rotation_difference_degrees": 9.1598
+        },
+        {
+          "bone": "spine_02",
+          "rotation_difference_degrees": 1.3568
+        },
+        {
+          "bone": "spine_03",
+          "rotation_difference_degrees": 7.4005
+        },
+        {
+          "bone": "neck_01",
+          "rotation_difference_degrees": 5.9501
+        },
+        {
+          "bone": "Head",
+          "rotation_difference_degrees": 0.2017
+        },
+        {
+          "bone": "clavicle_l",
+          "rotation_difference_degrees": 3.8723
+        },
+        {
+          "bone": "upperarm_l",
+          "rotation_difference_degrees": 1.6814
+        },
+        {
+          "bone": "lowerarm_l",
+          "rotation_difference_degrees": 5.4526
+        },
+        {
+          "bone": "hand_l",
+          "rotation_difference_degrees": 7.1423
+        },
+        {
+          "bone": "index_01_l",
+          "rotation_difference_degrees": 358.9744
+        },
+        {
+          "bone": "index_02_l",
+          "rotation_difference_degrees": 359.0587
+        },
+        {
+          "bone": "index_03_l",
+          "rotation_difference_degrees": 359.0797
+        },
+        {
+          "bone": "index_04_leaf_l",
+          "rotation_difference_degrees": 0.9203
+        },
+        {
+          "bone": "middle_01_l",
+          "rotation_difference_degrees": 356.9363
+        },
+        {
+          "bone": "middle_02_l",
+          "rotation_difference_degrees": 356.8086
+        },
+        {
+          "bone": "middle_03_l",
+          "rotation_difference_degrees": 356.9429
+        },
+        {
+          "bone": "middle_04_leaf_l",
+          "rotation_difference_degrees": 3.0571
+        },
+        {
+          "bone": "pinky_01_l",
+          "rotation_difference_degrees": 358.361
+        },
+        {
+          "bone": "pinky_02_l",
+          "rotation_difference_degrees": 358.5669
+        }
+      ]
+    },
+    "Elf_Female": {
+      "matches_ual1_hierarchy_exactly": true,
+      "bone_count_matches": true,
+      "missing_ual1_bones": [],
+      "extra_asset_bones": [],
+      "parent_mismatches": [],
+      "asset_bone_order_matches": true,
+      "first_asset_bones": [
+        "root",
+        "pelvis",
+        "spine_01",
+        "spine_02",
+        "spine_03",
+        "neck_01",
+        "Head",
+        "clavicle_l",
+        "upperarm_l",
+        "lowerarm_l",
+        "hand_l",
+        "index_01_l",
+        "index_02_l",
+        "index_03_l",
+        "index_04_leaf_l",
+        "middle_01_l",
+        "middle_02_l",
+        "middle_03_l",
+        "middle_04_leaf_l",
+        "pinky_01_l"
+      ],
+      "first_ual1_bones": [
+        "root",
+        "pelvis",
+        "spine_01",
+        "spine_02",
+        "spine_03",
+        "neck_01",
+        "Head",
+        "clavicle_l",
+        "upperarm_l",
+        "lowerarm_l",
+        "hand_l",
+        "index_01_l",
+        "index_02_l",
+        "index_03_l",
+        "index_04_leaf_l",
+        "middle_01_l",
+        "middle_02_l",
+        "middle_03_l",
+        "middle_04_leaf_l",
+        "pinky_01_l"
+      ],
+      "rest_pose_difference_count": 64,
+      "rest_pose_differences_sample": [
+        {
+          "bone": "pelvis",
+          "max_matrix_delta": 0.0324
+        },
+        {
+          "bone": "spine_01",
+          "max_matrix_delta": 0.0215
+        },
+        {
+          "bone": "spine_02",
+          "max_matrix_delta": 0.083092
+        },
+        {
+          "bone": "spine_03",
+          "max_matrix_delta": 0.31011
+        },
+        {
+          "bone": "neck_01",
+          "max_matrix_delta": 0.065514
+        },
+        {
+          "bone": "Head",
+          "max_matrix_delta": 0.069104
+        },
+        {
+          "bone": "clavicle_l",
+          "max_matrix_delta": 0.092332
+        },
+        {
+          "bone": "upperarm_l",
+          "max_matrix_delta": 0.061064
+        },
+        {
+          "bone": "lowerarm_l",
+          "max_matrix_delta": 0.17048
+        },
+        {
+          "bone": "hand_l",
+          "max_matrix_delta": 0.164161
+        },
+        {
+          "bone": "index_01_l",
+          "max_matrix_delta": 0.199767
+        },
+        {
+          "bone": "index_02_l",
+          "max_matrix_delta": 0.199219
+        },
+        {
+          "bone": "index_03_l",
+          "max_matrix_delta": 0.215202
+        },
+        {
+          "bone": "index_04_leaf_l",
+          "max_matrix_delta": 0.223089
+        },
+        {
+          "bone": "middle_01_l",
+          "max_matrix_delta": 0.198523
+        },
+        {
+          "bone": "middle_02_l",
+          "max_matrix_delta": 0.199156
+        },
+        {
+          "bone": "middle_03_l",
+          "max_matrix_delta": 0.208648
+        },
+        {
+          "bone": "middle_04_leaf_l",
+          "max_matrix_delta": 0.220109
+        },
+        {
+          "bone": "pinky_01_l",
+          "max_matrix_delta": 0.185692
+        },
+        {
+          "bone": "pinky_02_l",
+          "max_matrix_delta": 0.189384
+        }
+      ],
+      "rest_orientation_difference_count": 62,
+      "rest_orientation_differences_sample": [
+        {
+          "bone": "pelvis",
+          "rotation_difference_degrees": 0.8495
+        },
+        {
+          "bone": "spine_01",
+          "rotation_difference_degrees": 1.2105
+        },
+        {
+          "bone": "spine_02",
+          "rotation_difference_degrees": 4.7749
+        },
+        {
+          "bone": "spine_03",
+          "rotation_difference_degrees": 18.1731
+        },
+        {
+          "bone": "neck_01",
+          "rotation_difference_degrees": 0.1251
+        },
+        {
+          "bone": "Head",
+          "rotation_difference_degrees": 0.2017
+        },
+        {
+          "bone": "clavicle_l",
+          "rotation_difference_degrees": 6.3595
+        },
+        {
+          "bone": "upperarm_l",
+          "rotation_difference_degrees": 3.0226
+        },
+        {
+          "bone": "lowerarm_l",
+          "rotation_difference_degrees": 9.8319
+        },
+        {
+          "bone": "hand_l",
+          "rotation_difference_degrees": 9.4484
+        },
+        {
+          "bone": "index_01_l",
+          "rotation_difference_degrees": 359.5965
+        },
+        {
+          "bone": "index_02_l",
+          "rotation_difference_degrees": 359.5965
+        },
+        {
+          "bone": "index_03_l",
+          "rotation_difference_degrees": 359.5965
+        },
+        {
+          "bone": "index_04_leaf_l",
+          "rotation_difference_degrees": 0.4035
+        },
+        {
+          "bone": "middle_01_l",
+          "rotation_difference_degrees": 357.2933
+        },
+        {
+          "bone": "middle_02_l",
+          "rotation_difference_degrees": 357.4666
+        },
+        {
+          "bone": "middle_03_l",
+          "rotation_difference_degrees": 357.3373
+        },
+        {
+          "bone": "middle_04_leaf_l",
+          "rotation_difference_degrees": 2.6627
+        },
+        {
+          "bone": "pinky_01_l",
+          "rotation_difference_degrees": 358.199
+        },
+        {
+          "bone": "pinky_02_l",
+          "rotation_difference_degrees": 358.1038
+        }
+      ]
+    },
+    "Orc_Male": {
+      "matches_ual1_hierarchy_exactly": true,
+      "bone_count_matches": true,
+      "missing_ual1_bones": [],
+      "extra_asset_bones": [],
+      "parent_mismatches": [],
+      "asset_bone_order_matches": true,
+      "first_asset_bones": [
+        "root",
+        "pelvis",
+        "spine_01",
+        "spine_02",
+        "spine_03",
+        "neck_01",
+        "Head",
+        "clavicle_l",
+        "upperarm_l",
+        "lowerarm_l",
+        "hand_l",
+        "index_01_l",
+        "index_02_l",
+        "index_03_l",
+        "index_04_leaf_l",
+        "middle_01_l",
+        "middle_02_l",
+        "middle_03_l",
+        "middle_04_leaf_l",
+        "pinky_01_l"
+      ],
+      "first_ual1_bones": [
+        "root",
+        "pelvis",
+        "spine_01",
+        "spine_02",
+        "spine_03",
+        "neck_01",
+        "Head",
+        "clavicle_l",
+        "upperarm_l",
+        "lowerarm_l",
+        "hand_l",
+        "index_01_l",
+        "index_02_l",
+        "index_03_l",
+        "index_04_leaf_l",
+        "middle_01_l",
+        "middle_02_l",
+        "middle_03_l",
+        "middle_04_leaf_l",
+        "pinky_01_l"
+      ],
+      "rest_pose_difference_count": 64,
+      "rest_pose_differences_sample": [
+        {
+          "bone": "pelvis",
+          "max_matrix_delta": 0.143639
+        },
+        {
+          "bone": "spine_01",
+          "max_matrix_delta": 0.159551
+        },
+        {
+          "bone": "spine_02",
+          "max_matrix_delta": 0.023678
+        },
+        {
+          "bone": "spine_03",
+          "max_matrix_delta": 0.128469
+        },
+        {
+          "bone": "neck_01",
+          "max_matrix_delta": 0.10078
+        },
+        {
+          "bone": "Head",
+          "max_matrix_delta": 0.0311
+        },
+        {
+          "bone": "clavicle_l",
+          "max_matrix_delta": 0.05936
+        },
+        {
+          "bone": "upperarm_l",
+          "max_matrix_delta": 0.029345
+        },
+        {
+          "bone": "lowerarm_l",
+          "max_matrix_delta": 0.094931
+        },
+        {
+          "bone": "hand_l",
+          "max_matrix_delta": 0.124334
+        },
+        {
+          "bone": "index_01_l",
+          "max_matrix_delta": 0.045031
+        },
+        {
+          "bone": "index_02_l",
+          "max_matrix_delta": 0.045828
+        },
+        {
+          "bone": "index_03_l",
+          "max_matrix_delta": 0.046179
+        },
+        {
+          "bone": "index_04_leaf_l",
+          "max_matrix_delta": 0.046579
+        },
+        {
+          "bone": "middle_01_l",
+          "max_matrix_delta": 0.053454
+        },
+        {
+          "bone": "middle_02_l",
+          "max_matrix_delta": 0.055691
+        },
+        {
+          "bone": "middle_03_l",
+          "max_matrix_delta": 0.053346
+        },
+        {
+          "bone": "middle_04_leaf_l",
+          "max_matrix_delta": 0.053346
+        },
+        {
+          "bone": "pinky_01_l",
+          "max_matrix_delta": 0.04033
+        },
+        {
+          "bone": "pinky_02_l",
+          "max_matrix_delta": 0.041485
+        }
+      ],
+      "rest_orientation_difference_count": 62,
+      "rest_orientation_differences_sample": [
+        {
+          "bone": "pelvis",
+          "rotation_difference_degrees": 8.3713
+        },
+        {
+          "bone": "spine_01",
+          "rotation_difference_degrees": 9.1598
+        },
+        {
+          "bone": "spine_02",
+          "rotation_difference_degrees": 1.3568
+        },
+        {
+          "bone": "spine_03",
+          "rotation_difference_degrees": 7.4005
+        },
+        {
+          "bone": "neck_01",
+          "rotation_difference_degrees": 5.9501
+        },
+        {
+          "bone": "Head",
+          "rotation_difference_degrees": 0.2017
+        },
+        {
+          "bone": "clavicle_l",
+          "rotation_difference_degrees": 3.8723
+        },
+        {
+          "bone": "upperarm_l",
+          "rotation_difference_degrees": 1.6814
+        },
+        {
+          "bone": "lowerarm_l",
+          "rotation_difference_degrees": 5.4526
+        },
+        {
+          "bone": "hand_l",
+          "rotation_difference_degrees": 7.1423
+        },
+        {
+          "bone": "index_01_l",
+          "rotation_difference_degrees": 358.9744
+        },
+        {
+          "bone": "index_02_l",
+          "rotation_difference_degrees": 359.0587
+        },
+        {
+          "bone": "index_03_l",
+          "rotation_difference_degrees": 359.0797
+        },
+        {
+          "bone": "index_04_leaf_l",
+          "rotation_difference_degrees": 0.9203
+        },
+        {
+          "bone": "middle_01_l",
+          "rotation_difference_degrees": 356.9363
+        },
+        {
+          "bone": "middle_02_l",
+          "rotation_difference_degrees": 356.8086
+        },
+        {
+          "bone": "middle_03_l",
+          "rotation_difference_degrees": 356.9429
+        },
+        {
+          "bone": "middle_04_leaf_l",
+          "rotation_difference_degrees": 3.0571
+        },
+        {
+          "bone": "pinky_01_l",
+          "rotation_difference_degrees": 358.361
+        },
+        {
+          "bone": "pinky_02_l",
+          "rotation_difference_degrees": 358.5669
+        }
+      ]
+    },
+    "Orc_Female": {
+      "matches_ual1_hierarchy_exactly": true,
+      "bone_count_matches": true,
+      "missing_ual1_bones": [],
+      "extra_asset_bones": [],
+      "parent_mismatches": [],
+      "asset_bone_order_matches": true,
+      "first_asset_bones": [
+        "root",
+        "pelvis",
+        "spine_01",
+        "spine_02",
+        "spine_03",
+        "neck_01",
+        "Head",
+        "clavicle_l",
+        "upperarm_l",
+        "lowerarm_l",
+        "hand_l",
+        "index_01_l",
+        "index_02_l",
+        "index_03_l",
+        "index_04_leaf_l",
+        "middle_01_l",
+        "middle_02_l",
+        "middle_03_l",
+        "middle_04_leaf_l",
+        "pinky_01_l"
+      ],
+      "first_ual1_bones": [
+        "root",
+        "pelvis",
+        "spine_01",
+        "spine_02",
+        "spine_03",
+        "neck_01",
+        "Head",
+        "clavicle_l",
+        "upperarm_l",
+        "lowerarm_l",
+        "hand_l",
+        "index_01_l",
+        "index_02_l",
+        "index_03_l",
+        "index_04_leaf_l",
+        "middle_01_l",
+        "middle_02_l",
+        "middle_03_l",
+        "middle_04_leaf_l",
+        "pinky_01_l"
+      ],
+      "rest_pose_difference_count": 64,
+      "rest_pose_differences_sample": [
+        {
+          "bone": "pelvis",
+          "max_matrix_delta": 0.0324
+        },
+        {
+          "bone": "spine_01",
+          "max_matrix_delta": 0.0215
+        },
+        {
+          "bone": "spine_02",
+          "max_matrix_delta": 0.083092
+        },
+        {
+          "bone": "spine_03",
+          "max_matrix_delta": 0.31011
+        },
+        {
+          "bone": "neck_01",
+          "max_matrix_delta": 0.065514
+        },
+        {
+          "bone": "Head",
+          "max_matrix_delta": 0.069104
+        },
+        {
+          "bone": "clavicle_l",
+          "max_matrix_delta": 0.092332
+        },
+        {
+          "bone": "upperarm_l",
+          "max_matrix_delta": 0.061064
+        },
+        {
+          "bone": "lowerarm_l",
+          "max_matrix_delta": 0.17048
+        },
+        {
+          "bone": "hand_l",
+          "max_matrix_delta": 0.164161
+        },
+        {
+          "bone": "index_01_l",
+          "max_matrix_delta": 0.199767
+        },
+        {
+          "bone": "index_02_l",
+          "max_matrix_delta": 0.199219
+        },
+        {
+          "bone": "index_03_l",
+          "max_matrix_delta": 0.215202
+        },
+        {
+          "bone": "index_04_leaf_l",
+          "max_matrix_delta": 0.223089
+        },
+        {
+          "bone": "middle_01_l",
+          "max_matrix_delta": 0.198523
+        },
+        {
+          "bone": "middle_02_l",
+          "max_matrix_delta": 0.199156
+        },
+        {
+          "bone": "middle_03_l",
+          "max_matrix_delta": 0.208648
+        },
+        {
+          "bone": "middle_04_leaf_l",
+          "max_matrix_delta": 0.220109
+        },
+        {
+          "bone": "pinky_01_l",
+          "max_matrix_delta": 0.185692
+        },
+        {
+          "bone": "pinky_02_l",
+          "max_matrix_delta": 0.189384
+        }
+      ],
+      "rest_orientation_difference_count": 62,
+      "rest_orientation_differences_sample": [
+        {
+          "bone": "pelvis",
+          "rotation_difference_degrees": 0.8495
+        },
+        {
+          "bone": "spine_01",
+          "rotation_difference_degrees": 1.2105
+        },
+        {
+          "bone": "spine_02",
+          "rotation_difference_degrees": 4.7749
+        },
+        {
+          "bone": "spine_03",
+          "rotation_difference_degrees": 18.1731
+        },
+        {
+          "bone": "neck_01",
+          "rotation_difference_degrees": 0.1251
+        },
+        {
+          "bone": "Head",
+          "rotation_difference_degrees": 0.2017
+        },
+        {
+          "bone": "clavicle_l",
+          "rotation_difference_degrees": 6.3595
+        },
+        {
+          "bone": "upperarm_l",
+          "rotation_difference_degrees": 3.0226
+        },
+        {
+          "bone": "lowerarm_l",
+          "rotation_difference_degrees": 9.8319
+        },
+        {
+          "bone": "hand_l",
+          "rotation_difference_degrees": 9.4484
+        },
+        {
+          "bone": "index_01_l",
+          "rotation_difference_degrees": 359.5965
+        },
+        {
+          "bone": "index_02_l",
+          "rotation_difference_degrees": 359.5965
+        },
+        {
+          "bone": "index_03_l",
+          "rotation_difference_degrees": 359.5965
+        },
+        {
+          "bone": "index_04_leaf_l",
+          "rotation_difference_degrees": 0.4035
+        },
+        {
+          "bone": "middle_01_l",
+          "rotation_difference_degrees": 357.2933
+        },
+        {
+          "bone": "middle_02_l",
+          "rotation_difference_degrees": 357.4666
+        },
+        {
+          "bone": "middle_03_l",
+          "rotation_difference_degrees": 357.3373
+        },
+        {
+          "bone": "middle_04_leaf_l",
+          "rotation_difference_degrees": 2.6627
+        },
+        {
+          "bone": "pinky_01_l",
+          "rotation_difference_degrees": 358.199
+        },
+        {
+          "bone": "pinky_02_l",
+          "rotation_difference_degrees": 358.1038
+        }
+      ]
+    },
+    "UAL1_Standard": {
+      "matches_ual1_hierarchy_exactly": true,
+      "bone_count_matches": true,
+      "missing_ual1_bones": [],
+      "extra_asset_bones": [],
+      "parent_mismatches": [],
+      "asset_bone_order_matches": true,
+      "first_asset_bones": [
+        "root",
+        "pelvis",
+        "spine_01",
+        "spine_02",
+        "spine_03",
+        "neck_01",
+        "Head",
+        "clavicle_l",
+        "upperarm_l",
+        "lowerarm_l",
+        "hand_l",
+        "index_01_l",
+        "index_02_l",
+        "index_03_l",
+        "index_04_leaf_l",
+        "middle_01_l",
+        "middle_02_l",
+        "middle_03_l",
+        "middle_04_leaf_l",
+        "pinky_01_l"
+      ],
+      "first_ual1_bones": [
+        "root",
+        "pelvis",
+        "spine_01",
+        "spine_02",
+        "spine_03",
+        "neck_01",
+        "Head",
+        "clavicle_l",
+        "upperarm_l",
+        "lowerarm_l",
+        "hand_l",
+        "index_01_l",
+        "index_02_l",
+        "index_03_l",
+        "index_04_leaf_l",
+        "middle_01_l",
+        "middle_02_l",
+        "middle_03_l",
+        "middle_04_leaf_l",
+        "pinky_01_l"
+      ],
+      "rest_pose_difference_count": 0,
+      "rest_pose_differences_sample": [],
+      "rest_orientation_difference_count": 0,
+      "rest_orientation_differences_sample": []
+    }
+  }
+}

@@ -1,0 +1,131 @@
+{
+  "blender_version": "5.2.5 LTS",
+  "source_animation_library": "backups/UAL1_Standard.glb",
+  "test_clips": [
+    "Idle_Loop",
+    "Walk_Loop",
+    "Jog_Fwd_Loop",
+    "Jump_Start",
+    "Jump_Loop",
+    "Jump_Land",
+    "Sword_Attack"
+  ],
+  "results": [
+    {
+      "character": "Human_Male",
+      "source": "backups/converted/Human_Male.glb",
+      "output": "backups/converted/retargeted/Human_Male_UAL1_Test.glb",
+      "clips": {
+        "Idle_Loop": {
+          "source_frame_start": 0,
+          "source_frame_end": 60,
+          "sample_count": 61,
+          "bones_baked": 65,
+          "max_post_assignment_matrix_delta": 9.7567113
+        },
+        "Walk_Loop": {
+          "source_frame_start": 0,
+          "source_frame_end": 32,
+          "sample_count": 33,
+          "bones_baked": 65,
+          "max_post_assignment_matrix_delta": 6.29625154
+        },
+        "Jog_Fwd_Loop": {
+          "source_frame_start": 0,
+          "source_frame_end": 22,
+          "sample_count": 23,
+          "bones_baked": 65,
+          "max_post_assignment_matrix_delta": 2.84513834
+        },
+        "Jump_Start": {
+          "source_frame_start": 0,
+          "source_frame_end": 32,
+          "sample_count": 33,
+          "bones_baked": 65,
+          "max_post_assignment_matrix_delta": 56.33926444
+        },
+        "Jump_Loop": {
+          "source_frame_start": 0,
+          "source_frame_end": 60,
+          "sample_count": 61,
+          "bones_baked": 65,
+          "max_post_assignment_matrix_delta": 31.94221115
+        },
+        "Jump_Land": {
+          "source_frame_start": 0,
+          "source_frame_end": 30,
+          "sample_count": 31,
+          "bones_baked": 65,
+          "max_post_assignment_matrix_delta": 23.38912618
+        },
+        "Sword_Attack": {
+          "source_frame_start": 0,
+          "source_frame_end": 37,
+          "sample_count": 38,
+          "bones_baked": 65,
+          "max_post_assignment_matrix_delta": 13.84266305
+        }
+      },
+      "exported_clip_count": 7
+    },
+    {
+      "character": "Human_Female",
+      "source": "backups/converted/Human_Female.glb",
+      "output": "backups/converted/retargeted/Human_Female_UAL1_Test.glb",
+      "clips": {
+        "Idle_Loop": {
+          "source_frame_start": 0,
+          "source_frame_end": 60,
+          "sample_count": 61,
+          "bones_baked": 65,
+          "max_post_assignment_matrix_delta": 9.75862081
+        },
+        "Walk_Loop": {
+          "source_frame_start": 0,
+          "source_frame_end": 32,
+          "sample_count": 33,
+          "bones_baked": 65,
+          "max_post_assignment_matrix_delta": 6.15922401
+        },
+        "Jog_Fwd_Loop": {
+          "source_frame_start": 0,
+          "source_frame_end": 22,
+          "sample_count": 23,
+          "bones_baked": 65,
+          "max_post_assignment_matrix_delta": 2.45334971
+        },
+        "Jump_Start": {
+          "source_frame_start": 0,
+          "source_frame_end": 32,
+          "sample_count": 33,
+          "bones_baked": 65,
+          "max_post_assignment_matrix_delta": 56.34909707
+        },
+        "Jump_Loop": {
+          "source_frame_start": 0,
+          "source_frame_end": 60,
+          "sample_count": 61,
+          "bones_baked": 65,
+          "max_post_assignment_matrix_delta": 30.69925493
+        },
+        "Jump_Land": {
+          "source_frame_start": 0,
+          "source_frame_end": 30,
+          "sample_count": 31,
+          "bones_baked": 65,
+          "max_post_assignment_matrix_delta": 23.64122269
+        },
+        "Sword_Attack": {
+          "source_frame_start": 0,
+          "source_frame_end": 37,
+          "sample_count": 38,
+          "bones_baked": 65,
+          "max_post_assignment_matrix_delta": 12.32352448
+        }
+      },
+      "exported_clip_count": 7
+    }
+  ],
+  "errors": [],
+  "warning": "Prototype output requires visual inspection before runtime use."
+}
