@@ -2522,7 +2522,8 @@ function updateMinionMatrices(delta = 1 / 60) {
 
         const toTargetX = targetX - data.x;
         const toTargetZ = targetZ - data.z;
-        const targetDistance = Math.hypot(toTargetX, toTargetZ);
+        const targetDistanceSquared = toTargetX * toTargetX + toTargetZ * toTargetZ;
+        const targetDistance = targetDistanceSquared > 0.0625 ? Math.sqrt(targetDistanceSquared) : 0;
         if (targetDistance > 0.25) {
             // Each minion refreshes its obstacle sensors every third frame,
             // with a different phase, spreading the work across the frame.
@@ -2610,15 +2611,18 @@ function updateMinionMatrices(delta = 1 / 60) {
 
         data.x = nextX;
         data.z = nextZ;
+        const attackDX = data.x - commandX;
+        const attackDZ = data.z - commandZ;
         if (liveAttackTarget && liveAttackTarget.animal.health > 0 &&
-            Math.hypot(data.x - commandX, data.z - commandZ) < 5 &&
+            attackDX * attackDX + attackDZ * attackDZ < 25 &&
             elapsedTime >= (data.nextAttackTime || 0)) {
             const animal = liveAttackTarget.animal;
             animal.health = Math.max(0, animal.health - Math.max(0.15, (minion?.stats?.attack || 1) * 0.035));
             data.nextAttackTime = elapsedTime + 0.85;
         }
 
-        if (Math.hypot(data.vx, data.vz) > 0.08) {
+        const velocitySquared = data.vx * data.vx + data.vz * data.vz;
+        if (velocitySquared > 0.0064) {
             const targetHeading = Math.atan2(data.vx, data.vz);
             let angleDelta = targetHeading - data.heading;
             angleDelta = Math.atan2(Math.sin(angleDelta), Math.cos(angleDelta));
@@ -2641,7 +2645,7 @@ function updateMinionMatrices(delta = 1 / 60) {
         if ((minionSimulationFrame + i) % 12 === 0 &&
             minionSimulationFrame - data.lastWaterRippleFrame >= 20 &&
             elapsedTime >= nextMinionWaterRippleTime &&
-            Math.hypot(data.vx, data.vz) > 1.0 &&
+            velocitySquared > 1.0 &&
             waterSurfaceAt(data.x, data.z) !== null) {
             worldEnvironment.addWaterRipple(data.x, data.z, 0.42);
             data.lastWaterRippleFrame = minionSimulationFrame;
