@@ -1,0 +1,5166 @@
+{
+  "blender_version": "5.2.5 LTS",
+  "purpose": "Read-only inspection of Elf source models for a compatible Human variant.",
+  "policy": {
+    "source_assets_modified": false,
+    "geometry_modified": false,
+    "exports_created": false,
+    "universal_animation_library_imported": false,
+    "mannequin_imported": false
+  },
+  "characters": [
+    {
+      "gender": "male",
+      "source": "public/assets/models/races/Elf_Male.glb",
+      "exists": true,
+      "armatures": [
+        {
+          "name": "Armature",
+          "bone_count": 65,
+          "bones": [
+            {
+              "name": "root",
+              "parent": null,
+              "use_deform": true,
+              "head_local": [
+                0.0,
+                0.0,
+                0.0
+              ],
+              "tail_local": [
+                0.0,
+                0.958318,
+                0.0
+              ]
+            },
+            {
+              "name": "pelvis",
+              "parent": "root",
+              "use_deform": true,
+              "head_local": [
+                -0.0,
+                0.014368,
+                0.95821
+              ],
+              "tail_local": [
+                -0.0,
+                0.005493,
+                1.041424
+              ]
+            },
+            {
+              "name": "spine_01",
+              "parent": "pelvis",
+              "use_deform": true,
+              "head_local": [
+                0.0,
+                0.002233,
+                1.072
+              ],
+              "tail_local": [
+                0.0,
+                0.006151,
+                1.1778
+              ]
+            },
+            {
+              "name": "spine_02",
+              "parent": "spine_01",
+              "use_deform": true,
+              "head_local": [
+                0.0,
+                0.006151,
+                1.1778
+              ],
+              "tail_local": [
+                0.0,
+                0.007239,
+                1.3109
+              ]
+            },
+            {
+              "name": "spine_03",
+              "parent": "spine_02",
+              "use_deform": true,
+              "head_local": [
+                0.0,
+                0.007239,
+                1.3109
+              ],
+              "tail_local": [
+                -0.0,
+                0.034181,
+                1.47621
+              ]
+            },
+            {
+              "name": "neck_01",
+              "parent": "spine_03",
+              "use_deform": true,
+              "head_local": [
+                -0.0,
+                0.0414,
+                1.5205
+              ],
+              "tail_local": [
+                -0.0,
+                0.0174,
+                1.5998
+              ]
+            },
+            {
+              "name": "Head",
+              "parent": "neck_01",
+              "use_deform": true,
+              "head_local": [
+                -0.0,
+                0.0174,
+                1.5998
+              ],
+              "tail_local": [
+                -0.0,
+                0.015,
+                1.682618
+              ]
+            },
+            {
+              "name": "clavicle_l",
+              "parent": "spine_03",
+              "use_deform": true,
+              "head_local": [
+                0.019392,
+                -0.0335,
+                1.472199
+              ],
+              "tail_local": [
+                0.19136,
+                0.052662,
+                1.472077
+              ]
+            },
+            {
+              "name": "upperarm_l",
+              "parent": "clavicle_l",
+              "use_deform": true,
+              "head_local": [
+                0.183835,
+                0.054508,
+                1.425189
+              ],
+              "tail_local": [
+                0.466438,
+                0.067655,
+                1.425189
+              ]
+            },
+            {
+              "name": "lowerarm_l",
+              "parent": "upperarm_l",
+              "use_deform": true,
+              "head_local": [
+                0.466438,
+                0.067655,
+                1.425189
+              ],
+              "tail_local": [
+                0.735306,
+                0.037304,
+                1.425189
+              ]
+            },
+            {
+              "name": "hand_l",
+              "parent": "lowerarm_l",
+              "use_deform": true,
+              "head_local": [
+                0.735306,
+                0.037304,
+                1.425189
+              ],
+              "tail_local": [
+                0.768806,
+                0.033106,
+                1.425189
+              ]
+            },
+            {
+              "name": "index_01_l",
+              "parent": "hand_l",
+              "use_deform": true,
+              "head_local": [
+                0.830118,
+                -0.010531,
+                1.425887
+              ],
+              "tail_local": [
+                0.87464,
+                -0.011328,
+                1.425887
+              ]
+            },
+            {
+              "name": "index_02_l",
+              "parent": "index_01_l",
+              "use_deform": true,
+              "head_local": [
+                0.87464,
+                -0.011328,
+                1.425888
+              ],
+              "tail_local": [
+                0.895967,
+                -0.011679,
+                1.425888
+              ]
+            },
+            {
+              "name": "index_03_l",
+              "parent": "index_02_l",
+              "use_deform": true,
+              "head_local": [
+                0.895967,
+                -0.011679,
+                1.425888
+              ],
+              "tail_local": [
+                0.920868,
+                -0.012079,
+                1.425888
+              ]
+            },
+            {
+              "name": "index_04_leaf_l",
+              "parent": "index_03_l",
+              "use_deform": true,
+              "head_local": [
+                0.920868,
+                -0.012079,
+                1.425888
+              ],
+              "tail_local": [
+                0.945769,
+                -0.012479,
+                1.425888
+              ]
+            },
+            {
+              "name": "middle_01_l",
+              "parent": "hand_l",
+              "use_deform": true,
+              "head_local": [
+                0.832916,
+                0.017933,
+                1.425375
+              ],
+              "tail_local": [
+                0.878549,
+                0.017649,
+                1.425375
+              ]
+            },
+            {
+              "name": "middle_02_l",
+              "parent": "middle_01_l",
+              "use_deform": true,
+              "head_local": [
+                0.878549,
+                0.017649,
+                1.425375
+              ],
+              "tail_local": [
+                0.905909,
+                0.017335,
+                1.425375
+              ]
+            },
+            {
+              "name": "middle_03_l",
+              "parent": "middle_02_l",
+              "use_deform": true,
+              "head_local": [
+                0.905909,
+                0.017335,
+                1.425375
+              ],
+              "tail_local": [
+                0.930505,
+                0.017165,
+                1.425375
+              ]
+            },
+            {
+              "name": "middle_04_leaf_l",
+              "parent": "middle_03_l",
+              "use_deform": true,
+              "head_local": [
+                0.930505,
+                0.017165,
+                1.425375
+              ],
+              "tail_local": [
+                0.9551,
+                0.016996,
+                1.425375
+              ]
+            },
+            {
+              "name": "pinky_01_l",
+              "parent": "hand_l",
+              "use_deform": true,
+              "head_local": [
+                0.831699,
+                0.06587,
+                1.413158
+              ],
+              "tail_local": [
+                0.871844,
+                0.067415,
+                1.413158
+              ]
+            },
+            {
+              "name": "pinky_02_l",
+              "parent": "pinky_01_l",
+              "use_deform": true,
+              "head_local": [
+                0.871844,
+                0.067415,
+                1.413158
+              ],
+              "tail_local": [
+                0.889471,
+                0.068186,
+                1.413158
+              ]
+            },
+            {
+              "name": "pinky_03_l",
+              "parent": "pinky_02_l",
+              "use_deform": true,
+              "head_local": [
+                0.889471,
+                0.068186,
+                1.413158
+              ],
+              "tail_local": [
+                0.907254,
+                0.06892,
+                1.413158
+              ]
+            },
+            {
+              "name": "pinky_04_leaf_l",
+              "parent": "pinky_03_l",
+              "use_deform": true,
+              "head_local": [
+                0.907254,
+                0.06892,
+                1.413158
+              ],
+              "tail_local": [
+                0.925038,
+                0.069655,
+                1.413158
+              ]
+            },
+            {
+              "name": "ring_01_l",
+              "parent": "hand_l",
+              "use_deform": true,
+              "head_local": [
+                0.834333,
+                0.043649,
+                1.424036
+              ],
+              "tail_local": [
+                0.880181,
+                0.043762,
+                1.424036
+              ]
+            },
+            {
+              "name": "ring_02_l",
+              "parent": "ring_01_l",
+              "use_deform": true,
+              "head_local": [
+                0.880181,
+                0.043762,
+                1.424036
+              ],
+              "tail_local": [
+                0.904101,
+                0.043653,
+                1.424036
+              ]
+            },
+            {
+              "name": "ring_03_l",
+              "parent": "ring_02_l",
+              "use_deform": true,
+              "head_local": [
+                0.904101,
+                0.043653,
+                1.424036
+              ],
+              "tail_local": [
+                0.923513,
+                0.043791,
+                1.424036
+              ]
+            },
+            {
+              "name": "ring_04_leaf_l",
+              "parent": "ring_03_l",
+              "use_deform": true,
+              "head_local": [
+                0.923513,
+                0.043791,
+                1.424036
+              ],
+              "tail_local": [
+                0.942925,
+                0.04393,
+                1.424036
+              ]
+            },
+            {
+              "name": "thumb_01_l",
+              "parent": "hand_l",
+              "use_deform": true,
+              "head_local": [
+                0.739001,
+                0.008533,
+                1.407913
+              ],
+              "tail_local": [
+                0.784508,
+                -0.013354,
+                1.38153
+              ]
+            },
+            {
+              "name": "thumb_02_l",
+              "parent": "thumb_01_l",
+              "use_deform": true,
+              "head_local": [
+                0.784508,
+                -0.013354,
+                1.38153
+              ],
+              "tail_local": [
+                0.818314,
+                -0.029479,
+                1.362004
+              ]
+            },
+            {
+              "name": "thumb_03_l",
+              "parent": "thumb_02_l",
+              "use_deform": true,
+              "head_local": [
+                0.818314,
+                -0.029479,
+                1.362004
+              ],
+              "tail_local": [
+                0.836906,
+                -0.03842,
+                1.351233
+              ]
+            },
+            {
+              "name": "thumb_04_leaf_l",
+              "parent": "thumb_03_l",
+              "use_deform": true,
+              "head_local": [
+                0.836905,
+                -0.03842,
+                1.351233
+              ],
+              "tail_local": [
+                0.855497,
+                -0.04736,
+                1.340462
+              ]
+            },
+            {
+              "name": "clavicle_r",
+              "parent": "spine_03",
+              "use_deform": true,
+              "head_local": [
+                -0.019392,
+                -0.0335,
+                1.472199
+              ],
+              "tail_local": [
+                -0.19136,
+                0.052662,
+                1.472077
+              ]
+            },
+            {
+              "name": "upperarm_r",
+              "parent": "clavicle_r",
+              "use_deform": true,
+              "head_local": [
+                -0.183835,
+                0.054508,
+                1.425189
+              ],
+              "tail_local": [
+                -0.466438,
+                0.067655,
+                1.425189
+              ]
+            },
+            {
+              "name": "lowerarm_r",
+              "parent": "upperarm_r",
+              "use_deform": true,
+              "head_local": [
+                -0.466438,
+                0.067655,
+                1.425189
+              ],
+              "tail_local": [
+                -0.735306,
+                0.037304,
+                1.425189
+              ]
+            },
+            {
+              "name": "hand_r",
+              "parent": "lowerarm_r",
+              "use_deform": true,
+              "head_local": [
+                -0.735306,
+                0.037304,
+                1.425189
+              ],
+              "tail_local": [
+                -0.768806,
+                0.033106,
+                1.425189
+              ]
+            },
+            {
+              "name": "index_01_r",
+              "parent": "hand_r",
+              "use_deform": true,
+              "head_local": [
+                -0.830118,
+                -0.010531,
+                1.425887
+              ],
+              "tail_local": [
+                -0.87464,
+                -0.011328,
+                1.425887
+              ]
+            },
+            {
+              "name": "index_02_r",
+              "parent": "index_01_r",
+              "use_deform": true,
+              "head_local": [
+                -0.87464,
+                -0.011328,
+                1.425888
+              ],
+              "tail_local": [
+                -0.895967,
+                -0.011679,
+                1.425888
+              ]
+            },
+            {
+              "name": "index_03_r",
+              "parent": "index_02_r",
+              "use_deform": true,
+              "head_local": [
+                -0.895967,
+                -0.011679,
+                1.425888
+              ],
+              "tail_local": [
+                -0.920868,
+                -0.012079,
+                1.425888
+              ]
+            },
+            {
+              "name": "index_04_leaf_r",
+              "parent": "index_03_r",
+              "use_deform": true,
+              "head_local": [
+                -0.920868,
+                -0.012079,
+                1.425888
+              ],
+              "tail_local": [
+                -0.945769,
+                -0.012479,
+                1.425888
+              ]
+            },
+            {
+              "name": "middle_01_r",
+              "parent": "hand_r",
+              "use_deform": true,
+              "head_local": [
+                -0.832916,
+                0.017933,
+                1.425375
+              ],
+              "tail_local": [
+                -0.878549,
+                0.017649,
+                1.425375
+              ]
+            },
+            {
+              "name": "middle_02_r",
+              "parent": "middle_01_r",
+              "use_deform": true,
+              "head_local": [
+                -0.878549,
+                0.017649,
+                1.425375
+              ],
+              "tail_local": [
+                -0.905909,
+                0.017335,
+                1.425375
+              ]
+            },
+            {
+              "name": "middle_03_r",
+              "parent": "middle_02_r",
+              "use_deform": true,
+              "head_local": [
+                -0.905909,
+                0.017335,
+                1.425375
+              ],
+              "tail_local": [
+                -0.930505,
+                0.017165,
+                1.425375
+              ]
+            },
+            {
+              "name": "middle_04_leaf_r",
+              "parent": "middle_03_r",
+              "use_deform": true,
+              "head_local": [
+                -0.930505,
+                0.017165,
+                1.425375
+              ],
+              "tail_local": [
+                -0.9551,
+                0.016996,
+                1.425375
+              ]
+            },
+            {
+              "name": "pinky_01_r",
+              "parent": "hand_r",
+              "use_deform": true,
+              "head_local": [
+                -0.831699,
+                0.06587,
+                1.413158
+              ],
+              "tail_local": [
+                -0.871844,
+                0.067415,
+                1.413158
+              ]
+            },
+            {
+              "name": "pinky_02_r",
+              "parent": "pinky_01_r",
+              "use_deform": true,
+              "head_local": [
+                -0.871844,
+                0.067415,
+                1.413158
+              ],
+              "tail_local": [
+                -0.889471,
+                0.068186,
+                1.413158
+              ]
+            },
+            {
+              "name": "pinky_03_r",
+              "parent": "pinky_02_r",
+              "use_deform": true,
+              "head_local": [
+                -0.889471,
+                0.068186,
+                1.413158
+              ],
+              "tail_local": [
+                -0.907254,
+                0.06892,
+                1.413158
+              ]
+            },
+            {
+              "name": "pinky_04_leaf_r",
+              "parent": "pinky_03_r",
+              "use_deform": true,
+              "head_local": [
+                -0.907254,
+                0.06892,
+                1.413158
+              ],
+              "tail_local": [
+                -0.925038,
+                0.069655,
+                1.413158
+              ]
+            },
+            {
+              "name": "ring_01_r",
+              "parent": "hand_r",
+              "use_deform": true,
+              "head_local": [
+                -0.834333,
+                0.043649,
+                1.424036
+              ],
+              "tail_local": [
+                -0.880181,
+                0.043762,
+                1.424036
+              ]
+            },
+            {
+              "name": "ring_02_r",
+              "parent": "ring_01_r",
+              "use_deform": true,
+              "head_local": [
+                -0.880181,
+                0.043762,
+                1.424036
+              ],
+              "tail_local": [
+                -0.904101,
+                0.043653,
+                1.424036
+              ]
+            },
+            {
+              "name": "ring_03_r",
+              "parent": "ring_02_r",
+              "use_deform": true,
+              "head_local": [
+                -0.904101,
+                0.043653,
+                1.424036
+              ],
+              "tail_local": [
+                -0.923513,
+                0.043791,
+                1.424036
+              ]
+            },
+            {
+              "name": "ring_04_leaf_r",
+              "parent": "ring_03_r",
+              "use_deform": true,
+              "head_local": [
+                -0.923513,
+                0.043791,
+                1.424036
+              ],
+              "tail_local": [
+                -0.942925,
+                0.04393,
+                1.424036
+              ]
+            },
+            {
+              "name": "thumb_01_r",
+              "parent": "hand_r",
+              "use_deform": true,
+              "head_local": [
+                -0.739001,
+                0.008533,
+                1.407913
+              ],
+              "tail_local": [
+                -0.784508,
+                -0.013354,
+                1.38153
+              ]
+            },
+            {
+              "name": "thumb_02_r",
+              "parent": "thumb_01_r",
+              "use_deform": true,
+              "head_local": [
+                -0.784508,
+                -0.013354,
+                1.38153
+              ],
+              "tail_local": [
+                -0.818314,
+                -0.029479,
+                1.362004
+              ]
+            },
+            {
+              "name": "thumb_03_r",
+              "parent": "thumb_02_r",
+              "use_deform": true,
+              "head_local": [
+                -0.818314,
+                -0.029479,
+                1.362004
+              ],
+              "tail_local": [
+                -0.836906,
+                -0.03842,
+                1.351233
+              ]
+            },
+            {
+              "name": "thumb_04_leaf_r",
+              "parent": "thumb_03_r",
+              "use_deform": true,
+              "head_local": [
+                -0.836906,
+                -0.03842,
+                1.351233
+              ],
+              "tail_local": [
+                -0.855498,
+                -0.04736,
+                1.340462
+              ]
+            },
+            {
+              "name": "thigh_l",
+              "parent": "pelvis",
+              "use_deform": true,
+              "head_local": [
+                0.082028,
+                0.002717,
+                0.970002
+              ],
+              "tail_local": [
+                0.082028,
+                0.029947,
+                0.499451
+              ]
+            },
+            {
+              "name": "calf_l",
+              "parent": "thigh_l",
+              "use_deform": true,
+              "head_local": [
+                0.082028,
+                0.029947,
+                0.499451
+              ],
+              "tail_local": [
+                0.082028,
+                0.056341,
+                0.063132
+              ]
+            },
+            {
+              "name": "foot_l",
+              "parent": "calf_l",
+              "use_deform": true,
+              "head_local": [
+                0.082028,
+                0.056341,
+                0.063132
+              ],
+              "tail_local": [
+                0.082028,
+                -0.064265,
+                0.012093
+              ]
+            },
+            {
+              "name": "ball_l",
+              "parent": "foot_l",
+              "use_deform": true,
+              "head_local": [
+                0.082028,
+                -0.064265,
+                0.012093
+              ],
+              "tail_local": [
+                0.082028,
+                -0.154423,
+                0.012093
+              ]
+            },
+            {
+              "name": "ball_leaf_l",
+              "parent": "ball_l",
+              "use_deform": true,
+              "head_local": [
+                0.082028,
+                -0.154423,
+                0.012093
+              ],
+              "tail_local": [
+                0.082028,
+                -0.244582,
+                0.012093
+              ]
+            },
+            {
+              "name": "thigh_r",
+              "parent": "pelvis",
+              "use_deform": true,
+              "head_local": [
+                -0.082028,
+                0.002717,
+                0.970002
+              ],
+              "tail_local": [
+                -0.082028,
+                0.029947,
+                0.499451
+              ]
+            },
+            {
+              "name": "calf_r",
+              "parent": "thigh_r",
+              "use_deform": true,
+              "head_local": [
+                -0.082028,
+                0.029947,
+                0.499451
+              ],
+              "tail_local": [
+                -0.082028,
+                0.056341,
+                0.063132
+              ]
+            },
+            {
+              "name": "foot_r",
+              "parent": "calf_r",
+              "use_deform": true,
+              "head_local": [
+                -0.082028,
+                0.056341,
+                0.063132
+              ],
+              "tail_local": [
+                -0.082028,
+                -0.064265,
+                0.012093
+              ]
+            },
+            {
+              "name": "ball_r",
+              "parent": "foot_r",
+              "use_deform": true,
+              "head_local": [
+                -0.082028,
+                -0.064265,
+                0.012093
+              ],
+              "tail_local": [
+                -0.082028,
+                -0.154423,
+                0.012093
+              ]
+            },
+            {
+              "name": "ball_leaf_r",
+              "parent": "ball_r",
+              "use_deform": true,
+              "head_local": [
+                -0.082028,
+                -0.154423,
+                0.012093
+              ],
+              "tail_local": [
+                -0.082028,
+                -0.244582,
+                0.012093
+              ]
+            }
+          ]
+        }
+      ],
+      "mesh_count": 5,
+      "meshes": [
+        {
+          "name": "Elf_Male_Body",
+          "vertex_count": 5673,
+          "polygon_count": 9710,
+          "dimensions_world": [
+            1.863889,
+            0.307137,
+            1.794372
+          ],
+          "bounds_min_world": [
+            -0.931944,
+            -0.156249,
+            -0.003221
+          ],
+          "bounds_max_world": [
+            0.931945,
+            0.150888,
+            1.79115
+          ],
+          "materials": [
+            "MI_Elf_Male"
+          ],
+          "vertex_groups": [
+            "root",
+            "pelvis",
+            "spine_01",
+            "spine_02",
+            "spine_03",
+            "neck_01",
+            "Head",
+            "clavicle_l",
+            "upperarm_l",
+            "lowerarm_l",
+            "hand_l",
+            "index_01_l",
+            "index_02_l",
+            "index_03_l",
+            "index_04_leaf_l",
+            "middle_01_l",
+            "middle_02_l",
+            "middle_03_l",
+            "middle_04_leaf_l",
+            "pinky_01_l",
+            "pinky_02_l",
+            "pinky_03_l",
+            "pinky_04_leaf_l",
+            "ring_01_l",
+            "ring_02_l",
+            "ring_03_l",
+            "ring_04_leaf_l",
+            "thumb_01_l",
+            "thumb_02_l",
+            "thumb_03_l",
+            "thumb_04_leaf_l",
+            "clavicle_r",
+            "upperarm_r",
+            "lowerarm_r",
+            "hand_r",
+            "index_01_r",
+            "index_02_r",
+            "index_03_r",
+            "index_04_leaf_r",
+            "middle_01_r",
+            "middle_02_r",
+            "middle_03_r",
+            "middle_04_leaf_r",
+            "pinky_01_r",
+            "pinky_02_r",
+            "pinky_03_r",
+            "pinky_04_leaf_r",
+            "ring_01_r",
+            "ring_02_r",
+            "ring_03_r",
+            "ring_04_leaf_r",
+            "thumb_01_r",
+            "thumb_02_r",
+            "thumb_03_r",
+            "thumb_04_leaf_r",
+            "thigh_l",
+            "calf_l",
+            "foot_l",
+            "ball_l",
+            "ball_leaf_l",
+            "thigh_r",
+            "calf_r",
+            "foot_r",
+            "ball_r",
+            "ball_leaf_r"
+          ],
+          "armature_modifiers": [
+            {
+              "name": "Armature",
+              "target": "Armature",
+              "vertex_group": null
+            }
+          ],
+          "connected_components": [
+            {
+              "vertex_count": 607,
+              "bounds_min_local": [
+                -0.065911,
+                -0.120075,
+                1.572029
+              ],
+              "bounds_max_local": [
+                0.065911,
+                -0.018473,
+                1.764711
+              ],
+              "dimensions_local": [
+                0.131823,
+                0.101603,
+                0.192682
+              ]
+            },
+            {
+              "vertex_count": 499,
+              "bounds_min_local": [
+                0.714858,
+                -0.04372,
+                1.341385
+              ],
+              "bounds_max_local": [
+                0.931944,
+                0.076906,
+                1.452431
+              ],
+              "dimensions_local": [
+                0.217086,
+                0.120625,
+                0.111046
+              ]
+            },
+            {
+              "vertex_count": 499,
+              "bounds_min_local": [
+                -0.931944,
+                -0.04372,
+                1.341385
+              ],
+              "bounds_max_local": [
+                -0.714858,
+                0.076906,
+                1.452431
+              ],
+              "dimensions_local": [
+                0.217086,
+                0.120625,
+                0.111047
+              ]
+            },
+            {
+              "vertex_count": 391,
+              "bounds_min_local": [
+                -0.0,
+                -0.100992,
+                0.107913
+              ],
+              "bounds_max_local": [
+                0.1783,
+                0.150675,
+                1.097991
+              ],
+              "dimensions_local": [
+                0.1783,
+                0.251667,
+                0.990078
+              ]
+            },
+            {
+              "vertex_count": 391,
+              "bounds_min_local": [
+                -0.1783,
+                -0.100992,
+                0.107913
+              ],
+              "bounds_max_local": [
+                0.0,
+                0.150675,
+                1.097991
+              ],
+              "dimensions_local": [
+                0.1783,
+                0.251667,
+                0.990078
+              ]
+            },
+            {
+              "vertex_count": 375,
+              "bounds_min_local": [
+                -0.180447,
+                -0.094732,
+                1.092898
+              ],
+              "bounds_max_local": [
+                0.180447,
+                0.150888,
+                1.526887
+              ],
+              "dimensions_local": [
+                0.360893,
+                0.24562,
+                0.433989
+              ]
+            },
+            {
+              "vertex_count": 306,
+              "bounds_min_local": [
+                0.719861,
+                -0.040035,
+                1.341385
+              ],
+              "bounds_max_local": [
+                0.931944,
+                0.07669,
+                1.42311
+              ],
+              "dimensions_local": [
+                0.212083,
+                0.116726,
+                0.081725
+              ]
+            },
+            {
+              "vertex_count": 306,
+              "bounds_min_local": [
+                -0.931944,
+                -0.040035,
+                1.341385
+              ],
+              "bounds_max_local": [
+                -0.719861,
+                0.07669,
+                1.42311
+              ],
+              "dimensions_local": [
+                0.212083,
+                0.116726,
+                0.081726
+              ]
+            },
+            {
+              "vertex_count": 302,
+              "bounds_min_local": [
+                0.039195,
+                -0.156249,
+                0.001115
+              ],
+              "bounds_max_local": [
+                0.136988,
+                0.093935,
+                0.108779
+              ],
+              "dimensions_local": [
+                0.097793,
+                0.250183,
+                0.107664
+              ]
+            },
+            {
+              "vertex_count": 302,
+              "bounds_min_local": [
+                -0.136988,
+                -0.156249,
+                0.001115
+              ],
+              "bounds_max_local": [
+                -0.039195,
+                0.093935,
+                0.108779
+              ],
+              "dimensions_local": [
+                0.097793,
+                0.250183,
+                0.107664
+              ]
+            },
+            {
+              "vertex_count": 282,
+              "bounds_min_local": [
+                0.161698,
+                -0.016445,
+                1.346959
+              ],
+              "bounds_max_local": [
+                0.725384,
+                0.13263,
+                1.508637
+              ],
+              "dimensions_local": [
+                0.563686,
+                0.149076,
+                0.161677
+              ]
+            },
+            {
+              "vertex_count": 282,
+              "bounds_min_local": [
+                -0.725384,
+                -0.016445,
+                1.346959
+              ],
+              "bounds_max_local": [
+                -0.161698,
+                0.13263,
+                1.508637
+              ],
+              "dimensions_local": [
+                0.563686,
+                0.149076,
+                0.161677
+              ]
+            },
+            {
+              "vertex_count": 213,
+              "bounds_min_local": [
+                -0.137654,
+                -0.031441,
+                1.495306
+              ],
+              "bounds_max_local": [
+                0.137654,
+                0.114933,
+                1.62835
+              ],
+              "dimensions_local": [
+                0.275308,
+                0.146374,
+                0.133044
+              ]
+            },
+            {
+              "vertex_count": 160,
+              "bounds_min_local": [
+                -0.0,
+                -0.071162,
+                1.618086
+              ],
+              "bounds_max_local": [
+                0.072146,
+                0.088518,
+                1.79115
+              ],
+              "dimensions_local": [
+                0.072146,
+                0.15968,
+                0.173064
+              ]
+            },
+            {
+              "vertex_count": 160,
+              "bounds_min_local": [
+                -0.072146,
+                -0.071162,
+                1.618086
+              ],
+              "bounds_max_local": [
+                -0.0,
+                0.088518,
+                1.79115
+              ],
+              "dimensions_local": [
+                0.072146,
+                0.15968,
+                0.173064
+              ]
+            },
+            {
+              "vertex_count": 116,
+              "bounds_min_local": [
+                0.043348,
+                -0.150075,
+                -0.003222
+              ],
+              "bounds_max_local": [
+                0.135518,
+                0.085888,
+                0.017255
+              ],
+              "dimensions_local": [
+                0.09217,
+                0.235962,
+                0.020477
+              ]
+            },
+            {
+              "vertex_count": 116,
+              "bounds_min_local": [
+                -0.135518,
+                -0.150075,
+                -0.003222
+              ],
+              "bounds_max_local": [
+                -0.043348,
+                0.085888,
+                0.017255
+              ],
+              "dimensions_local": [
+                0.09217,
+                0.235962,
+                0.020477
+              ]
+            },
+            {
+              "vertex_count": 76,
+              "bounds_min_local": [
+                0.061819,
+                -0.012789,
+                1.642597
+              ],
+              "bounds_max_local": [
+                0.149398,
+                0.075105,
+                1.726854
+              ],
+              "dimensions_local": [
+                0.087579,
+                0.087894,
+                0.084257
+              ]
+            },
+            {
+              "vertex_count": 76,
+              "bounds_min_local": [
+                -0.149398,
+                -0.012789,
+                1.642597
+              ],
+              "bounds_max_local": [
+                -0.061819,
+                0.075105,
+                1.726854
+              ],
+              "dimensions_local": [
+                0.087579,
+                0.087894,
+                0.084257
+              ]
+            },
+            {
+              "vertex_count": 58,
+              "bounds_min_local": [
+                -0.029518,
+                -0.091745,
+                1.613074
+              ],
+              "bounds_max_local": [
+                0.029518,
+                -0.054939,
+                1.625265
+              ],
+              "dimensions_local": [
+                0.059035,
+                0.036806,
+                0.012191
+              ]
+            },
+            {
+              "vertex_count": 44,
+              "bounds_min_local": [
+                0.061819,
+                -0.00556,
+                1.644346
+              ],
+              "bounds_max_local": [
+                0.14851,
+                0.075105,
+                1.726489
+              ],
+              "dimensions_local": [
+                0.086691,
+                0.080665,
+                0.082143
+              ]
+            },
+            {
+              "vertex_count": 44,
+              "bounds_min_local": [
+                -0.14851,
+                -0.00556,
+                1.644346
+              ],
+              "bounds_max_local": [
+                -0.061819,
+                0.075105,
+                1.726489
+              ],
+              "dimensions_local": [
+                0.086691,
+                0.080665,
+                0.082143
+              ]
+            },
+            {
+              "vertex_count": 34,
+              "bounds_min_local": [
+                -0.059246,
+                -0.065738,
+                1.572029
+              ],
+              "bounds_max_local": [
+                0.059246,
+                0.00075,
+                1.625669
+              ],
+              "dimensions_local": [
+                0.118492,
+                0.066488,
+                0.05364
+              ]
+            },
+            {
+              "vertex_count": 34,
+              "bounds_min_local": [
+                -0.029418,
+                -0.091683,
+                1.600653
+              ],
+              "bounds_max_local": [
+                0.029418,
+                -0.054939,
+                1.616666
+              ],
+              "dimensions_local": [
+                0.058836,
+                0.036744,
+                0.016013
+              ]
+            }
+          ]
+        },
+        {
+          "name": "Elf_Male_Eyes",
+          "vertex_count": 452,
+          "polygon_count": 768,
+          "dimensions_world": [
+            0.085027,
+            0.028142,
+            0.028829
+          ],
+          "bounds_min_world": [
+            -0.042514,
+            -0.077442,
+            1.670125
+          ],
+          "bounds_max_world": [
+            0.042514,
+            -0.0493,
+            1.698954
+          ],
+          "materials": [
+            "MI_Eyes_Green"
+          ],
+          "vertex_groups": [
+            "root",
+            "pelvis",
+            "spine_01",
+            "spine_02",
+            "spine_03",
+            "neck_01",
+            "Head",
+            "clavicle_l",
+            "upperarm_l",
+            "lowerarm_l",
+            "hand_l",
+            "index_01_l",
+            "index_02_l",
+            "index_03_l",
+            "index_04_leaf_l",
+            "middle_01_l",
+            "middle_02_l",
+            "middle_03_l",
+            "middle_04_leaf_l",
+            "pinky_01_l",
+            "pinky_02_l",
+            "pinky_03_l",
+            "pinky_04_leaf_l",
+            "ring_01_l",
+            "ring_02_l",
+            "ring_03_l",
+            "ring_04_leaf_l",
+            "thumb_01_l",
+            "thumb_02_l",
+            "thumb_03_l",
+            "thumb_04_leaf_l",
+            "clavicle_r",
+            "upperarm_r",
+            "lowerarm_r",
+            "hand_r",
+            "index_01_r",
+            "index_02_r",
+            "index_03_r",
+            "index_04_leaf_r",
+            "middle_01_r",
+            "middle_02_r",
+            "middle_03_r",
+            "middle_04_leaf_r",
+            "pinky_01_r",
+            "pinky_02_r",
+            "pinky_03_r",
+            "pinky_04_leaf_r",
+            "ring_01_r",
+            "ring_02_r",
+            "ring_03_r",
+            "ring_04_leaf_r",
+            "thumb_01_r",
+            "thumb_02_r",
+            "thumb_03_r",
+            "thumb_04_leaf_r",
+            "thigh_l",
+            "calf_l",
+            "foot_l",
+            "ball_l",
+            "ball_leaf_l",
+            "thigh_r",
+            "calf_r",
+            "foot_r",
+            "ball_r",
+            "ball_leaf_r"
+          ],
+          "armature_modifiers": [
+            {
+              "name": "Armature",
+              "target": "Armature",
+              "vertex_group": null
+            }
+          ],
+          "connected_components": [
+            {
+              "vertex_count": 96,
+              "bounds_min_local": [
+                0.013853,
+                -0.075925,
+                1.670294
+              ],
+              "bounds_max_local": [
+                0.042514,
+                -0.063391,
+                1.698954
+              ],
+              "dimensions_local": [
+                0.02866,
+                0.012535,
+                0.02866
+              ]
+            },
+            {
+              "vertex_count": 96,
+              "bounds_min_local": [
+                -0.042514,
+                -0.075925,
+                1.670294
+              ],
+              "bounds_max_local": [
+                -0.013853,
+                -0.063391,
+                1.698954
+              ],
+              "dimensions_local": [
+                0.02866,
+                0.012535,
+                0.02866
+              ]
+            },
+            {
+              "vertex_count": 81,
+              "bounds_min_local": [
+                0.013685,
+                -0.063391,
+                1.670125
+              ],
+              "bounds_max_local": [
+                0.042514,
+                -0.0493,
+                1.698954
+              ],
+              "dimensions_local": [
+                0.028829,
+                0.014091,
+                0.028829
+              ]
+            },
+            {
+              "vertex_count": 81,
+              "bounds_min_local": [
+                -0.042514,
+                -0.063391,
+                1.670125
+              ],
+              "bounds_max_local": [
+                -0.013685,
+                -0.0493,
+                1.698954
+              ],
+              "dimensions_local": [
+                0.028829,
+                0.014091,
+                0.028829
+              ]
+            },
+            {
+              "vertex_count": 49,
+              "bounds_min_local": [
+                0.021811,
+                -0.077442,
+                1.678251
+              ],
+              "bounds_max_local": [
+                0.034556,
+                -0.075925,
+                1.690996
+              ],
+              "dimensions_local": [
+                0.012745,
+                0.001516,
+                0.012745
+              ]
+            },
+            {
+              "vertex_count": 49,
+              "bounds_min_local": [
+                -0.034556,
+                -0.077442,
+                1.678251
+              ],
+              "bounds_max_local": [
+                -0.021811,
+                -0.075925,
+                1.690996
+              ],
+              "dimensions_local": [
+                0.012745,
+                0.001516,
+                0.012745
+              ]
+            }
+          ]
+        },
+        {
+          "name": "Elf_Male_Hair",
+          "vertex_count": 1414,
+          "polygon_count": 2065,
+          "dimensions_world": [
+            0.166881,
+            0.325148,
+            0.248093
+          ],
+          "bounds_min_world": [
+            -0.08344,
+            -0.106032,
+            1.554686
+          ],
+          "bounds_max_world": [
+            0.08344,
+            0.219116,
+            1.802779
+          ],
+          "materials": [
+            "MI_FantasyHair"
+          ],
+          "vertex_groups": [
+            "root",
+            "pelvis",
+            "spine_01",
+            "spine_02",
+            "spine_03",
+            "neck_01",
+            "Head",
+            "clavicle_l",
+            "upperarm_l",
+            "lowerarm_l",
+            "hand_l",
+            "index_01_l",
+            "index_02_l",
+            "index_03_l",
+            "index_04_leaf_l",
+            "middle_01_l",
+            "middle_02_l",
+            "middle_03_l",
+            "middle_04_leaf_l",
+            "pinky_01_l",
+            "pinky_02_l",
+            "pinky_03_l",
+            "pinky_04_leaf_l",
+            "ring_01_l",
+            "ring_02_l",
+            "ring_03_l",
+            "ring_04_leaf_l",
+            "thumb_01_l",
+            "thumb_02_l",
+            "thumb_03_l",
+            "thumb_04_leaf_l",
+            "clavicle_r",
+            "upperarm_r",
+            "lowerarm_r",
+            "hand_r",
+            "index_01_r",
+            "index_02_r",
+            "index_03_r",
+            "index_04_leaf_r",
+            "middle_01_r",
+            "middle_02_r",
+            "middle_03_r",
+            "middle_04_leaf_r",
+            "pinky_01_r",
+            "pinky_02_r",
+            "pinky_03_r",
+            "pinky_04_leaf_r",
+            "ring_01_r",
+            "ring_02_r",
+            "ring_03_r",
+            "ring_04_leaf_r",
+            "thumb_01_r",
+            "thumb_02_r",
+            "thumb_03_r",
+            "thumb_04_leaf_r",
+            "thigh_l",
+            "calf_l",
+            "foot_l",
+            "ball_l",
+            "ball_leaf_l",
+            "thigh_r",
+            "calf_r",
+            "foot_r",
+            "ball_r",
+            "ball_leaf_r"
+          ],
+          "armature_modifiers": [
+            {
+              "name": "Armature",
+              "target": "Armature",
+              "vertex_group": null
+            }
+          ],
+          "connected_components": [
+            {
+              "vertex_count": 249,
+              "bounds_min_local": [
+                -0.074357,
+                -0.085827,
+                1.639873
+              ],
+              "bounds_max_local": [
+                0.074357,
+                0.095858,
+                1.802779
+              ],
+              "dimensions_local": [
+                0.148715,
+                0.181685,
+                0.162906
+              ]
+            },
+            {
+              "vertex_count": 97,
+              "bounds_min_local": [
+                -0.082652,
+                -0.106032,
+                1.661955
+              ],
+              "bounds_max_local": [
+                0.082652,
+                -0.029331,
+                1.785874
+              ],
+              "dimensions_local": [
+                0.165304,
+                0.076701,
+                0.123918
+              ]
+            },
+            {
+              "vertex_count": 96,
+              "bounds_min_local": [
+                -0.08344,
+                -0.106032,
+                1.661955
+              ],
+              "bounds_max_local": [
+                0.08344,
+                -0.029331,
+                1.785874
+              ],
+              "dimensions_local": [
+                0.166881,
+                0.076701,
+                0.123918
+              ]
+            },
+            {
+              "vertex_count": 70,
+              "bounds_min_local": [
+                0.005803,
+                -0.098569,
+                1.687128
+              ],
+              "bounds_max_local": [
+                0.055996,
+                -0.061223,
+                1.717487
+              ],
+              "dimensions_local": [
+                0.050193,
+                0.037346,
+                0.030359
+              ]
+            },
+            {
+              "vertex_count": 70,
+              "bounds_min_local": [
+                -0.055996,
+                -0.098569,
+                1.687128
+              ],
+              "bounds_max_local": [
+                -0.005803,
+                -0.061223,
+                1.717487
+              ],
+              "dimensions_local": [
+                0.050193,
+                0.037346,
+                0.030359
+              ]
+            },
+            {
+              "vertex_count": 65,
+              "bounds_min_local": [
+                0.005803,
+                -0.098901,
+                1.687128
+              ],
+              "bounds_max_local": [
+                0.055996,
+                -0.061223,
+                1.717487
+              ],
+              "dimensions_local": [
+                0.050193,
+                0.037678,
+                0.030359
+              ]
+            },
+            {
+              "vertex_count": 65,
+              "bounds_min_local": [
+                -0.055996,
+                -0.098901,
+                1.687128
+              ],
+              "bounds_max_local": [
+                -0.005803,
+                -0.061223,
+                1.717487
+              ],
+              "dimensions_local": [
+                0.050193,
+                0.037678,
+                0.030359
+              ]
+            },
+            {
+              "vertex_count": 48,
+              "bounds_min_local": [
+                -0.068676,
+                -0.07411,
+                1.64616
+              ],
+              "bounds_max_local": [
+                0.068676,
+                0.037827,
+                1.741016
+              ],
+              "dimensions_local": [
+                0.137351,
+                0.111937,
+                0.094856
+              ]
+            },
+            {
+              "vertex_count": 47,
+              "bounds_min_local": [
+                -0.056977,
+                0.078325,
+                1.648909
+              ],
+              "bounds_max_local": [
+                -0.00784,
+                0.18615,
+                1.71415
+              ],
+              "dimensions_local": [
+                0.049137,
+                0.107825,
+                0.065241
+              ]
+            },
+            {
+              "vertex_count": 40,
+              "bounds_min_local": [
+                -0.012354,
+                0.09134,
+                1.609313
+              ],
+              "bounds_max_local": [
+                0.007281,
+                0.157212,
+                1.686134
+              ],
+              "dimensions_local": [
+                0.019635,
+                0.065872,
+                0.07682
+              ]
+            },
+            {
+              "vertex_count": 37,
+              "bounds_min_local": [
+                0.014229,
+                0.078373,
+                1.648711
+              ],
+              "bounds_max_local": [
+                0.057058,
+                0.186052,
+                1.714304
+              ],
+              "dimensions_local": [
+                0.042829,
+                0.107678,
+                0.065593
+              ]
+            },
+            {
+              "vertex_count": 36,
+              "bounds_min_local": [
+                0.016731,
+                -0.081532,
+                1.680179
+              ],
+              "bounds_max_local": [
+                0.046174,
+                -0.068351,
+                1.689297
+              ],
+              "dimensions_local": [
+                0.029444,
+                0.013181,
+                0.009118
+              ]
+            },
+            {
+              "vertex_count": 36,
+              "bounds_min_local": [
+                -0.046174,
+                -0.081532,
+                1.680179
+              ],
+              "bounds_max_local": [
+                -0.016731,
+                -0.068351,
+                1.689297
+              ],
+              "dimensions_local": [
+                0.029444,
+                0.013181,
+                0.009118
+              ]
+            },
+            {
+              "vertex_count": 34,
+              "bounds_min_local": [
+                -0.00858,
+                0.11665,
+                1.614436
+              ],
+              "bounds_max_local": [
+                0.018777,
+                0.191508,
+                1.678404
+              ],
+              "dimensions_local": [
+                0.027357,
+                0.074858,
+                0.063968
+              ]
+            },
+            {
+              "vertex_count": 33,
+              "bounds_min_local": [
+                -0.004016,
+                0.085207,
+                1.669025
+              ],
+              "bounds_max_local": [
+                0.027755,
+                0.219115,
+                1.720082
+              ],
+              "dimensions_local": [
+                0.031771,
+                0.133908,
+                0.051057
+              ]
+            },
+            {
+              "vertex_count": 32,
+              "bounds_min_local": [
+                0.058961,
+                -0.056011,
+                1.554686
+              ],
+              "bounds_max_local": [
+                0.076584,
+                -0.005329,
+                1.720624
+              ],
+              "dimensions_local": [
+                0.017624,
+                0.050682,
+                0.165938
+              ]
+            },
+            {
+              "vertex_count": 32,
+              "bounds_min_local": [
+                -0.076584,
+                -0.056011,
+                1.554686
+              ],
+              "bounds_max_local": [
+                -0.058961,
+                -0.005329,
+                1.720624
+              ],
+              "dimensions_local": [
+                0.017624,
+                0.050682,
+                0.165938
+              ]
+            },
+            {
+              "vertex_count": 28,
+              "bounds_min_local": [
+                -0.019811,
+                0.121062,
+                1.614436
+              ],
+              "bounds_max_local": [
+                0.007596,
+                0.191707,
+                1.680676
+              ],
+              "dimensions_local": [
+                0.027407,
+                0.070645,
+                0.06624
+              ]
+            },
+            {
+              "vertex_count": 26,
+              "bounds_min_local": [
+                -0.028777,
+                0.073902,
+                1.65283
+              ],
+              "bounds_max_local": [
+                0.000619,
+                0.127855,
+                1.701861
+              ],
+              "dimensions_local": [
+                0.029396,
+                0.053953,
+                0.049031
+              ]
+            },
+            {
+              "vertex_count": 24,
+              "bounds_min_local": [
+                0.05462,
+                -0.056011,
+                1.554686
+              ],
+              "bounds_max_local": [
+                0.068676,
+                -0.005329,
+                1.720624
+              ],
+              "dimensions_local": [
+                0.014056,
+                0.050682,
+                0.165938
+              ]
+            },
+            {
+              "vertex_count": 24,
+              "bounds_min_local": [
+                -0.068676,
+                -0.056011,
+                1.554686
+              ],
+              "bounds_max_local": [
+                -0.05462,
+                -0.005329,
+                1.720624
+              ],
+              "dimensions_local": [
+                0.014056,
+                0.050682,
+                0.165938
+              ]
+            },
+            {
+              "vertex_count": 24,
+              "bounds_min_local": [
+                -0.012354,
+                0.112329,
+                1.609313
+              ],
+              "bounds_max_local": [
+                0.001872,
+                0.157212,
+                1.672458
+              ],
+              "dimensions_local": [
+                0.014225,
+                0.044883,
+                0.063145
+              ]
+            },
+            {
+              "vertex_count": 24,
+              "bounds_min_local": [
+                -0.013771,
+                0.08493,
+                1.70664
+              ],
+              "bounds_max_local": [
+                0.008532,
+                0.183404,
+                1.725878
+              ],
+              "dimensions_local": [
+                0.022303,
+                0.098474,
+                0.019238
+              ]
+            },
+            {
+              "vertex_count": 23,
+              "bounds_min_local": [
+                0.000123,
+                0.073902,
+                1.652516
+              ],
+              "bounds_max_local": [
+                0.029062,
+                0.127816,
+                1.702146
+              ],
+              "dimensions_local": [
+                0.028939,
+                0.053914,
+                0.04963
+              ]
+            },
+            {
+              "vertex_count": 22,
+              "bounds_min_local": [
+                -0.004016,
+                0.160459,
+                1.669025
+              ],
+              "bounds_max_local": [
+                0.027755,
+                0.219115,
+                1.696902
+              ],
+              "dimensions_local": [
+                0.031771,
+                0.058656,
+                0.027878
+              ]
+            },
+            {
+              "vertex_count": 21,
+              "bounds_min_local": [
+                0.015162,
+                0.129415,
+                1.648711
+              ],
+              "bounds_max_local": [
+                0.057058,
+                0.186052,
+                1.685435
+              ],
+              "dimensions_local": [
+                0.041896,
+                0.056636,
+                0.036724
+              ]
+            },
+            {
+              "vertex_count": 18,
+              "bounds_min_local": [
+                0.016731,
+                -0.079784,
+                1.680179
+              ],
+              "bounds_max_local": [
+                0.044669,
+                -0.068351,
+                1.689297
+              ],
+              "dimensions_local": [
+                0.027938,
+                0.011432,
+                0.009118
+              ]
+            },
+            {
+              "vertex_count": 18,
+              "bounds_min_local": [
+                -0.044669,
+                -0.079784,
+                1.680179
+              ],
+              "bounds_max_local": [
+                -0.016731,
+                -0.068351,
+                1.689297
+              ],
+              "dimensions_local": [
+                0.027938,
+                0.011432,
+                0.009118
+              ]
+            },
+            {
+              "vertex_count": 17,
+              "bounds_min_local": [
+                0.003388,
+                0.102206,
+                1.652516
+              ],
+              "bounds_max_local": [
+                0.029062,
+                0.129415,
+                1.679948
+              ],
+              "dimensions_local": [
+                0.025674,
+                0.027209,
+                0.027431
+              ]
+            },
+            {
+              "vertex_count": 16,
+              "bounds_min_local": [
+                -0.028777,
+                0.112329,
+                1.65283
+              ],
+              "bounds_max_local": [
+                -0.00586,
+                0.128792,
+                1.680565
+              ],
+              "dimensions_local": [
+                0.022917,
+                0.016463,
+                0.027735
+              ]
+            },
+            {
+              "vertex_count": 16,
+              "bounds_min_local": [
+                -0.013323,
+                0.14464,
+                1.70611
+              ],
+              "bounds_max_local": [
+                0.008532,
+                0.183404,
+                1.725878
+              ],
+              "dimensions_local": [
+                0.021855,
+                0.038764,
+                0.019768
+              ]
+            },
+            {
+              "vertex_count": 15,
+              "bounds_min_local": [
+                -0.056977,
+                0.128792,
+                1.648909
+              ],
+              "bounds_max_local": [
+                -0.014912,
+                0.18615,
+                1.677046
+              ],
+              "dimensions_local": [
+                0.042065,
+                0.057358,
+                0.028137
+              ]
+            },
+            {
+              "vertex_count": 11,
+              "bounds_min_local": [
+                -0.018116,
+                0.129266,
+                1.677046
+              ],
+              "bounds_max_local": [
+                -0.001355,
+                0.186292,
+                1.707833
+              ],
+              "dimensions_local": [
+                0.016761,
+                0.057026,
+                0.030787
+              ]
+            }
+          ]
+        },
+        {
+          "name": "Elf_Male_Horns",
+          "vertex_count": 416,
+          "polygon_count": 610,
+          "dimensions_world": [
+            0.223361,
+            0.069224,
+            0.170328
+          ],
+          "bounds_min_world": [
+            -0.11168,
+            -0.138097,
+            1.721351
+          ],
+          "bounds_max_world": [
+            0.11168,
+            -0.068873,
+            1.891679
+          ],
+          "materials": [
+            "MI_FantasyHair"
+          ],
+          "vertex_groups": [
+            "root",
+            "pelvis",
+            "spine_01",
+            "spine_02",
+            "spine_03",
+            "neck_01",
+            "Head",
+            "clavicle_l",
+            "upperarm_l",
+            "lowerarm_l",
+            "hand_l",
+            "index_01_l",
+            "index_02_l",
+            "index_03_l",
+            "index_04_leaf_l",
+            "middle_01_l",
+            "middle_02_l",
+            "middle_03_l",
+            "middle_04_leaf_l",
+            "pinky_01_l",
+            "pinky_02_l",
+            "pinky_03_l",
+            "pinky_04_leaf_l",
+            "ring_01_l",
+            "ring_02_l",
+            "ring_03_l",
+            "ring_04_leaf_l",
+            "thumb_01_l",
+            "thumb_02_l",
+            "thumb_03_l",
+            "thumb_04_leaf_l",
+            "clavicle_r",
+            "upperarm_r",
+            "lowerarm_r",
+            "hand_r",
+            "index_01_r",
+            "index_02_r",
+            "index_03_r",
+            "index_04_leaf_r",
+            "middle_01_r",
+            "middle_02_r",
+            "middle_03_r",
+            "middle_04_leaf_r",
+            "pinky_01_r",
+            "pinky_02_r",
+            "pinky_03_r",
+            "pinky_04_leaf_r",
+            "ring_01_r",
+            "ring_02_r",
+            "ring_03_r",
+            "ring_04_leaf_r",
+            "thumb_01_r",
+            "thumb_02_r",
+            "thumb_03_r",
+            "thumb_04_leaf_r",
+            "thigh_l",
+            "calf_l",
+            "foot_l",
+            "ball_l",
+            "ball_leaf_l",
+            "thigh_r",
+            "calf_r",
+            "foot_r",
+            "ball_r",
+            "ball_leaf_r"
+          ],
+          "armature_modifiers": [
+            {
+              "name": "Armature",
+              "target": "Armature",
+              "vertex_group": null
+            }
+          ],
+          "connected_components": [
+            {
+              "vertex_count": 146,
+              "bounds_min_local": [
+                0.020429,
+                -0.138098,
+                1.721351
+              ],
+              "bounds_max_local": [
+                0.11168,
+                -0.068874,
+                1.891679
+              ],
+              "dimensions_local": [
+                0.091251,
+                0.069224,
+                0.170328
+              ]
+            },
+            {
+              "vertex_count": 146,
+              "bounds_min_local": [
+                -0.11168,
+                -0.138098,
+                1.721351
+              ],
+              "bounds_max_local": [
+                -0.020429,
+                -0.068874,
+                1.891679
+              ],
+              "dimensions_local": [
+                0.091251,
+                0.069224,
+                0.170328
+              ]
+            },
+            {
+              "vertex_count": 37,
+              "bounds_min_local": [
+                0.031762,
+                -0.128512,
+                1.752114
+              ],
+              "bounds_max_local": [
+                0.056226,
+                -0.098518,
+                1.7876
+              ],
+              "dimensions_local": [
+                0.024464,
+                0.029995,
+                0.035486
+              ]
+            },
+            {
+              "vertex_count": 37,
+              "bounds_min_local": [
+                -0.056226,
+                -0.128512,
+                1.752114
+              ],
+              "bounds_max_local": [
+                -0.031762,
+                -0.098518,
+                1.7876
+              ],
+              "dimensions_local": [
+                0.024464,
+                0.029995,
+                0.035486
+              ]
+            },
+            {
+              "vertex_count": 15,
+              "bounds_min_local": [
+                0.08755,
+                -0.117245,
+                1.739089
+              ],
+              "bounds_max_local": [
+                0.102668,
+                -0.09905,
+                1.755016
+              ],
+              "dimensions_local": [
+                0.015118,
+                0.018194,
+                0.015928
+              ]
+            },
+            {
+              "vertex_count": 15,
+              "bounds_min_local": [
+                -0.102668,
+                -0.117245,
+                1.739089
+              ],
+              "bounds_max_local": [
+                -0.08755,
+                -0.09905,
+                1.755016
+              ],
+              "dimensions_local": [
+                0.015118,
+                0.018194,
+                0.015928
+              ]
+            },
+            {
+              "vertex_count": 6,
+              "bounds_min_local": [
+                0.073692,
+                -0.132885,
+                1.890163
+              ],
+              "bounds_max_local": [
+                0.075969,
+                -0.128562,
+                1.891679
+              ],
+              "dimensions_local": [
+                0.002277,
+                0.004323,
+                0.001517
+              ]
+            },
+            {
+              "vertex_count": 6,
+              "bounds_min_local": [
+                -0.075969,
+                -0.132885,
+                1.890163
+              ],
+              "bounds_max_local": [
+                -0.073692,
+                -0.128562,
+                1.891679
+              ],
+              "dimensions_local": [
+                0.002277,
+                0.004323,
+                0.001517
+              ]
+            },
+            {
+              "vertex_count": 4,
+              "bounds_min_local": [
+                0.101197,
+                -0.107774,
+                1.739282
+              ],
+              "bounds_max_local": [
+                0.102668,
+                -0.105265,
+                1.741372
+              ],
+              "dimensions_local": [
+                0.001471,
+                0.002509,
+                0.00209
+              ]
+            },
+            {
+              "vertex_count": 4,
+              "bounds_min_local": [
+                -0.102668,
+                -0.107774,
+                1.739282
+              ],
+              "bounds_max_local": [
+                -0.101197,
+                -0.105265,
+                1.741372
+              ],
+              "dimensions_local": [
+                0.001471,
+                0.002509,
+                0.00209
+              ]
+            }
+          ]
+        },
+        {
+          "name": "Icosphere",
+          "vertex_count": 42,
+          "polygon_count": 80,
+          "dimensions_world": [
+            1.902116,
+            2.0,
+            2.0
+          ],
+          "bounds_min_world": [
+            -0.951058,
+            -1.0,
+            -1.0
+          ],
+          "bounds_max_world": [
+            0.951058,
+            1.0,
+            1.0
+          ],
+          "materials": [],
+          "vertex_groups": [],
+          "armature_modifiers": [],
+          "connected_components": [
+            {
+              "vertex_count": 42,
+              "bounds_min_local": [
+                -0.951058,
+                -1.0,
+                -1.0
+              ],
+              "bounds_max_local": [
+                0.951058,
+                1.0,
+                1.0
+              ],
+              "dimensions_local": [
+                1.902116,
+                2.0,
+                2.0
+              ]
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "gender": "female",
+      "source": "public/assets/models/races/Elf_Female.glb",
+      "exists": true,
+      "armatures": [
+        {
+          "name": "Armature",
+          "bone_count": 65,
+          "bones": [
+            {
+              "name": "root",
+              "parent": null,
+              "use_deform": true,
+              "head_local": [
+                0.0,
+                0.0,
+                0.0
+              ],
+              "tail_local": [
+                0.0,
+                0.950074,
+                0.0
+              ]
+            },
+            {
+              "name": "pelvis",
+              "parent": "root",
+              "use_deform": true,
+              "head_local": [
+                0.0,
+                0.043,
+                0.9491
+              ],
+              "tail_local": [
+                0.0,
+                0.019372,
+                1.046705
+              ]
+            },
+            {
+              "name": "spine_01",
+              "parent": "pelvis",
+              "use_deform": true,
+              "head_local": [
+                0.0,
+                0.013249,
+                1.072
+              ],
+              "tail_local": [
+                0.0,
+                0.002449,
+                1.1778
+              ]
+            },
+            {
+              "name": "spine_02",
+              "parent": "spine_01",
+              "use_deform": true,
+              "head_local": [
+                -0.0,
+                0.002449,
+                1.1778
+              ],
+              "tail_local": [
+                0.0,
+                0.01785,
+                1.3109
+              ]
+            },
+            {
+              "name": "spine_03",
+              "parent": "spine_02",
+              "use_deform": true,
+              "head_local": [
+                0.0,
+                0.01785,
+                1.3109
+              ],
+              "tail_local": [
+                0.0,
+                0.060852,
+                1.428859
+              ]
+            },
+            {
+              "name": "neck_01",
+              "parent": "spine_03",
+              "use_deform": true,
+              "head_local": [
+                -0.0,
+                0.076014,
+                1.47045
+              ],
+              "tail_local": [
+                -0.0,
+                0.064004,
+                1.533635
+              ]
+            },
+            {
+              "name": "Head",
+              "parent": "neck_01",
+              "use_deform": true,
+              "head_local": [
+                0.0,
+                0.064004,
+                1.533635
+              ],
+              "tail_local": [
+                0.0,
+                0.062141,
+                1.597925
+              ]
+            },
+            {
+              "name": "clavicle_l",
+              "parent": "spine_03",
+              "use_deform": true,
+              "head_local": [
+                0.018824,
+                0.013148,
+                1.434945
+              ],
+              "tail_local": [
+                0.127942,
+                0.094911,
+                1.434829
+              ]
+            },
+            {
+              "name": "upperarm_l",
+              "parent": "clavicle_l",
+              "use_deform": true,
+              "head_local": [
+                0.130836,
+                0.082362,
+                1.399525
+              ],
+              "tail_local": [
+                0.374965,
+                0.099451,
+                1.399525
+              ]
+            },
+            {
+              "name": "lowerarm_l",
+              "parent": "upperarm_l",
+              "use_deform": true,
+              "head_local": [
+                0.374965,
+                0.099451,
+                1.399525
+              ],
+              "tail_local": [
+                0.583893,
+                0.059521,
+                1.399525
+              ]
+            },
+            {
+              "name": "hand_l",
+              "parent": "lowerarm_l",
+              "use_deform": true,
+              "head_local": [
+                0.583893,
+                0.059521,
+                1.399525
+              ],
+              "tail_local": [
+                0.619499,
+                0.053596,
+                1.399525
+              ]
+            },
+            {
+              "name": "index_01_l",
+              "parent": "hand_l",
+              "use_deform": true,
+              "head_local": [
+                0.659033,
+                0.011726,
+                1.398281
+              ],
+              "tail_local": [
+                0.700281,
+                0.011433,
+                1.398281
+              ]
+            },
+            {
+              "name": "index_02_l",
+              "parent": "index_01_l",
+              "use_deform": true,
+              "head_local": [
+                0.700281,
+                0.011433,
+                1.398281
+              ],
+              "tail_local": [
+                0.719098,
+                0.0113,
+                1.398281
+              ]
+            },
+            {
+              "name": "index_03_l",
+              "parent": "index_02_l",
+              "use_deform": true,
+              "head_local": [
+                0.719098,
+                0.0113,
+                1.398281
+              ],
+              "tail_local": [
+                0.741311,
+                0.011142,
+                1.398281
+              ]
+            },
+            {
+              "name": "index_04_leaf_l",
+              "parent": "index_03_l",
+              "use_deform": true,
+              "head_local": [
+                0.741311,
+                0.011142,
+                1.398281
+              ],
+              "tail_local": [
+                0.763523,
+                0.010984,
+                1.398281
+              ]
+            },
+            {
+              "name": "middle_01_l",
+              "parent": "hand_l",
+              "use_deform": true,
+              "head_local": [
+                0.661977,
+                0.035901,
+                1.397669
+              ],
+              "tail_local": [
+                0.703644,
+                0.035901,
+                1.397669
+              ]
+            },
+            {
+              "name": "middle_02_l",
+              "parent": "middle_01_l",
+              "use_deform": true,
+              "head_local": [
+                0.703644,
+                0.035901,
+                1.397669
+              ],
+              "tail_local": [
+                0.728052,
+                0.035901,
+                1.397669
+              ]
+            },
+            {
+              "name": "middle_03_l",
+              "parent": "middle_02_l",
+              "use_deform": true,
+              "head_local": [
+                0.728052,
+                0.035901,
+                1.397669
+              ],
+              "tail_local": [
+                0.750991,
+                0.035901,
+                1.397669
+              ]
+            },
+            {
+              "name": "middle_04_leaf_l",
+              "parent": "middle_03_l",
+              "use_deform": true,
+              "head_local": [
+                0.750991,
+                0.035901,
+                1.397669
+              ],
+              "tail_local": [
+                0.773929,
+                0.035901,
+                1.397669
+              ]
+            },
+            {
+              "name": "pinky_01_l",
+              "parent": "hand_l",
+              "use_deform": true,
+              "head_local": [
+                0.660908,
+                0.076676,
+                1.386704
+              ],
+              "tail_local": [
+                0.697416,
+                0.077978,
+                1.386704
+              ]
+            },
+            {
+              "name": "pinky_02_l",
+              "parent": "pinky_01_l",
+              "use_deform": true,
+              "head_local": [
+                0.697416,
+                0.077978,
+                1.386704
+              ],
+              "tail_local": [
+                0.715093,
+                0.078608,
+                1.386704
+              ]
+            },
+            {
+              "name": "pinky_03_l",
+              "parent": "pinky_02_l",
+              "use_deform": true,
+              "head_local": [
+                0.715093,
+                0.078608,
+                1.386704
+              ],
+              "tail_local": [
+                0.729304,
+                0.079114,
+                1.386704
+              ]
+            },
+            {
+              "name": "pinky_04_leaf_l",
+              "parent": "pinky_03_l",
+              "use_deform": true,
+              "head_local": [
+                0.729304,
+                0.079114,
+                1.386704
+              ],
+              "tail_local": [
+                0.743516,
+                0.079621,
+                1.386704
+              ]
+            },
+            {
+              "name": "ring_01_l",
+              "parent": "hand_l",
+              "use_deform": true,
+              "head_local": [
+                0.663096,
+                0.05787,
+                1.3965
+              ],
+              "tail_local": [
+                0.704674,
+                0.05787,
+                1.3965
+              ]
+            },
+            {
+              "name": "ring_02_l",
+              "parent": "ring_01_l",
+              "use_deform": true,
+              "head_local": [
+                0.704674,
+                0.05787,
+                1.3965
+              ],
+              "tail_local": [
+                0.727807,
+                0.05787,
+                1.3965
+              ]
+            },
+            {
+              "name": "ring_03_l",
+              "parent": "ring_02_l",
+              "use_deform": true,
+              "head_local": [
+                0.727807,
+                0.05787,
+                1.3965
+              ],
+              "tail_local": [
+                0.744416,
+                0.05787,
+                1.3965
+              ]
+            },
+            {
+              "name": "ring_04_leaf_l",
+              "parent": "ring_03_l",
+              "use_deform": true,
+              "head_local": [
+                0.744416,
+                0.05787,
+                1.3965
+              ],
+              "tail_local": [
+                0.761024,
+                0.05787,
+                1.3965
+              ]
+            },
+            {
+              "name": "thumb_01_l",
+              "parent": "hand_l",
+              "use_deform": true,
+              "head_local": [
+                0.590241,
+                0.027178,
+                1.384811
+              ],
+              "tail_local": [
+                0.61922,
+                0.01098,
+                1.361802
+              ]
+            },
+            {
+              "name": "thumb_02_l",
+              "parent": "thumb_01_l",
+              "use_deform": true,
+              "head_local": [
+                0.61922,
+                0.01098,
+                1.361802
+              ],
+              "tail_local": [
+                0.641685,
+                -0.001516,
+                1.344002
+              ]
+            },
+            {
+              "name": "thumb_03_l",
+              "parent": "thumb_02_l",
+              "use_deform": true,
+              "head_local": [
+                0.641685,
+                -0.001516,
+                1.344002
+              ],
+              "tail_local": [
+                0.664281,
+                -0.014113,
+                1.326087
+              ]
+            },
+            {
+              "name": "thumb_04_leaf_l",
+              "parent": "thumb_03_l",
+              "use_deform": true,
+              "head_local": [
+                0.664281,
+                -0.014113,
+                1.326087
+              ],
+              "tail_local": [
+                0.686877,
+                -0.02671,
+                1.308172
+              ]
+            },
+            {
+              "name": "clavicle_r",
+              "parent": "spine_03",
+              "use_deform": true,
+              "head_local": [
+                -0.018824,
+                0.013148,
+                1.434945
+              ],
+              "tail_local": [
+                -0.127942,
+                0.094911,
+                1.434829
+              ]
+            },
+            {
+              "name": "upperarm_r",
+              "parent": "clavicle_r",
+              "use_deform": true,
+              "head_local": [
+                -0.130836,
+                0.082362,
+                1.399525
+              ],
+              "tail_local": [
+                -0.374965,
+                0.099451,
+                1.399525
+              ]
+            },
+            {
+              "name": "lowerarm_r",
+              "parent": "upperarm_r",
+              "use_deform": true,
+              "head_local": [
+                -0.374965,
+                0.099451,
+                1.399525
+              ],
+              "tail_local": [
+                -0.583893,
+                0.059521,
+                1.399525
+              ]
+            },
+            {
+              "name": "hand_r",
+              "parent": "lowerarm_r",
+              "use_deform": true,
+              "head_local": [
+                -0.583893,
+                0.059521,
+                1.399525
+              ],
+              "tail_local": [
+                -0.619499,
+                0.053596,
+                1.399525
+              ]
+            },
+            {
+              "name": "index_01_r",
+              "parent": "hand_r",
+              "use_deform": true,
+              "head_local": [
+                -0.659033,
+                0.011726,
+                1.398281
+              ],
+              "tail_local": [
+                -0.700281,
+                0.011433,
+                1.398281
+              ]
+            },
+            {
+              "name": "index_02_r",
+              "parent": "index_01_r",
+              "use_deform": true,
+              "head_local": [
+                -0.700281,
+                0.011433,
+                1.398281
+              ],
+              "tail_local": [
+                -0.719098,
+                0.0113,
+                1.398281
+              ]
+            },
+            {
+              "name": "index_03_r",
+              "parent": "index_02_r",
+              "use_deform": true,
+              "head_local": [
+                -0.719098,
+                0.0113,
+                1.398281
+              ],
+              "tail_local": [
+                -0.741311,
+                0.011142,
+                1.398281
+              ]
+            },
+            {
+              "name": "index_04_leaf_r",
+              "parent": "index_03_r",
+              "use_deform": true,
+              "head_local": [
+                -0.741311,
+                0.011142,
+                1.398281
+              ],
+              "tail_local": [
+                -0.763523,
+                0.010984,
+                1.398281
+              ]
+            },
+            {
+              "name": "middle_01_r",
+              "parent": "hand_r",
+              "use_deform": true,
+              "head_local": [
+                -0.661977,
+                0.035901,
+                1.397669
+              ],
+              "tail_local": [
+                -0.703644,
+                0.035901,
+                1.397669
+              ]
+            },
+            {
+              "name": "middle_02_r",
+              "parent": "middle_01_r",
+              "use_deform": true,
+              "head_local": [
+                -0.703644,
+                0.035901,
+                1.397669
+              ],
+              "tail_local": [
+                -0.728052,
+                0.035901,
+                1.397669
+              ]
+            },
+            {
+              "name": "middle_03_r",
+              "parent": "middle_02_r",
+              "use_deform": true,
+              "head_local": [
+                -0.728052,
+                0.035901,
+                1.397669
+              ],
+              "tail_local": [
+                -0.750991,
+                0.035901,
+                1.397669
+              ]
+            },
+            {
+              "name": "middle_04_leaf_r",
+              "parent": "middle_03_r",
+              "use_deform": true,
+              "head_local": [
+                -0.750991,
+                0.035901,
+                1.397669
+              ],
+              "tail_local": [
+                -0.773929,
+                0.035901,
+                1.397669
+              ]
+            },
+            {
+              "name": "pinky_01_r",
+              "parent": "hand_r",
+              "use_deform": true,
+              "head_local": [
+                -0.660908,
+                0.076676,
+                1.386704
+              ],
+              "tail_local": [
+                -0.697416,
+                0.077978,
+                1.386704
+              ]
+            },
+            {
+              "name": "pinky_02_r",
+              "parent": "pinky_01_r",
+              "use_deform": true,
+              "head_local": [
+                -0.697416,
+                0.077978,
+                1.386704
+              ],
+              "tail_local": [
+                -0.715093,
+                0.078608,
+                1.386704
+              ]
+            },
+            {
+              "name": "pinky_03_r",
+              "parent": "pinky_02_r",
+              "use_deform": true,
+              "head_local": [
+                -0.715093,
+                0.078608,
+                1.386704
+              ],
+              "tail_local": [
+                -0.729304,
+                0.079114,
+                1.386704
+              ]
+            },
+            {
+              "name": "pinky_04_leaf_r",
+              "parent": "pinky_03_r",
+              "use_deform": true,
+              "head_local": [
+                -0.729304,
+                0.079114,
+                1.386704
+              ],
+              "tail_local": [
+                -0.743516,
+                0.079621,
+                1.386704
+              ]
+            },
+            {
+              "name": "ring_01_r",
+              "parent": "hand_r",
+              "use_deform": true,
+              "head_local": [
+                -0.663096,
+                0.05787,
+                1.3965
+              ],
+              "tail_local": [
+                -0.704674,
+                0.05787,
+                1.3965
+              ]
+            },
+            {
+              "name": "ring_02_r",
+              "parent": "ring_01_r",
+              "use_deform": true,
+              "head_local": [
+                -0.704674,
+                0.05787,
+                1.3965
+              ],
+              "tail_local": [
+                -0.727807,
+                0.05787,
+                1.3965
+              ]
+            },
+            {
+              "name": "ring_03_r",
+              "parent": "ring_02_r",
+              "use_deform": true,
+              "head_local": [
+                -0.727807,
+                0.05787,
+                1.3965
+              ],
+              "tail_local": [
+                -0.744416,
+                0.05787,
+                1.3965
+              ]
+            },
+            {
+              "name": "ring_04_leaf_r",
+              "parent": "ring_03_r",
+              "use_deform": true,
+              "head_local": [
+                -0.744416,
+                0.05787,
+                1.3965
+              ],
+              "tail_local": [
+                -0.761024,
+                0.05787,
+                1.3965
+              ]
+            },
+            {
+              "name": "thumb_01_r",
+              "parent": "hand_r",
+              "use_deform": true,
+              "head_local": [
+                -0.590241,
+                0.027178,
+                1.384811
+              ],
+              "tail_local": [
+                -0.61922,
+                0.01098,
+                1.361802
+              ]
+            },
+            {
+              "name": "thumb_02_r",
+              "parent": "thumb_01_r",
+              "use_deform": true,
+              "head_local": [
+                -0.61922,
+                0.01098,
+                1.361802
+              ],
+              "tail_local": [
+                -0.641685,
+                -0.001516,
+                1.344002
+              ]
+            },
+            {
+              "name": "thumb_03_r",
+              "parent": "thumb_02_r",
+              "use_deform": true,
+              "head_local": [
+                -0.641685,
+                -0.001516,
+                1.344002
+              ],
+              "tail_local": [
+                -0.664281,
+                -0.014113,
+                1.326087
+              ]
+            },
+            {
+              "name": "thumb_04_leaf_r",
+              "parent": "thumb_03_r",
+              "use_deform": true,
+              "head_local": [
+                -0.664281,
+                -0.014113,
+                1.326087
+              ],
+              "tail_local": [
+                -0.686878,
+                -0.02671,
+                1.308172
+              ]
+            },
+            {
+              "name": "thigh_l",
+              "parent": "pelvis",
+              "use_deform": true,
+              "head_local": [
+                0.081546,
+                0.036,
+                1.007292
+              ],
+              "tail_local": [
+                0.081546,
+                0.048347,
+                0.563152
+              ]
+            },
+            {
+              "name": "calf_l",
+              "parent": "thigh_l",
+              "use_deform": true,
+              "head_local": [
+                0.081546,
+                0.048347,
+                0.563152
+              ],
+              "tail_local": [
+                0.081546,
+                0.071723,
+                0.055553
+              ]
+            },
+            {
+              "name": "foot_l",
+              "parent": "calf_l",
+              "use_deform": true,
+              "head_local": [
+                0.081546,
+                0.071723,
+                0.055553
+              ],
+              "tail_local": [
+                0.081546,
+                -0.03342,
+                0.0152
+              ]
+            },
+            {
+              "name": "ball_l",
+              "parent": "foot_l",
+              "use_deform": true,
+              "head_local": [
+                0.081546,
+                -0.03342,
+                0.0152
+              ],
+              "tail_local": [
+                0.081546,
+                -0.120373,
+                0.0152
+              ]
+            },
+            {
+              "name": "ball_leaf_l",
+              "parent": "ball_l",
+              "use_deform": true,
+              "head_local": [
+                0.081546,
+                -0.120373,
+                0.0152
+              ],
+              "tail_local": [
+                0.081546,
+                -0.207326,
+                0.0152
+              ]
+            },
+            {
+              "name": "thigh_r",
+              "parent": "pelvis",
+              "use_deform": true,
+              "head_local": [
+                -0.081546,
+                0.036,
+                1.007292
+              ],
+              "tail_local": [
+                -0.081546,
+                0.048347,
+                0.563152
+              ]
+            },
+            {
+              "name": "calf_r",
+              "parent": "thigh_r",
+              "use_deform": true,
+              "head_local": [
+                -0.081546,
+                0.048347,
+                0.563152
+              ],
+              "tail_local": [
+                -0.081546,
+                0.071723,
+                0.055553
+              ]
+            },
+            {
+              "name": "foot_r",
+              "parent": "calf_r",
+              "use_deform": true,
+              "head_local": [
+                -0.081546,
+                0.071723,
+                0.055553
+              ],
+              "tail_local": [
+                -0.081546,
+                -0.03342,
+                0.0152
+              ]
+            },
+            {
+              "name": "ball_r",
+              "parent": "foot_r",
+              "use_deform": true,
+              "head_local": [
+                -0.081546,
+                -0.03342,
+                0.0152
+              ],
+              "tail_local": [
+                -0.081546,
+                -0.120373,
+                0.0152
+              ]
+            },
+            {
+              "name": "ball_leaf_r",
+              "parent": "ball_r",
+              "use_deform": true,
+              "head_local": [
+                -0.081546,
+                -0.120373,
+                0.0152
+              ],
+              "tail_local": [
+                -0.081546,
+                -0.207326,
+                0.0152
+              ]
+            }
+          ]
+        }
+      ],
+      "mesh_count": 6,
+      "meshes": [
+        {
+          "name": "Elf_Female_Body",
+          "vertex_count": 5764,
+          "polygon_count": 9898,
+          "dimensions_world": [
+            1.503755,
+            0.270664,
+            1.72705
+          ],
+          "bounds_min_world": [
+            -0.751878,
+            -0.117349,
+            -0.000816
+          ],
+          "bounds_max_world": [
+            0.751878,
+            0.153315,
+            1.726234
+          ],
+          "materials": [
+            "MI_Elf_Female"
+          ],
+          "vertex_groups": [
+            "root",
+            "pelvis",
+            "spine_01",
+            "spine_02",
+            "spine_03",
+            "neck_01",
+            "Head",
+            "clavicle_l",
+            "upperarm_l",
+            "lowerarm_l",
+            "hand_l",
+            "index_01_l",
+            "index_02_l",
+            "index_03_l",
+            "index_04_leaf_l",
+            "middle_01_l",
+            "middle_02_l",
+            "middle_03_l",
+            "middle_04_leaf_l",
+            "pinky_01_l",
+            "pinky_02_l",
+            "pinky_03_l",
+            "pinky_04_leaf_l",
+            "ring_01_l",
+            "ring_02_l",
+            "ring_03_l",
+            "ring_04_leaf_l",
+            "thumb_01_l",
+            "thumb_02_l",
+            "thumb_03_l",
+            "thumb_04_leaf_l",
+            "clavicle_r",
+            "upperarm_r",
+            "lowerarm_r",
+            "hand_r",
+            "index_01_r",
+            "index_02_r",
+            "index_03_r",
+            "index_04_leaf_r",
+            "middle_01_r",
+            "middle_02_r",
+            "middle_03_r",
+            "middle_04_leaf_r",
+            "pinky_01_r",
+            "pinky_02_r",
+            "pinky_03_r",
+            "pinky_04_leaf_r",
+            "ring_01_r",
+            "ring_02_r",
+            "ring_03_r",
+            "ring_04_leaf_r",
+            "thumb_01_r",
+            "thumb_02_r",
+            "thumb_03_r",
+            "thumb_04_leaf_r",
+            "thigh_l",
+            "calf_l",
+            "foot_l",
+            "ball_l",
+            "ball_leaf_l",
+            "thigh_r",
+            "calf_r",
+            "foot_r",
+            "ball_r",
+            "ball_leaf_r"
+          ],
+          "armature_modifiers": [
+            {
+              "name": "Armature",
+              "target": "Armature",
+              "vertex_group": null
+            }
+          ],
+          "connected_components": [
+            {
+              "vertex_count": 579,
+              "bounds_min_local": [
+                -0.068244,
+                -0.068332,
+                1.510795
+              ],
+              "bounds_max_local": [
+                0.068244,
+                0.02316,
+                1.694435
+              ],
+              "dimensions_local": [
+                0.136487,
+                0.091492,
+                0.18364
+              ]
+            },
+            {
+              "vertex_count": 533,
+              "bounds_min_local": [
+                -0.141394,
+                -0.087806,
+                1.069998
+              ],
+              "bounds_max_local": [
+                0.141394,
+                0.138489,
+                1.458482
+              ],
+              "dimensions_local": [
+                0.282787,
+                0.226295,
+                0.388483
+              ]
+            },
+            {
+              "vertex_count": 499,
+              "bounds_min_local": [
+                0.572033,
+                -0.018357,
+                1.320914
+              ],
+              "bounds_max_local": [
+                0.751835,
+                0.085218,
+                1.416535
+              ],
+              "dimensions_local": [
+                0.179801,
+                0.103575,
+                0.095621
+              ]
+            },
+            {
+              "vertex_count": 499,
+              "bounds_min_local": [
+                -0.751835,
+                -0.018357,
+                1.320914
+              ],
+              "bounds_max_local": [
+                -0.572033,
+                0.085218,
+                1.416535
+              ],
+              "dimensions_local": [
+                0.179801,
+                0.103575,
+                0.095621
+              ]
+            },
+            {
+              "vertex_count": 374,
+              "bounds_min_local": [
+                0.0,
+                -0.065593,
+                0.097608
+              ],
+              "bounds_max_local": [
+                0.170119,
+                0.153315,
+                1.073555
+              ],
+              "dimensions_local": [
+                0.170119,
+                0.218908,
+                0.975947
+              ]
+            },
+            {
+              "vertex_count": 374,
+              "bounds_min_local": [
+                -0.170119,
+                -0.065593,
+                0.097608
+              ],
+              "bounds_max_local": [
+                0.0,
+                0.153315,
+                1.073555
+              ],
+              "dimensions_local": [
+                0.170119,
+                0.218908,
+                0.975947
+              ]
+            },
+            {
+              "vertex_count": 306,
+              "bounds_min_local": [
+                0.575306,
+                -0.01447,
+                1.320914
+              ],
+              "bounds_max_local": [
+                0.751878,
+                0.084928,
+                1.396272
+              ],
+              "dimensions_local": [
+                0.176571,
+                0.099398,
+                0.075358
+              ]
+            },
+            {
+              "vertex_count": 306,
+              "bounds_min_local": [
+                -0.751878,
+                -0.01447,
+                1.320914
+              ],
+              "bounds_max_local": [
+                -0.575306,
+                0.084928,
+                1.396272
+              ],
+              "dimensions_local": [
+                0.176571,
+                0.099398,
+                0.075358
+              ]
+            },
+            {
+              "vertex_count": 293,
+              "bounds_min_local": [
+                0.049359,
+                -0.117349,
+                0.002288
+              ],
+              "bounds_max_local": [
+                0.134206,
+                0.121656,
+                0.11232
+              ],
+              "dimensions_local": [
+                0.084847,
+                0.239005,
+                0.110032
+              ]
+            },
+            {
+              "vertex_count": 293,
+              "bounds_min_local": [
+                -0.134206,
+                -0.117349,
+                0.002288
+              ],
+              "bounds_max_local": [
+                -0.049359,
+                0.121656,
+                0.11232
+              ],
+              "dimensions_local": [
+                0.084847,
+                0.239005,
+                0.110032
+              ]
+            },
+            {
+              "vertex_count": 275,
+              "bounds_min_local": [
+                -0.083306,
+                0.01691,
+                1.451073
+              ],
+              "bounds_max_local": [
+                0.083306,
+                0.122851,
+                1.569288
+              ],
+              "dimensions_local": [
+                0.166611,
+                0.105941,
+                0.118215
+              ]
+            },
+            {
+              "vertex_count": 231,
+              "bounds_min_local": [
+                0.128695,
+                0.023283,
+                1.358629
+              ],
+              "bounds_max_local": [
+                0.576949,
+                0.133041,
+                1.446852
+              ],
+              "dimensions_local": [
+                0.448254,
+                0.109758,
+                0.088222
+              ]
+            },
+            {
+              "vertex_count": 231,
+              "bounds_min_local": [
+                -0.576949,
+                0.023283,
+                1.358629
+              ],
+              "bounds_max_local": [
+                -0.128695,
+                0.133041,
+                1.446852
+              ],
+              "dimensions_local": [
+                0.448254,
+                0.109758,
+                0.088222
+              ]
+            },
+            {
+              "vertex_count": 181,
+              "bounds_min_local": [
+                -0.073177,
+                -0.031661,
+                1.54419
+              ],
+              "bounds_max_local": [
+                0.0,
+                0.133294,
+                1.726234
+              ],
+              "dimensions_local": [
+                0.073177,
+                0.164955,
+                0.182044
+              ]
+            },
+            {
+              "vertex_count": 181,
+              "bounds_min_local": [
+                -0.0,
+                -0.031661,
+                1.54419
+              ],
+              "bounds_max_local": [
+                0.073177,
+                0.133294,
+                1.726234
+              ],
+              "dimensions_local": [
+                0.073177,
+                0.164955,
+                0.182044
+              ]
+            },
+            {
+              "vertex_count": 113,
+              "bounds_min_local": [
+                0.053062,
+                -0.113281,
+                -0.000817
+              ],
+              "bounds_max_local": [
+                0.134206,
+                0.112165,
+                0.02452
+              ],
+              "dimensions_local": [
+                0.081144,
+                0.225446,
+                0.025336
+              ]
+            },
+            {
+              "vertex_count": 113,
+              "bounds_min_local": [
+                -0.134206,
+                -0.113281,
+                -0.000817
+              ],
+              "bounds_max_local": [
+                -0.053062,
+                0.112165,
+                0.02452
+              ],
+              "dimensions_local": [
+                0.081144,
+                0.225446,
+                0.025336
+              ]
+            },
+            {
+              "vertex_count": 76,
+              "bounds_min_local": [
+                0.061812,
+                0.023112,
+                1.571595
+              ],
+              "bounds_max_local": [
+                0.142068,
+                0.102797,
+                1.644597
+              ],
+              "dimensions_local": [
+                0.080257,
+                0.079685,
+                0.073002
+              ]
+            },
+            {
+              "vertex_count": 76,
+              "bounds_min_local": [
+                -0.142068,
+                0.023112,
+                1.571595
+              ],
+              "bounds_max_local": [
+                -0.061812,
+                0.102797,
+                1.644597
+              ],
+              "dimensions_local": [
+                0.080257,
+                0.079685,
+                0.073002
+              ]
+            },
+            {
+              "vertex_count": 58,
+              "bounds_min_local": [
+                -0.022965,
+                -0.046032,
+                1.547745
+              ],
+              "bounds_max_local": [
+                0.022965,
+                -0.009111,
+                1.560636
+              ],
+              "dimensions_local": [
+                0.04593,
+                0.03692,
+                0.012891
+              ]
+            },
+            {
+              "vertex_count": 51,
+              "bounds_min_local": [
+                -0.054259,
+                -0.025932,
+                1.510795
+              ],
+              "bounds_max_local": [
+                0.054259,
+                0.044934,
+                1.554388
+              ],
+              "dimensions_local": [
+                0.108518,
+                0.070866,
+                0.043594
+              ]
+            },
+            {
+              "vertex_count": 44,
+              "bounds_min_local": [
+                0.061812,
+                0.033183,
+                1.572869
+              ],
+              "bounds_max_local": [
+                0.140484,
+                0.102797,
+                1.644597
+              ],
+              "dimensions_local": [
+                0.078672,
+                0.069614,
+                0.071728
+              ]
+            },
+            {
+              "vertex_count": 44,
+              "bounds_min_local": [
+                -0.140484,
+                0.033183,
+                1.572869
+              ],
+              "bounds_max_local": [
+                -0.061812,
+                0.102797,
+                1.644597
+              ],
+              "dimensions_local": [
+                0.078672,
+                0.069614,
+                0.071728
+              ]
+            },
+            {
+              "vertex_count": 34,
+              "bounds_min_local": [
+                -0.022926,
+                -0.046073,
+                1.536023
+              ],
+              "bounds_max_local": [
+                0.022926,
+                -0.009111,
+                1.550053
+              ],
+              "dimensions_local": [
+                0.045851,
+                0.036962,
+                0.01403
+              ]
+            }
+          ]
+        },
+        {
+          "name": "Elf_Female_Eyes",
+          "vertex_count": 452,
+          "polygon_count": 768,
+          "dimensions_world": [
+            0.10132,
+            0.037723,
+            0.038418
+          ],
+          "bounds_min_world": [
+            -0.05066,
+            -0.029257,
+            1.596966
+          ],
+          "bounds_max_world": [
+            0.05066,
+            0.008466,
+            1.635383
+          ],
+          "materials": [
+            "MI_Eyes_Green"
+          ],
+          "vertex_groups": [
+            "root",
+            "pelvis",
+            "spine_01",
+            "spine_02",
+            "spine_03",
+            "neck_01",
+            "Head",
+            "clavicle_l",
+            "upperarm_l",
+            "lowerarm_l",
+            "hand_l",
+            "index_01_l",
+            "index_02_l",
+            "index_03_l",
+            "index_04_leaf_l",
+            "middle_01_l",
+            "middle_02_l",
+            "middle_03_l",
+            "middle_04_leaf_l",
+            "pinky_01_l",
+            "pinky_02_l",
+            "pinky_03_l",
+            "pinky_04_leaf_l",
+            "ring_01_l",
+            "ring_02_l",
+            "ring_03_l",
+            "ring_04_leaf_l",
+            "thumb_01_l",
+            "thumb_02_l",
+            "thumb_03_l",
+            "thumb_04_leaf_l",
+            "clavicle_r",
+            "upperarm_r",
+            "lowerarm_r",
+            "hand_r",
+            "index_01_r",
+            "index_02_r",
+            "index_03_r",
+            "index_04_leaf_r",
+            "middle_01_r",
+            "middle_02_r",
+            "middle_03_r",
+            "middle_04_leaf_r",
+            "pinky_01_r",
+            "pinky_02_r",
+            "pinky_03_r",
+            "pinky_04_leaf_r",
+            "ring_01_r",
+            "ring_02_r",
+            "ring_03_r",
+            "ring_04_leaf_r",
+            "thumb_01_r",
+            "thumb_02_r",
+            "thumb_03_r",
+            "thumb_04_leaf_r",
+            "thigh_l",
+            "calf_l",
+            "foot_l",
+            "ball_l",
+            "ball_leaf_l",
+            "thigh_r",
+            "calf_r",
+            "foot_r",
+            "ball_r",
+            "ball_leaf_r"
+          ],
+          "armature_modifiers": [
+            {
+              "name": "Armature",
+              "target": "Armature",
+              "vertex_group": null
+            }
+          ],
+          "connected_components": [
+            {
+              "vertex_count": 96,
+              "bounds_min_local": [
+                0.012242,
+                -0.027225,
+                1.596966
+              ],
+              "bounds_max_local": [
+                0.05066,
+                -0.010423,
+                1.635384
+              ],
+              "dimensions_local": [
+                0.038418,
+                0.016802,
+                0.038418
+              ]
+            },
+            {
+              "vertex_count": 96,
+              "bounds_min_local": [
+                -0.05066,
+                -0.027225,
+                1.596966
+              ],
+              "bounds_max_local": [
+                -0.012242,
+                -0.010423,
+                1.635384
+              ],
+              "dimensions_local": [
+                0.038418,
+                0.016802,
+                0.038418
+              ]
+            },
+            {
+              "vertex_count": 81,
+              "bounds_min_local": [
+                0.012242,
+                -0.010423,
+                1.596966
+              ],
+              "bounds_max_local": [
+                0.05066,
+                0.008466,
+                1.635384
+              ],
+              "dimensions_local": [
+                0.038418,
+                0.018889,
+                0.038418
+              ]
+            },
+            {
+              "vertex_count": 81,
+              "bounds_min_local": [
+                -0.05066,
+                -0.010423,
+                1.596966
+              ],
+              "bounds_max_local": [
+                -0.012242,
+                0.008466,
+                1.635384
+              ],
+              "dimensions_local": [
+                0.038418,
+                0.018889,
+                0.038418
+              ]
+            },
+            {
+              "vertex_count": 49,
+              "bounds_min_local": [
+                0.022909,
+                -0.029257,
+                1.607633
+              ],
+              "bounds_max_local": [
+                0.039993,
+                -0.027225,
+                1.624717
+              ],
+              "dimensions_local": [
+                0.017084,
+                0.002032,
+                0.017084
+              ]
+            },
+            {
+              "vertex_count": 49,
+              "bounds_min_local": [
+                -0.039993,
+                -0.029257,
+                1.607633
+              ],
+              "bounds_max_local": [
+                -0.022909,
+                -0.027225,
+                1.624717
+              ],
+              "dimensions_local": [
+                0.017084,
+                0.002032,
+                0.017084
+              ]
+            }
+          ]
+        },
+        {
+          "name": "Elf_Female_Hair",
+          "vertex_count": 1099,
+          "polygon_count": 1714,
+          "dimensions_world": [
+            0.217606,
+            0.228056,
+            0.279912
+          ],
+          "bounds_min_world": [
+            -0.108803,
+            -0.04952,
+            1.453927
+          ],
+          "bounds_max_world": [
+            0.108803,
+            0.178536,
+            1.73384
+          ],
+          "materials": [
+            "MI_FantasyHair"
+          ],
+          "vertex_groups": [
+            "root",
+            "pelvis",
+            "spine_01",
+            "spine_02",
+            "spine_03",
+            "neck_01",
+            "Head",
+            "clavicle_l",
+            "upperarm_l",
+            "lowerarm_l",
+            "hand_l",
+            "index_01_l",
+            "index_02_l",
+            "index_03_l",
+            "index_04_leaf_l",
+            "middle_01_l",
+            "middle_02_l",
+            "middle_03_l",
+            "middle_04_leaf_l",
+            "pinky_01_l",
+            "pinky_02_l",
+            "pinky_03_l",
+            "pinky_04_leaf_l",
+            "ring_01_l",
+            "ring_02_l",
+            "ring_03_l",
+            "ring_04_leaf_l",
+            "thumb_01_l",
+            "thumb_02_l",
+            "thumb_03_l",
+            "thumb_04_leaf_l",
+            "clavicle_r",
+            "upperarm_r",
+            "lowerarm_r",
+            "hand_r",
+            "index_01_r",
+            "index_02_r",
+            "index_03_r",
+            "index_04_leaf_r",
+            "middle_01_r",
+            "middle_02_r",
+            "middle_03_r",
+            "middle_04_leaf_r",
+            "pinky_01_r",
+            "pinky_02_r",
+            "pinky_03_r",
+            "pinky_04_leaf_r",
+            "ring_01_r",
+            "ring_02_r",
+            "ring_03_r",
+            "ring_04_leaf_r",
+            "thumb_01_r",
+            "thumb_02_r",
+            "thumb_03_r",
+            "thumb_04_leaf_r",
+            "thigh_l",
+            "calf_l",
+            "foot_l",
+            "ball_l",
+            "ball_leaf_l",
+            "thigh_r",
+            "calf_r",
+            "foot_r",
+            "ball_r",
+            "ball_leaf_r"
+          ],
+          "armature_modifiers": [
+            {
+              "name": "Armature",
+              "target": "Armature",
+              "vertex_group": null
+            }
+          ],
+          "connected_components": [
+            {
+              "vertex_count": 413,
+              "bounds_min_local": [
+                -0.108803,
+                -0.047292,
+                1.453927
+              ],
+              "bounds_max_local": [
+                0.108803,
+                0.178536,
+                1.73384
+              ],
+              "dimensions_local": [
+                0.217606,
+                0.225828,
+                0.279912
+              ]
+            },
+            {
+              "vertex_count": 264,
+              "bounds_min_local": [
+                -0.087703,
+                -0.032957,
+                1.453927
+              ],
+              "bounds_max_local": [
+                0.087703,
+                0.159802,
+                1.662473
+              ],
+              "dimensions_local": [
+                0.175406,
+                0.19276,
+                0.208545
+              ]
+            },
+            {
+              "vertex_count": 66,
+              "bounds_min_local": [
+                0.009784,
+                -0.04952,
+                1.619578
+              ],
+              "bounds_max_local": [
+                0.062728,
+                -0.007559,
+                1.649032
+              ],
+              "dimensions_local": [
+                0.052944,
+                0.041961,
+                0.029454
+              ]
+            },
+            {
+              "vertex_count": 66,
+              "bounds_min_local": [
+                0.009204,
+                -0.047015,
+                1.619578
+              ],
+              "bounds_max_local": [
+                0.06243,
+                -0.007559,
+                1.648989
+              ],
+              "dimensions_local": [
+                0.053226,
+                0.039456,
+                0.029411
+              ]
+            },
+            {
+              "vertex_count": 66,
+              "bounds_min_local": [
+                -0.062728,
+                -0.04952,
+                1.619578
+              ],
+              "bounds_max_local": [
+                -0.009784,
+                -0.007559,
+                1.649032
+              ],
+              "dimensions_local": [
+                0.052944,
+                0.041961,
+                0.029454
+              ]
+            },
+            {
+              "vertex_count": 66,
+              "bounds_min_local": [
+                -0.06243,
+                -0.047015,
+                1.619578
+              ],
+              "bounds_max_local": [
+                -0.009204,
+                -0.007559,
+                1.648989
+              ],
+              "dimensions_local": [
+                0.053226,
+                0.039456,
+                0.029411
+              ]
+            },
+            {
+              "vertex_count": 36,
+              "bounds_min_local": [
+                0.015392,
+                -0.032605,
+                1.608062
+              ],
+              "bounds_max_local": [
+                0.059834,
+                -0.015574,
+                1.625738
+              ],
+              "dimensions_local": [
+                0.044442,
+                0.017031,
+                0.017677
+              ]
+            },
+            {
+              "vertex_count": 36,
+              "bounds_min_local": [
+                -0.059834,
+                -0.032605,
+                1.608062
+              ],
+              "bounds_max_local": [
+                -0.015392,
+                -0.015574,
+                1.625738
+              ],
+              "dimensions_local": [
+                0.044442,
+                0.017031,
+                0.017677
+              ]
+            },
+            {
+              "vertex_count": 25,
+              "bounds_min_local": [
+                0.052258,
+                0.023223,
+                1.458373
+              ],
+              "bounds_max_local": [
+                0.093056,
+                0.066292,
+                1.562145
+              ],
+              "dimensions_local": [
+                0.040798,
+                0.043069,
+                0.103773
+              ]
+            },
+            {
+              "vertex_count": 25,
+              "bounds_min_local": [
+                -0.093056,
+                0.023223,
+                1.458373
+              ],
+              "bounds_max_local": [
+                -0.052258,
+                0.066292,
+                1.562145
+              ],
+              "dimensions_local": [
+                0.040798,
+                0.043069,
+                0.103773
+              ]
+            },
+            {
+              "vertex_count": 18,
+              "bounds_min_local": [
+                0.015392,
+                -0.030223,
+                1.608063
+              ],
+              "bounds_max_local": [
+                0.05793,
+                -0.015574,
+                1.625738
+              ],
+              "dimensions_local": [
+                0.042538,
+                0.014649,
+                0.017675
+              ]
+            },
+            {
+              "vertex_count": 18,
+              "bounds_min_local": [
+                -0.05793,
+                -0.030223,
+                1.608063
+              ],
+              "bounds_max_local": [
+                -0.015392,
+                -0.015574,
+                1.625738
+              ],
+              "dimensions_local": [
+                0.042538,
+                0.014649,
+                0.017675
+              ]
+            }
+          ]
+        },
+        {
+          "name": "Elf_Male_Horns",
+          "vertex_count": 416,
+          "polygon_count": 610,
+          "dimensions_world": [
+            0.223361,
+            0.069224,
+            0.170328
+          ],
+          "bounds_min_world": [
+            -0.11168,
+            -0.082226,
+            1.641188
+          ],
+          "bounds_max_world": [
+            0.11168,
+            -0.013002,
+            1.811517
+          ],
+          "materials": [
+            "MI_FantasyHair"
+          ],
+          "vertex_groups": [
+            "root",
+            "pelvis",
+            "spine_01",
+            "spine_02",
+            "spine_03",
+            "neck_01",
+            "Head",
+            "clavicle_l",
+            "upperarm_l",
+            "lowerarm_l",
+            "hand_l",
+            "index_01_l",
+            "index_02_l",
+            "index_03_l",
+            "index_04_leaf_l",
+            "middle_01_l",
+            "middle_02_l",
+            "middle_03_l",
+            "middle_04_leaf_l",
+            "pinky_01_l",
+            "pinky_02_l",
+            "pinky_03_l",
+            "pinky_04_leaf_l",
+            "ring_01_l",
+            "ring_02_l",
+            "ring_03_l",
+            "ring_04_leaf_l",
+            "thumb_01_l",
+            "thumb_02_l",
+            "thumb_03_l",
+            "thumb_04_leaf_l",
+            "clavicle_r",
+            "upperarm_r",
+            "lowerarm_r",
+            "hand_r",
+            "index_01_r",
+            "index_02_r",
+            "index_03_r",
+            "index_04_leaf_r",
+            "middle_01_r",
+            "middle_02_r",
+            "middle_03_r",
+            "middle_04_leaf_r",
+            "pinky_01_r",
+            "pinky_02_r",
+            "pinky_03_r",
+            "pinky_04_leaf_r",
+            "ring_01_r",
+            "ring_02_r",
+            "ring_03_r",
+            "ring_04_leaf_r",
+            "thumb_01_r",
+            "thumb_02_r",
+            "thumb_03_r",
+            "thumb_04_leaf_r",
+            "thigh_l",
+            "calf_l",
+            "foot_l",
+            "ball_l",
+            "ball_leaf_l",
+            "thigh_r",
+            "calf_r",
+            "foot_r",
+            "ball_r",
+            "ball_leaf_r"
+          ],
+          "armature_modifiers": [
+            {
+              "name": "Armature",
+              "target": "Armature",
+              "vertex_group": null
+            }
+          ],
+          "connected_components": [
+            {
+              "vertex_count": 146,
+              "bounds_min_local": [
+                0.020429,
+                -0.082226,
+                1.641189
+              ],
+              "bounds_max_local": [
+                0.11168,
+                -0.013002,
+                1.811517
+              ],
+              "dimensions_local": [
+                0.091251,
+                0.069224,
+                0.170328
+              ]
+            },
+            {
+              "vertex_count": 146,
+              "bounds_min_local": [
+                -0.11168,
+                -0.082226,
+                1.641189
+              ],
+              "bounds_max_local": [
+                -0.020429,
+                -0.013002,
+                1.811517
+              ],
+              "dimensions_local": [
+                0.091251,
+                0.069224,
+                0.170328
+              ]
+            },
+            {
+              "vertex_count": 37,
+              "bounds_min_local": [
+                0.031762,
+                -0.072641,
+                1.671951
+              ],
+              "bounds_max_local": [
+                0.056226,
+                -0.042646,
+                1.707438
+              ],
+              "dimensions_local": [
+                0.024464,
+                0.029995,
+                0.035486
+              ]
+            },
+            {
+              "vertex_count": 37,
+              "bounds_min_local": [
+                -0.056226,
+                -0.072641,
+                1.671951
+              ],
+              "bounds_max_local": [
+                -0.031762,
+                -0.042646,
+                1.707438
+              ],
+              "dimensions_local": [
+                0.024464,
+                0.029995,
+                0.035486
+              ]
+            },
+            {
+              "vertex_count": 15,
+              "bounds_min_local": [
+                0.08755,
+                -0.061373,
+                1.658926
+              ],
+              "bounds_max_local": [
+                0.102668,
+                -0.043179,
+                1.674854
+              ],
+              "dimensions_local": [
+                0.015118,
+                0.018194,
+                0.015928
+              ]
+            },
+            {
+              "vertex_count": 15,
+              "bounds_min_local": [
+                -0.102668,
+                -0.061373,
+                1.658926
+              ],
+              "bounds_max_local": [
+                -0.08755,
+                -0.043179,
+                1.674854
+              ],
+              "dimensions_local": [
+                0.015118,
+                0.018194,
+                0.015928
+              ]
+            },
+            {
+              "vertex_count": 6,
+              "bounds_min_local": [
+                0.073692,
+                -0.077014,
+                1.81
+              ],
+              "bounds_max_local": [
+                0.075969,
+                -0.072691,
+                1.811517
+              ],
+              "dimensions_local": [
+                0.002277,
+                0.004323,
+                0.001517
+              ]
+            },
+            {
+              "vertex_count": 6,
+              "bounds_min_local": [
+                -0.075969,
+                -0.077014,
+                1.81
+              ],
+              "bounds_max_local": [
+                -0.073692,
+                -0.072691,
+                1.811517
+              ],
+              "dimensions_local": [
+                0.002277,
+                0.004323,
+                0.001517
+              ]
+            },
+            {
+              "vertex_count": 4,
+              "bounds_min_local": [
+                0.101197,
+                -0.051903,
+                1.65912
+              ],
+              "bounds_max_local": [
+                0.102668,
+                -0.049394,
+                1.66121
+              ],
+              "dimensions_local": [
+                0.001471,
+                0.002509,
+                0.00209
+              ]
+            },
+            {
+              "vertex_count": 4,
+              "bounds_min_local": [
+                -0.102668,
+                -0.051903,
+                1.65912
+              ],
+              "bounds_max_local": [
+                -0.101197,
+                -0.049394,
+                1.66121
+              ],
+              "dimensions_local": [
+                0.001471,
+                0.002509,
+                0.00209
+              ]
+            }
+          ]
+        },
+        {
+          "name": "Icosphere",
+          "vertex_count": 42,
+          "polygon_count": 80,
+          "dimensions_world": [
+            1.902116,
+            2.0,
+            2.0
+          ],
+          "bounds_min_world": [
+            -0.951058,
+            -1.0,
+            -1.0
+          ],
+          "bounds_max_world": [
+            0.951058,
+            1.0,
+            1.0
+          ],
+          "materials": [],
+          "vertex_groups": [],
+          "armature_modifiers": [],
+          "connected_components": [
+            {
+              "vertex_count": 42,
+              "bounds_min_local": [
+                -0.951058,
+                -1.0,
+                -1.0
+              ],
+              "bounds_max_local": [
+                0.951058,
+                1.0,
+                1.0
+              ],
+              "dimensions_local": [
+                1.902116,
+                2.0,
+                2.0
+              ]
+            }
+          ]
+        },
+        {
+          "name": "Icosphere.001",
+          "vertex_count": 42,
+          "polygon_count": 80,
+          "dimensions_world": [
+            1.902116,
+            2.0,
+            2.0
+          ],
+          "bounds_min_world": [
+            -0.951058,
+            -1.0,
+            -1.0
+          ],
+          "bounds_max_world": [
+            0.951058,
+            1.0,
+            1.0
+          ],
+          "materials": [],
+          "vertex_groups": [],
+          "armature_modifiers": [],
+          "connected_components": [
+            {
+              "vertex_count": 42,
+              "bounds_min_local": [
+                -0.951058,
+                -1.0,
+                -1.0
+              ],
+              "bounds_max_local": [
+                0.951058,
+                1.0,
+                1.0
+              ],
+              "dimensions_local": [
+                1.902116,
+                2.0,
+                2.0
+              ]
+            }
+          ]
+        }
+      ]
+    }
+  ]
+}
