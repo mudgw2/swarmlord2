@@ -1,6 +1,6 @@
 {
   "schemaVersion": 1,
-  "source": "backups/nature/",
+  "source": "public/assets/models/nature/",
   "runtimeDirectory": "public/assets/models/nature/",
   "format": "Original glTF 2.0 files with their matching .bin buffers and PNG texture dependencies. Files are copied byte-for-byte; relative URIs remain valid.",
   "models": [
@@ -368,7 +368,7 @@
     "Rocks_Diffuse.png"
   ],
   "notes": [
-    "Source archive remains unchanged under backups/nature/.",
+    "Runtime nature assets are stored in this directory.",
     "Load .gltf files with GLTFLoader; keep the .bin and referenced PNG files alongside each .gltf.",
     "These assets are staged for runtime integration; current procedural terrain placement is not changed by this asset-preparation commit."
   ]
