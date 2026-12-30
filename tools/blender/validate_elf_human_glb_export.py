@@ -235,7 +235,7 @@ report_path = os.path.join(REPORT_DIR, "export_validation.json")
 with open(report_path, "w", encoding="utf-8") as handle:
     json.dump({
         "status": "complete",
-        "purpose": Verify exported Basis-shape-key ear geometry using source ear vertex indices, with coordinate bounds measured from Basis data.",
+        "purpose": "Verify exported Basis-shape-key ear geometry using source ear vertex indices, with coordinate bounds measured from Basis data.",
         "source_assets_modified": False,
         "candidate_assets_modified": False,
         "mannequin_imported": False,
