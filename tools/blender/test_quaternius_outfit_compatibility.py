@@ -254,23 +254,44 @@ def mesh_report(objects, source_root):
         })
     return records
 
-def render_preview(objects, output_file):
+def render_preview(objects, output_dir):
+    """Render clean rest-pose front, side, and rear inspection views."""
     meshes = get_meshes(objects)
     points = [obj.matrix_world @ Vector(corner) for obj in meshes for corner in obj.bound_box]
     if not points:
-        return False
+        return []
+
     low = Vector(tuple(min(point[i] for point in points) for i in range(3)))
     high = Vector(tuple(max(point[i] for point in points) for i in range(3)))
     center = (low + high) * 0.5
-    span = max((high - low).length, 1.0)
-    bpy.ops.object.camera_add(location=center + Vector((span * 1.8, -span * 2.8, span * 1.1)))
+    dimensions = high - low
+    span = max(dimensions.length, 1.0)
+
+    # Animation sampling above is for compatibility testing. Always render
+    # the inspection images in the original rest pose.
+    for rig in get_armatures(objects):
+        if rig.animation_data:
+            rig.animation_data.action = None
+            try:
+                rig.animation_data.action_slot = None
+            except Exception:
+                pass
+    scene = bpy.context.scene
+    scene.frame_set(1)
+    bpy.context.view_layer.update()
+
+    bpy.ops.object.camera_add(location=center + Vector((0, -span * 3.0, 0)))
     camera = bpy.context.object
-    camera.rotation_euler = (center - camera.location).to_track_quat("-Z", "Y").to_euler()
-    camera.data.lens = 55
-    bpy.context.scene.camera = camera
+    camera.data.type = "ORTHO"
+    camera.data.ortho_scale = max(dimensions.z * 1.18, max(dimensions.x, dimensions.y) * 1.45, 1.0)
+    scene.camera = camera
+
+    # Broad, consistent lighting makes clothing silhouette and clipping
+    # easier to compare across all three views.
     for location, energy, size in [
-        (center + Vector((span, -span, span * 2)), 1500, span),
-        (center + Vector((-span, -span * 0.5, span)), 900, span * 0.8)
+        (center + Vector((span, -span * 1.5, span * 1.5)), 1800, span),
+        (center + Vector((-span, -span, span * 0.8)), 1100, span * 0.9),
+        (center + Vector((0, span, span)), 900, span * 0.8)
     ]:
         bpy.ops.object.light_add(type="AREA", location=location)
         light = bpy.context.object
@@ -278,19 +299,33 @@ def render_preview(objects, output_file):
         light.data.shape = "DISK"
         light.data.size = size
         light.rotation_euler = (center - light.location).to_track_quat("-Z", "Y").to_euler()
-    scene = bpy.context.scene
+
     available_engines = set(scene.render.bl_rna.properties["engine"].enum_items.keys())
     preferred_engines = ("BLENDER_EEVEE_NEXT", "BLENDER_EEVEE", "BLENDER_WORKBENCH", "CYCLES")
     scene.render.engine = next((engine for engine in preferred_engines if engine in available_engines), None)
     if scene.render.engine is None:
         raise RuntimeError("No supported Blender render engine is available: " + ", ".join(sorted(available_engines)))
+
     scene.render.resolution_x = 900
-    scene.render.resolution_y = 1100
+    scene.render.resolution_y = 1200
     scene.render.resolution_percentage = 100
     scene.render.image_settings.file_format = "PNG"
-    scene.render.filepath = str(output_file)
-    bpy.ops.render.render(write_still=True)
-    return True
+    scene.render.film_transparent = False
+
+    views = [
+        ("front", Vector((0, -1, 0))),
+        ("side", Vector((1, 0, 0))),
+        ("rear", Vector((0, 1, 0)))
+    ]
+    generated = []
+    for name, direction in views:
+        camera.location = center + direction * (span * 3.0)
+        camera.rotation_euler = (center - camera.location).to_track_quat("-Z", "Y").to_euler()
+        scene.render.filepath = str(output_dir / ("character_outfit_preview_" + name + ".png"))
+        bpy.ops.render.render(write_still=True)
+        generated.append(scene.render.filepath)
+
+    return generated
 
 def main():
     args = parse_args()
@@ -415,7 +450,9 @@ def main():
     md_path.write_text("\n".join(lines) + "\n", encoding="utf-8")
 
     if args.render:
-        render_preview(base_objects + outfit_objects, output / "character_outfit_preview.png")
+        preview_files = render_preview(base_objects + outfit_objects, output)
+        for preview_file in preview_files:
+            print("Preview image:", preview_file)
     print("JSON report:", json_path)
     print("Markdown report:", md_path)
     print("Rest pose comparison:", json.dumps({key: value for key, value in structure.items() if key != "per_bone_rest_matrix_deltas"}, indent=2))
