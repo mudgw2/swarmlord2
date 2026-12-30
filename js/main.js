@@ -4106,7 +4106,10 @@ function updateMovement(delta) {
         cameraForward.y = 0;
         cameraForward.normalize();
 
-        // Screen-right is perpendicular to camera-forward on the ground.
+        // WASD uses the ground-plane direction from the player toward the
+        // camera-facing side of the view basis. Keep both axes paired so
+        // forward/backward and left/right cannot become independently flipped.
+        cameraForward.negate();
         cameraRight.crossVectors(cameraForward, worldUp).normalize();
 
         moveVector.set(0, 0, 0);
