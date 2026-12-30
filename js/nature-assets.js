@@ -21,6 +21,8 @@ export async function loadNatureModels(loader) {
 
         const root = asset.scene;
         root.updateMatrixWorld(true);
+        const modelBounds = new (await import("three")).Box3().setFromObject(root);
+        const modelCenter = modelBounds.getCenter(new (await import("three")).Vector3());
         const parts = [];
 
         root.traverse(node => {
@@ -28,6 +30,7 @@ export async function loadNatureModels(loader) {
 
             const geometry = node.geometry.clone();
             geometry.applyMatrix4(node.matrixWorld);
+            geometry.translate(-modelCenter.x, 0, -modelCenter.z);
             geometry.computeBoundingBox();
             geometry.computeBoundingSphere();
 
