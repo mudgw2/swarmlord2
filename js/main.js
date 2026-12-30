@@ -4531,21 +4531,18 @@ async function applyEquippedOutfit() {
     if (!outfit || getOutfitModelKey(outfit) !== "peasant-outfit" || !playerModelRoot) return;
 
     const selection = getPlayerModelSelection(activeCharacter);
-    if (selection.gender !== "male") return;
 
     try {
         if (!peasantOutfitLoadPromise) {
-            const outfitModels = {
-                human: "Human_Male_Peasant_TEST.glb",
-                elf: "Elf_Male_Peasant_TEST.glb",
-                darkelf: "DarkElf_Male_Peasant_TEST.glb",
-                orc: "Orc_Male_Peasant_TEST.glb"
-            };
-            const outfitFile = outfitModels[selection.race];
-            if (!outfitFile) {
-                throw new Error("No Peasant Outfit asset is configured for " + selection.race + ".");
-            }
-            const modelUrl = new URL("../public/assets/models/outfits/" + outfitFile, import.meta.url);
+            // Temporary cross-race / cross-gender fit test:
+            // use the existing Human male outfit build as the shared skeleton
+            // source. This deliberately exposes fit differences on every
+            // playable model; it is not a claim that the clothing is tailored
+            // to each body's proportions.
+            const modelUrl = new URL(
+                "../public/assets/models/outfits/Human_Male_Peasant_TEST.glb",
+                import.meta.url
+            );
             peasantOutfitLoadPromise = new GLTFLoader().loadAsync(modelUrl.href);
         }
         const outfitAsset = await peasantOutfitLoadPromise;
@@ -4607,11 +4604,6 @@ function equipInventoryItem(slotIndex) {
     const inventory = Array.isArray(activeCharacter.inventory) ? activeCharacter.inventory : (activeCharacter.inventory = []);
     const item = inventory[slotIndex];
     if (!item || getOutfitModelKey(item) !== "peasant-outfit") return;
-
-    if (getPlayerModelSelection(activeCharacter).gender !== "male") {
-        window.alert("The Peasant Outfit currently supports the male character model only.");
-        return;
-    }
 
     activeCharacter.equipment ||= {};
     const previousOutfit = activeCharacter.equipment.outfit || null;
