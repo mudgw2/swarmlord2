@@ -3881,7 +3881,10 @@ document.getElementById("menu-character")?.addEventListener("click", () => {
             startingStage: role.startingStage || "",
             startingQuantity: Math.max(0, Number(role.startingQuantity) || 0),
             secondaryMinions: [],
-            inventory: Array.from({ length: 10 }, () => null),
+            inventory: [
+                { id: "peasant-outfit", name: "Peasant Outfit" },
+                ...Array.from({ length: 9 }, () => null)
+            ],
             equipment: {},
             startingSkills: Array.isArray(role.startingSkills) ? [...role.startingSkills] : [],
             createdAt: new Date().toISOString()
@@ -4526,6 +4529,29 @@ function getOutfitModelKey(item) {
         : "";
 }
 
+function ensurePeasantOutfitInventory(character) {
+    if (!character) return false;
+    character.inventory = Array.isArray(character.inventory) ? character.inventory : [];
+    character.equipment ||= {};
+
+    const alreadyOwned = Boolean(
+        character.equipment.outfit &&
+        getOutfitModelKey(character.equipment.outfit) === "peasant-outfit"
+    ) || character.inventory.some(item => getOutfitModelKey(item) === "peasant-outfit");
+
+    if (alreadyOwned) return false;
+
+    const emptySlot = Array.from({ length: 10 }, (_, index) => index)
+        .find(index => !character.inventory[index]);
+
+    if (emptySlot === undefined) {
+        character.inventory.push({ id: "peasant-outfit", name: "Peasant Outfit" });
+    } else {
+        character.inventory[emptySlot] = { id: "peasant-outfit", name: "Peasant Outfit" };
+    }
+    return true;
+}
+
 async function applyEquippedOutfit() {
     const outfit = activeCharacter?.equipment?.outfit;
     if (!outfit || getOutfitModelKey(outfit) !== "peasant-outfit" || !playerModelRoot) return;
@@ -5160,6 +5186,9 @@ async function initializeGame() {
         activeCharacter.manaPerLevel = Math.max(0, Number(classDefinition?.manaPerLevel ?? activeCharacter.manaPerLevel) || 0);
         activeCharacter.stats ||= {};
         normalizeCharacterAttributes(activeCharacter);
+        if (ensurePeasantOutfitInventory(activeCharacter)) {
+            saveActivePlayerCharacter();
+        }
 
         // Character data is authoritative. Race and class values are only
         // used to create defaults when the character has no valid saved value.
