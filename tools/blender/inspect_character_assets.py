@@ -113,10 +113,24 @@ report = {
 
 reference = next((a for a in report["assets"] if a["label"] == "UAL1_Standard" and a.get("bones")), None)
 if reference:
+    reference["_armature"] = next(
+        (obj for obj in bpy.context.scene.objects if obj.type == "ARMATURE"), None
+    )
+    # Reload the reference rig so its rest matrices are available during comparison.
+    clear_scene()
+    bpy.ops.import_scene.gltf(filepath=os.path.join(ROOT, "backups/UAL1_Standard.glb"))
+    reference["_armature"] = next(
+        (obj for obj in bpy.context.scene.objects if obj.type == "ARMATURE"), None
+    )
     ref_signature = [(b["name"], b["parent"]) for b in reference["bones"]]
     report["animation_compatibility"] = {}
     for asset in report["assets"]:
         if asset.get("bones"):
+            clear_scene()
+            bpy.ops.import_scene.gltf(filepath=os.path.join(ROOT, asset["path"]))
+            asset["_armature"] = next(
+                (obj for obj in bpy.context.scene.objects if obj.type == "ARMATURE"), None
+            )
             signature = [(b["name"], b["parent"]) for b in asset["bones"]]
             name_to_parent = {name: parent for name, parent in signature}
             ref_name_to_parent = {name: parent for name, parent in ref_signature}
@@ -127,6 +141,23 @@ if reference:
                 for name, parent in ref_signature
                 if name in name_to_parent and name_to_parent[name] != ref_name_to_parent[name]
             ]
+            ref_bones = {bone.name: bone for bone in reference["_armature"].data.bones}
+            asset_bones = {bone.name: bone for bone in asset["_armature"].data.bones}
+            rest_pose_differences = []
+            for bone_name in ref_bones:
+                if bone_name not in asset_bones:
+                    continue
+                ref_matrix = ref_bones[bone_name].matrix_local
+                asset_matrix = asset_bones[bone_name].matrix_local
+                max_delta = max(
+                    abs(ref_matrix[row][col] - asset_matrix[row][col])
+                    for row in range(4) for col in range(4)
+                )
+                if max_delta > 0.0001:
+                    rest_pose_differences.append({
+                        "bone": bone_name,
+                        "max_matrix_delta": round(max_delta, 6),
+                    })
             report["animation_compatibility"][asset["label"]] = {
                 "matches_ual1_hierarchy_exactly": signature == ref_signature,
                 "bone_count_matches": len(signature) == len(ref_signature),
@@ -134,6 +165,10 @@ if reference:
                 "extra_asset_bones": extra,
                 "parent_mismatches": parent_mismatches,
                 "asset_bone_order_matches": signature == ref_signature,
+                "first_asset_bones": [name for name, parent in signature[:20]],
+                "first_ual1_bones": [name for name, parent in ref_signature[:20]],
+                "rest_pose_difference_count": len(rest_pose_differences),
+                "rest_pose_differences_sample": rest_pose_differences[:20],
             }
 
 os.makedirs(os.path.dirname(OUTPUT), exist_ok=True)
@@ -161,4 +196,6 @@ for asset in report["assets"]:
                 print("  Extra asset bones: {}".format(compatibility["extra_asset_bones"]))
                 print("  Parent mismatches: {}".format(compatibility["parent_mismatches"]))
                 print("  Bone order matches: {}".format(compatibility["asset_bone_order_matches"]))
+                print("  Rest-pose matrix differences: {}".format(compatibility["rest_pose_difference_count"]))
+                print("  First differing rest-pose bones: {}".format(compatibility["rest_pose_differences_sample"][:8]))
 print("Full report: {}".format(OUTPUT))
