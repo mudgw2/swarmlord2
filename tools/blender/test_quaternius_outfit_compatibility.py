@@ -2,37 +2,38 @@
 """
 Quaternius Universal Base Character outfit compatibility audit.
 
-Run with Blender 5.x:
-  blender -b --python tools/blender/test_quaternius_outfit_compatibility.py -- \
-    --base public/assets/models/races/Human_Male.glb \
-    --outfit "model_samples/quaternius/Exports/glTF (Godot-Unreal)/Outfits/Male_Peasant.gltf"
+Imports the existing character, Quaternius outfit, and Universal Animation
+Library. It compares rest-pose matrices and, where Blender exposes compatible
+legacy action curves, applies the same action directly to both existing rigs
+and samples evaluated mesh bounds.
 
-The script is read-only with respect to source assets. Reports and renders are
-written under reports/quaternius_compatibility/.
-It does not retarget, rename, modify, or replace any skeleton.
+No skeleton is renamed, rebuilt, edited, or retargeted. Source assets are
+read-only. Reports are written under reports/quaternius_compatibility/.
+
+Example:
+  blender -b --python tools/blender/test_quaternius_outfit_compatibility.py -- \\
+    --base public/assets/models/races/Human_Male.glb \\
+    --outfit "model_samples/quaternius/Exports/glTF (Godot-Unreal)/Outfits/Male_Peasant.gltf" \\
+    --animation public/assets/models/animations/UAL1_Standard.glb
 """
 import bpy
 import sys
 import json
-import math
 import argparse
+import re
 from pathlib import Path
 from mathutils import Vector
 
-def arguments():
+def parse_args():
     argv = sys.argv[sys.argv.index("--") + 1:] if "--" in sys.argv else []
     parser = argparse.ArgumentParser()
-    parser.add_argument("--base", required=True, help="Existing Universal Base Character GLB/FBX")
+    parser.add_argument("--base", required=True)
     parser.add_argument("--outfit", default="model_samples/quaternius/Exports/glTF (Godot-Unreal)/Outfits/Male_Peasant.gltf")
+    parser.add_argument("--animation", default="public/assets/models/animations/UAL1_Standard.glb")
     parser.add_argument("--output", default="reports/quaternius_compatibility")
-    parser.add_argument("--render", action="store_true", help="Render a combined preview PNG")
+    parser.add_argument("--render", action="store_true")
+    parser.add_argument("--samples", type=int, default=5, help="Number of frames sampled per action, minimum 2")
     return parser.parse_args(argv)
-
-def clear_scene():
-    bpy.ops.object.select_all(action="SELECT")
-    bpy.ops.object.delete(use_global=False)
-    for datablocks in (bpy.data.meshes, bpy.data.armatures, bpy.data.materials, bpy.data.cameras, bpy.data.lights):
-        pass
 
 def import_asset(path):
     ext = path.suffix.lower()
@@ -43,93 +44,180 @@ def import_asset(path):
     else:
         raise RuntimeError("Unsupported asset format: " + ext)
 
-def armature_data(objects):
-    result = []
-    for obj in objects:
-        if obj.type != "ARMATURE":
-            continue
-        bones = obj.data.bones
-        names = set(bones.keys())
-        hierarchy = sorted((b.name, b.parent.name if b.parent else None) for b in bones)
-        result.append({
-            "object": obj.name,
-            "bone_count": len(bones),
-            "bone_names": sorted(names),
-            "hierarchy": hierarchy,
-            "dimensions": [round(float(v), 5) for v in obj.dimensions],
-            "location": [round(float(v), 5) for v in obj.location],
-        })
-    return result
+def clear_scene():
+    bpy.ops.object.select_all(action="SELECT")
+    bpy.ops.object.delete(use_global=False)
 
-def mesh_data(objects, source_label, root):
+def get_armatures(objects):
+    return [obj for obj in objects if obj.type == "ARMATURE"]
+
+def get_meshes(objects):
+    return [obj for obj in objects if obj.type == "MESH"]
+
+def hierarchy(armature):
+    return sorted((bone.name, bone.parent.name if bone.parent else None) for bone in armature.data.bones)
+
+def rest_pose_comparison(base, outfit):
+    base_names = set(base.data.bones.keys())
+    outfit_names = set(outfit.data.bones.keys())
+    common = sorted(base_names & outfit_names)
+    per_bone = []
+    max_delta = 0.0
+    for name in common:
+        a = base.data.bones[name].matrix_local
+        b = outfit.data.bones[name].matrix_local
+        delta = max(abs(a[row][col] - b[row][col]) for row in range(4) for col in range(4))
+        max_delta = max(max_delta, delta)
+        per_bone.append({"bone": name, "max_matrix_delta": round(float(delta), 8)})
+    return {
+        "same_bone_names": base_names == outfit_names,
+        "same_hierarchy": hierarchy(base) == hierarchy(outfit),
+        "shared_bones": len(base_names & outfit_names),
+        "base_only_bones": sorted(base_names - outfit_names),
+        "outfit_only_bones": sorted(outfit_names - base_names),
+        "max_rest_matrix_delta": round(float(max_delta), 8),
+        "rest_matrices_match_within_1e-5": max_delta <= 1e-5,
+        "per_bone_rest_matrix_deltas": per_bone
+    }
+
+def action_bone_names(action):
+    names = set()
+    # Blender legacy actions expose fcurves; layered actions may not.
+    try:
+        curves = list(action.fcurves)
+    except Exception:
+        curves = []
+    for curve in curves:
+        match = re.search(r'pose\\.bones\\["([^"]+)"\\]', curve.data_path)
+        if match:
+            names.add(match.group(1))
+    return names, len(curves)
+
+def bounds_for_meshes(meshes):
+    depsgraph = bpy.context.evaluated_depsgraph_get()
+    points = []
+    for obj in meshes:
+        evaluated = obj.evaluated_get(depsgraph)
+        mesh = None
+        try:
+            mesh = evaluated.to_mesh()
+            if mesh:
+                matrix = evaluated.matrix_world
+                points.extend(matrix @ vertex.co for vertex in mesh.vertices)
+        finally:
+            if mesh:
+                evaluated.to_mesh_clear()
+    if not points:
+        return None
+    return {
+        "min": [round(float(min(p[i] for p in points)), 6) for i in range(3)],
+        "max": [round(float(max(p[i] for p in points)), 6) for i in range(3)]
+    }
+
+def sample_action(action, armature, meshes, sample_count):
+    names, curve_count = action_bone_names(action)
+    rig_names = set(armature.data.bones.keys())
+    missing = sorted(names - rig_names)
+    if not names or missing:
+        return {
+            "status": "not_applied",
+            "reason": "No readable legacy bone curves" if not names else "Action references bones absent from this rig",
+            "curve_count": curve_count,
+            "action_bones": sorted(names),
+            "missing_action_bones": missing
+        }
+    if not armature.animation_data:
+        armature.animation_data_create()
+    try:
+        armature.animation_data.action = action
+    except Exception as exc:
+        return {"status": "not_applied", "reason": "Blender rejected direct action assignment: " + str(exc), "curve_count": curve_count}
+    scene = bpy.context.scene
+    start = int(action.frame_range[0])
+    end = int(action.frame_range[1])
+    if end < start:
+        start, end = end, start
+    count = max(2, sample_count)
+    frames = sorted(set(round(start + (end - start) * i / (count - 1)) for i in range(count)))
+    samples = []
+    for frame in frames:
+        scene.frame_set(frame)
+        bpy.context.view_layer.update()
+        samples.append({"frame": frame, "bounds": bounds_for_meshes(meshes)})
+    changed = False
+    valid_bounds = [item["bounds"] for item in samples if item["bounds"]]
+    if len(valid_bounds) >= 2:
+        changed = any(valid_bounds[0] != item for item in valid_bounds[1:])
+    return {
+        "status": "sampled",
+        "curve_count": curve_count,
+        "action_bone_count": len(names),
+        "matched_action_bones": len(names & rig_names),
+        "frame_range": [start, end],
+        "samples": samples,
+        "mesh_bounds_changed": changed
+    }
+
+def mesh_report(objects, source_root):
     records = []
-    for obj in objects:
-        if obj.type != "MESH":
-            continue
-        groups = {g.index: g.name for g in obj.vertex_groups}
+    for obj in get_meshes(objects):
+        group_names = {group.index: group.name for group in obj.vertex_groups}
         weighted_groups = set()
         weighted_vertices = 0
-        if obj.data.vertices:
-            for vertex in obj.data.vertices:
-                used = False
-                for assignment in vertex.groups:
-                    if assignment.weight > 0.0001:
-                        weighted_groups.add(groups.get(assignment.group, ""))
-                        used = True
-                if used:
-                    weighted_vertices += 1
-        material_records = []
-        for mat in obj.data.materials:
-            if not mat:
+        for vertex in obj.data.vertices:
+            assigned = [item for item in vertex.groups if item.weight > 0.0001]
+            if assigned:
+                weighted_vertices += 1
+                weighted_groups.update(group_names.get(item.group, "") for item in assigned)
+        materials = []
+        for material in obj.data.materials:
+            if not material:
                 continue
             textures = []
-            if mat.use_nodes and mat.node_tree:
-                for node in mat.node_tree.nodes:
-                    if node.type == "TEX_IMAGE" and node.image:
-                        raw = node.image.filepath
-                        resolved = Path(bpy.path.abspath(raw))
-                        textures.append({
-                            "image": node.image.name,
-                            "path": raw,
-                            "exists": resolved.exists() if raw else False,
-                        })
-            material_records.append({"name": mat.name, "textures": textures})
-        world_corners = [obj.matrix_world @ Vector(corner) for corner in obj.bound_box]
-        mins = [min(v[i] for v in world_corners) for i in range(3)]
-        maxs = [max(v[i] for v in world_corners) for i in range(3)]
+            if material.use_nodes and material.node_tree:
+                for node in material.node_tree.nodes:
+                    if node.type != "TEX_IMAGE" or not node.image:
+                        continue
+                    raw = node.image.filepath
+                    resolved = Path(bpy.path.abspath(raw)) if raw else None
+                    if resolved and not resolved.is_absolute():
+                        resolved = source_root / resolved
+                    textures.append({
+                        "image": node.image.name,
+                        "path": raw,
+                        "resolved_path": str(resolved) if resolved else None,
+                        "exists": bool(resolved and resolved.exists())
+                    })
+            materials.append({"name": material.name, "textures": textures})
         records.append({
-            "source": source_label,
             "object": obj.name,
             "vertices": len(obj.data.vertices),
             "polygons": len(obj.data.polygons),
-            "triangles": sum(max(0, len(p.vertices) - 2) for p in obj.data.polygons),
-            "vertex_group_count": len(obj.vertex_groups),
-            "weighted_group_names": sorted(n for n in weighted_groups if n),
-            "weighted_vertex_count": weighted_vertices,
-            "bounds_min": [round(float(v), 5) for v in mins],
-            "bounds_max": [round(float(v), 5) for v in maxs],
-            "materials": material_records,
+            "weighted_vertices": weighted_vertices,
+            "unweighted_vertices": len(obj.data.vertices) - weighted_vertices,
+            "weighted_groups": sorted(name for name in weighted_groups if name),
+            "has_armature_modifier": any(mod.type == "ARMATURE" for mod in obj.modifiers),
+            "materials": materials
         })
     return records
 
-def configure_preview(objects, output_file):
-    meshes = [o for o in objects if o.type == "MESH"]
-    if not meshes:
+def render_preview(objects, output_file):
+    meshes = get_meshes(objects)
+    points = [obj.matrix_world @ Vector(corner) for obj in meshes for corner in obj.bound_box]
+    if not points:
         return False
-    points = [o.matrix_world @ Vector(c) for o in meshes for c in o.bound_box]
-    lo = Vector((min(p.x for p in points), min(p.y for p in points), min(p.z for p in points)))
-    hi = Vector((max(p.x for p in points), max(p.y for p in points), max(p.z for p in points)))
-    center = (lo + hi) * 0.5
-    span = max((hi - lo).length, 1.0)
+    low = Vector(tuple(min(point[i] for point in points) for i in range(3)))
+    high = Vector(tuple(max(point[i] for point in points) for i in range(3)))
+    center = (low + high) * 0.5
+    span = max((high - low).length, 1.0)
     bpy.ops.object.camera_add(location=center + Vector((span * 1.8, -span * 2.8, span * 1.1)))
     camera = bpy.context.object
-    direction = center - camera.location
-    camera.rotation_euler = direction.to_track_quat("-Z", "Y").to_euler()
+    camera.rotation_euler = (center - camera.location).to_track_quat("-Z", "Y").to_euler()
     camera.data.lens = 55
     bpy.context.scene.camera = camera
     for location, energy, size in [
         (center + Vector((span, -span, span * 2)), 1500, span),
-        (center + Vector((-span, -span * 0.5, span)), 900, span * 0.8),
+        (center + Vector((-span, -span * 0.5, span)), 900, span * 0.8)
     ]:
         bpy.ops.object.light_add(type="AREA", location=location)
         light = bpy.context.object
@@ -144,103 +232,126 @@ def configure_preview(objects, output_file):
     scene.render.resolution_percentage = 100
     scene.render.image_settings.file_format = "PNG"
     scene.render.filepath = str(output_file)
-    scene.world.color = (0.08, 0.08, 0.08)
-    scene.render.film_transparent = False
     bpy.ops.render.render(write_still=True)
     return True
 
 def main():
-    args = arguments()
+    args = parse_args()
     base_path = Path(args.base).resolve()
     outfit_path = Path(args.outfit).resolve()
+    animation_path = Path(args.animation).resolve()
     output = Path(args.output).resolve()
     output.mkdir(parents=True, exist_ok=True)
-    if not base_path.is_file():
-        raise FileNotFoundError("Base character not found: " + str(base_path))
-    if not outfit_path.is_file():
-        raise FileNotFoundError("Outfit not found: " + str(outfit_path))
+    for path, label in ((base_path, "Base character"), (outfit_path, "Outfit"), (animation_path, "Animation library")):
+        if not path.is_file():
+            raise FileNotFoundError(label + " not found: " + str(path))
 
     clear_scene()
     import_asset(base_path)
     base_objects = list(bpy.context.scene.objects)
-    base_armatures = armature_data(base_objects)
-    base_meshes = mesh_data(base_objects, "base_character", base_path.parent)
+    base_rigs = get_armatures(base_objects)
+    if not base_rigs:
+        raise RuntimeError("Base character import contains no armature")
+    base_rig = base_rigs[0]
+    base_meshes = get_meshes(base_objects)
 
-    bpy.ops.object.select_all(action="DESELECT")
     import_asset(outfit_path)
-    all_objects = list(bpy.context.scene.objects)
-    outfit_objects = [o for o in all_objects if o not in base_objects]
-    outfit_armatures = armature_data(outfit_objects)
-    outfit_meshes = mesh_data(outfit_objects, "outfit", outfit_path.parent)
+    outfit_objects = [obj for obj in bpy.context.scene.objects if obj not in base_objects]
+    outfit_rigs = get_armatures(outfit_objects)
+    if not outfit_rigs:
+        raise RuntimeError("Outfit import contains no armature")
+    outfit_rig = outfit_rigs[0]
+    outfit_meshes = get_meshes(outfit_objects)
 
-    comparisons = []
-    for base in base_armatures:
-        for outfit in outfit_armatures:
-            base_names, outfit_names = set(base["bone_names"]), set(outfit["bone_names"])
-            base_hierarchy, outfit_hierarchy = set(map(tuple, base["hierarchy"])), set(map(tuple, outfit["hierarchy"]))
-            comparisons.append({
-                "base_armature": base["object"],
-                "outfit_armature": outfit["object"],
-                "same_bone_names": base_names == outfit_names,
-                "same_hierarchy": base_hierarchy == outfit_hierarchy,
-                "shared_bones": len(base_names & outfit_names),
-                "base_only_bones": sorted(base_names - outfit_names),
-                "outfit_only_bones": sorted(outfit_names - base_names),
-                "base_hierarchy_only": sorted(map(list, base_hierarchy - outfit_hierarchy)),
-                "outfit_hierarchy_only": sorted(map(list, outfit_hierarchy - base_hierarchy)),
-            })
+    structure = rest_pose_comparison(base_rig, outfit_rig)
+    base_hierarchy = hierarchy(base_rig)
+    outfit_hierarchy = hierarchy(outfit_rig)
+
+    # Record original rest-pose mesh bounds before importing/applying animation.
+    bpy.context.scene.frame_set(1)
+    bpy.context.view_layer.update()
+    base_rest_bounds = bounds_for_meshes(base_meshes)
+    outfit_rest_bounds = bounds_for_meshes(outfit_meshes)
+
+    import_asset(animation_path)
+    animation_objects = [obj for obj in bpy.context.scene.objects if obj not in base_objects and obj not in outfit_objects]
+    animation_rigs = get_armatures(animation_objects)
+    actions = list(bpy.data.actions)
+    animation_rig_records = [{
+        "object": rig.name,
+        "bone_count": len(rig.data.bones),
+        "bone_names": sorted(rig.data.bones.keys()),
+        "same_bone_names_as_character": set(rig.data.bones.keys()) == set(base_rig.data.bones.keys()),
+        "same_hierarchy_as_character": hierarchy(rig) == base_hierarchy
+    } for rig in animation_rigs]
+
+    action_reports = []
+    for action in actions:
+        names, curve_count = action_bone_names(action)
+        base_result = sample_action(action, base_rig, base_meshes, args.samples)
+        outfit_result = sample_action(action, outfit_rig, outfit_meshes, args.samples)
+        action_reports.append({
+            "action": action.name,
+            "frame_range": [float(action.frame_range[0]), float(action.frame_range[1])],
+            "legacy_curve_count": curve_count,
+            "bone_channels": sorted(names),
+            "base_character": base_result,
+            "outfit": outfit_result
+        })
 
     report = {
         "base_character": str(base_path),
         "outfit": str(outfit_path),
-        "method": "Direct source import and structural comparison; no retargeting or skeleton edits.",
-        "base_armatures": base_armatures,
-        "outfit_armatures": outfit_armatures,
-        "armature_comparisons": comparisons,
-        "base_meshes": base_meshes,
-        "outfit_meshes": outfit_meshes,
-        "animation_actions_present": sorted(a.name for a in bpy.data.actions),
+        "animation_library": str(animation_path),
+        "method": "Direct imports; rest-pose matrix comparison; direct action assignment only where readable bone channels match. No retargeting or skeleton edits.",
+        "structural_and_rest_pose_comparison": structure,
+        "base_meshes": mesh_report(base_objects, base_path.parent),
+        "outfit_meshes": mesh_report(outfit_objects, outfit_path.parent),
+        "base_rest_bounds": base_rest_bounds,
+        "outfit_rest_bounds": outfit_rest_bounds,
+        "animation_library_armatures": animation_rig_records,
+        "animation_actions": action_reports,
         "limitations": [
-            "Matching bone names and parent hierarchy do not alone prove identical bind pose or animation behavior.",
-            "Review the rendered preview for alignment and deformation; run the existing animation on the outfit before approving runtime integration.",
-            "Texture existence is checked relative to the imported image paths; external texture packing is not performed.",
-        ],
+            "Animation actions without readable legacy F-curves are reported as not_applied; layered Blender actions require separate slot-aware handling.",
+            "Changing evaluated mesh bounds demonstrates deformation, but does not replace visual review of every sampled pose.",
+            "The audit does not modify source assets, bind meshes, or change skeletons."
+        ]
     }
-    report_path = output / "male_peasant_compatibility.json"
-    report_path.write_text(json.dumps(report, indent=2), encoding="utf-8")
+    json_path = output / "compatibility_audit.json"
+    md_path = output / "compatibility_audit.md"
+    json_path.write_text(json.dumps(report, indent=2), encoding="utf-8")
 
     lines = [
-        "# Quaternius outfit compatibility test",
-        "",
+        "# Quaternius outfit compatibility audit", "",
         f"- Base: `{base_path}`",
         f"- Outfit: `{outfit_path}`",
-        "- Method: direct import; no retargeting or skeleton edits.",
-        "",
-        "## Armature comparison",
+        f"- Animation library: `{animation_path}`",
+        "- Skeletons: imported and tested independently; no retargeting or edits.", "",
+        "## Skeleton and rest pose",
+        f"- Same bone names: **{structure['same_bone_names']}**",
+        f"- Same hierarchy: **{structure['same_hierarchy']}**",
+        f"- Shared bones: {structure['shared_bones']}",
+        f"- Maximum rest-matrix delta: {structure['max_rest_matrix_delta']}",
+        f"- Rest matrices within tolerance: **{structure['rest_matrices_match_within_1e-5']}**", "",
+        "## Outfit meshes"
     ]
-    if not comparisons:
-        lines.append("No armature pair was found. Check the selected source files.")
-    for item in comparisons:
-        lines.extend([
-            f"- Base `{item['base_armature']}` / outfit `{item['outfit_armature']}`",
-            f"  - Same bone names: **{item['same_bone_names']}**",
-            f"  - Same parent hierarchy: **{item['same_hierarchy']}**",
-            f"  - Shared bones: {item['shared_bones']}",
-        ])
-    lines.extend(["", "## Outfit meshes"])
-    for mesh in outfit_meshes:
-        lines.append(f"- {mesh['object']}: {mesh['vertices']} vertices, {mesh['polygons']} polygons, {mesh['weighted_vertex_count']} weighted vertices, {len(mesh['weighted_group_names'])} weighted groups")
-    lines.extend(["", "## Review notes"])
+    for mesh in report["outfit_meshes"]:
+        lines.append(f"- {mesh['object']}: {mesh['vertices']} vertices; {mesh['weighted_vertices']} weighted; {mesh['unweighted_vertices']} unweighted; armature modifier: {mesh['has_armature_modifier']}")
+    lines.extend(["", "## Animation actions"])
+    if not action_reports:
+        lines.append("No actions were imported from the animation library.")
+    for item in action_reports:
+        lines.append(f"- **{item['action']}**: base={item['base_character']['status']}; outfit={item['outfit']['status']}; outfit bounds changed={item['outfit'].get('mesh_bounds_changed', False)}")
+    lines.extend(["", "## Limitations"])
     lines.extend("- " + note for note in report["limitations"])
-    (output / "male_peasant_compatibility.md").write_text("\n".join(lines) + "\n", encoding="utf-8")
+    md_path.write_text("\n".join(lines) + "\n", encoding="utf-8")
 
     if args.render:
-        preview = output / "male_peasant_combined_preview.png"
-        configure_preview(all_objects, preview)
-        print("Preview:", preview)
-    print("JSON report:", report_path)
-    print("Markdown report:", output / "male_peasant_compatibility.md")
-    print("Armature comparisons:", json.dumps(comparisons, indent=2))
+        render_preview(base_objects + outfit_objects, output / "character_outfit_preview.png")
+    print("JSON report:", json_path)
+    print("Markdown report:", md_path)
+    print("Rest pose comparison:", json.dumps({key: value for key, value in structure.items() if key != "per_bone_rest_matrix_deltas"}, indent=2))
+    print("Animation actions:", len(action_reports))
 
 if __name__ == "__main__":
     main()
