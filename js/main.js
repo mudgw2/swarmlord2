@@ -1,4 +1,5 @@
 import * as THREE from "three";
+import { GLTFLoader } from "three/addons/loaders/GLTFLoader.js";
 import { MinionRoster, DEFAULT_SWARM, PERSONALITY_TRAITS } from "./minion-system.js";
 import { createRenderPipeline } from "./render-pipeline.js";
 import { createWorldEnvironment } from "./world-environment.js";
@@ -2004,6 +2005,10 @@ function updateWorld(frameDelta = 0) {
 const player = new THREE.Group();
 scene.add(player);
 
+// Temporary fallback remains available if either GLB fails to load.
+const playerFallback = new THREE.Group();
+player.add(playerFallback);
+
 const robeMaterial = new THREE.MeshStandardMaterial({
     color: 0x292d38,
     roughness: 0.9
@@ -2013,10 +2018,9 @@ const robe = new THREE.Mesh(
     new THREE.CylinderGeometry(0.48, 0.72, 1.5, 7),
     robeMaterial
 );
-
 robe.position.y = 0.95;
 robe.castShadow = false;
-player.add(robe);
+playerFallback.add(robe);
 
 const hoodMaterial = new THREE.MeshStandardMaterial({
     color: 0x171a21,
@@ -2027,19 +2031,17 @@ const hood = new THREE.Mesh(
     new THREE.SphereGeometry(0.43, 8, 7),
     hoodMaterial
 );
-
 hood.position.set(0, 1.95, 0.08);
 hood.scale.set(0.85, 1.05, 0.85);
 hood.castShadow = false;
-player.add(hood);
+playerFallback.add(hood);
 
 const face = new THREE.Mesh(
     new THREE.SphereGeometry(0.19, 7, 6),
     new THREE.MeshStandardMaterial({ color: 0xb7a18b })
 );
-
 face.position.set(0, 1.91, 0.34);
-player.add(face);
+playerFallback.add(face);
 
 const feetMaterial = new THREE.MeshStandardMaterial({
     color: 0x171717
@@ -2050,9 +2052,105 @@ for (const side of [-1, 1]) {
         new THREE.BoxGeometry(0.28, 0.2, 0.5),
         feetMaterial
     );
-
     foot.position.set(side * 0.23, 0.12, 0.15);
-    player.add(foot);
+    playerFallback.add(foot);
+}
+
+let playerAnimationMixer = null;
+let playerIdleAction = null;
+let playerMoveAction = null;
+let activePlayerAction = null;
+let playerModelLoaded = false;
+
+async function loadPlayerModel() {
+    const loader = new GLTFLoader();
+    const modelUrl = new URL("../backups/Elf_Male.glb", import.meta.url);
+    const animationUrl = new URL("../backups/UAL1_Standard.glb", import.meta.url);
+
+    try {
+        const [modelAsset, animationAsset] = await Promise.all([
+            loader.loadAsync(modelUrl.href),
+            loader.loadAsync(animationUrl.href)
+        ]);
+
+        if (!modelAsset.scene || !animationAsset.animations?.length) {
+            throw new Error("The character model or animation library is missing required GLTF data.");
+        }
+
+        const model = modelAsset.scene;
+        model.updateMatrixWorld(true);
+        const bounds = new THREE.Box3().setFromObject(model);
+        const size = bounds.getSize(new THREE.Vector3());
+        const center = bounds.getCenter(new THREE.Vector3());
+
+        if (!Number.isFinite(size.y) || size.y <= 0.01) {
+            throw new Error("The Elf model has invalid dimensions.");
+        }
+
+        // Normalize the imported character to the existing two-world-unit player height.
+        const targetHeight = 2.0;
+        const scale = targetHeight / size.y;
+        const visualRoot = new THREE.Group();
+        visualRoot.scale.setScalar(scale);
+        visualRoot.position.set(
+            -center.x * scale,
+            -bounds.min.y * scale,
+            -center.z * scale
+        );
+        visualRoot.add(model);
+
+        model.traverse(object => {
+            if (!object.isMesh) return;
+            object.castShadow = true;
+            object.receiveShadow = true;
+            object.frustumCulled = true;
+        });
+
+        player.add(visualRoot);
+        playerFallback.visible = false;
+
+        playerAnimationMixer = new THREE.AnimationMixer(model);
+        const findClip = name => animationAsset.animations.find(clip => clip.name === name);
+        const idleClip = findClip("Idle_Loop");
+        const moveClip = findClip("Jog_Fwd_Loop") || findClip("Walk_Loop");
+
+        if (!idleClip || !moveClip) {
+            throw new Error("The animation library does not contain the required idle and locomotion clips.");
+        }
+
+        playerIdleAction = playerAnimationMixer.clipAction(idleClip);
+        playerMoveAction = playerAnimationMixer.clipAction(moveClip);
+        playerIdleAction.play();
+        activePlayerAction = playerIdleAction;
+        playerModelLoaded = true;
+
+        console.info("Quaternius human character loaded.", {
+            height: Number(size.y.toFixed(3)),
+            normalizedHeight: targetHeight,
+            animations: animationAsset.animations.length,
+            idle: idleClip.name,
+            movement: moveClip.name
+        });
+    } catch (error) {
+        console.error("Quaternius human character failed to load; using the fallback player model.", error);
+    }
+}
+
+function updatePlayerAnimation(delta) {
+    if (!playerAnimationMixer || !playerModelLoaded) return;
+
+    const nextAction = playerIsMoving ? playerMoveAction : playerIdleAction;
+    if (nextAction && nextAction !== activePlayerAction) {
+        nextAction.reset().fadeIn(0.2).play();
+        activePlayerAction?.fadeOut(0.2);
+        activePlayerAction = nextAction;
+    }
+
+    if (playerMoveAction && playerIsMoving) {
+        playerMoveAction.timeScale = THREE.MathUtils.clamp(CONFIG.playerSpeed / 6.5, 0.75, 1.65);
+    }
+
+    playerAnimationMixer.update(delta);
 }
 
 player.position.set(0, terrainHeight(0, 0), 0);
@@ -4109,6 +4207,7 @@ function animate() {
     elapsedTime += delta;
 
     updateMovement(delta);
+    updatePlayerAnimation(delta);
     updateCamera();
     updateWorld(delta);
     for (const chunk of WORLD.chunks.values()) {
@@ -4324,6 +4423,7 @@ async function initializeGame() {
     CONFIG.initialMinions = minionSpawnGroups.reduce((sum, group) => sum + Math.max(0, Number(group.quantity) || 0), 0);
     if (activeCharacter) CONFIG.playerSpeed = Number(activeCharacter.stats?.speed) || CONFIG.playerSpeed;
 
+    await loadPlayerModel();
     setMinionCount(CONFIG.initialMinions);
     updateCamera();
     const loadingElement = document.getElementById("loading-message");
