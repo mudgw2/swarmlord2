@@ -111,12 +111,12 @@ def main():
     missing_groups = set()
     records = []
 
+    # Convert outfit world space into the base character's imported world space.
+    # The base GLB is imported with a 180-degree Z rotation (X/Y reflection),
+    # while the Quaternius glTF is imported with identity orientation.
+    # Apply this conversion to outfit object transforms, not to bones or weights.
+    outfit_to_base = base_rig.matrix_world @ outfit_rig.matrix_world.inverted()
     rig_transform_delta = max_matrix_delta(base_rig.matrix_world, outfit_rig.matrix_world)
-    if rig_transform_delta > 1e-5:
-        raise RuntimeError(
-            "Armature object transforms differ by "
-            f"{rig_transform_delta:.8f}; refusing unsafe modifier reassignment."
-        )
 
     for mesh in outfit_meshes:
         groups, weighted_count = weighted_groups(mesh)
@@ -131,9 +131,10 @@ def main():
             modifier.use_vertex_groups = True
 
         original_world = mesh.matrix_world.copy()
+        converted_world = outfit_to_base @ original_world
         mesh.parent = base_rig
         mesh.matrix_parent_inverse = base_rig.matrix_world.inverted()
-        mesh.matrix_world = original_world
+        mesh.matrix_world = converted_world
 
         records.append({
             "mesh": mesh.name,
@@ -183,13 +184,17 @@ def main():
         "same_hierarchy": same_hierarchy,
         "base_only_bones": sorted(base_bones - outfit_bones),
         "outfit_only_bones": sorted(outfit_bones - base_bones),
-        "armature_object_transform_delta": round(float(rig_transform_delta), 8),
+        "original_armature_object_transform_delta": round(float(rig_transform_delta), 8),
+        "outfit_to_base_world_conversion": [
+            [round(float(outfit_to_base[row][col]), 8) for col in range(4)]
+            for row in range(4)
+        ],
         "outfit_meshes": records,
         "base_mesh_count": len(base_meshes),
         "total_mesh_count": len(base_meshes) + len(outfit_meshes),
         "body_geometry": "Full base body retained; clipping inspection is required.",
         "texture_note": "Missing source PNG files cannot be recreated by this build script.",
-        "method": "Preserve outfit weights and redirect Armature modifiers to the existing base rig; no retargeting or bone edits.",
+        "method": "Preserve outfit weights, convert outfit object world transforms into base-rig world space, and redirect Armature modifiers to the existing base rig; no retargeting or bone edits.",
         "validation_note": "Successful export is not proof of correct skin deformation. Inspect the generated GLB in Blender and in-game before adoption.",
     }
     report_path.write_text(json.dumps(report, indent=2), encoding="utf-8")
