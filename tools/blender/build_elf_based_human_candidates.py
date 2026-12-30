@@ -246,12 +246,13 @@ def process_character(label, config):
         z_span = z_max - z_min
         if z_span <= 1e-6:
             raise RuntimeError("Invalid ear vertical span; export aborted.")
+        original_center_z = (z_min + z_max) * 0.5
 
         for vertex_index in component["indices"]:
             original = basis.data[vertex_index].co.copy()
-            vertical_t = max(0.0, min(1.0, (original.z - z_min) / z_span))
             lateral_factor = 0.50
             original_outward = max(0.0, abs(original.x) - abs(anchor_x))
+            outward_t = max(0.0, min(1.0, original_outward / original_length))
             target_x = anchor_x + side * original_outward * lateral_factor
             # Preserve the base ear's full vertical shape, but collapse the
             # final outer 45 percent of the extension toward the ear centerline.
