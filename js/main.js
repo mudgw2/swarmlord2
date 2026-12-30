@@ -2508,9 +2508,13 @@ function updateMinionMatrices(delta = 1 / 60) {
                 (traits.includes("fearless") ? 8 : 0) |
                 (traits.includes("cautious") ? 16 : 0) |
                 (traits.includes("playful") ? 32 : 0);
+            data.intelligence = THREE.MathUtils.clamp(
+                Number(minion?.stats?.intelligence) || 5, 1, 10
+            );
             data.traitSource = minion;
         }
         const traitFlags = data.traitFlags || 0;
+        const intelligence = data.intelligence || 5;
         const isGuardian = (traitFlags & 1) !== 0;
         const isDevoted = (traitFlags & 2) !== 0;
         const isIndependent = (traitFlags & 4) !== 0;
@@ -2550,10 +2554,15 @@ function updateMinionMatrices(delta = 1 / 60) {
         const targetDistanceSquared = toTargetX * toTargetX + toTargetZ * toTargetZ;
         const targetDistance = targetDistanceSquared > 0.0625 ? Math.sqrt(targetDistanceSquared) : 0;
         if (targetDistance > 0.25) {
-            // Each minion refreshes its obstacle sensors every third frame,
-            // with a different phase, spreading the work across the frame.
-            if (!data.hasSteering || (minionSimulationFrame + i) % 4 === 0) {
-                minionAvoidance(data, toTargetX, toTargetZ, minion?.stats?.intelligence ?? 5);
+            // Sensor cadence scales with intelligence. Ordinary minions
+            // refresh every four frames; highly intelligent minions check
+            // more often, while less capable minions spend less time sensing.
+            // A minion that has collided temporarily checks every frame.
+            const avoidanceInterval = data.collisionFrames > 0
+                ? 1
+                : intelligence >= 8 ? 3 : intelligence <= 3 ? 6 : 4;
+            if (!data.hasSteering || (minionSimulationFrame + i) % avoidanceInterval === 0) {
+                minionAvoidance(data, toTargetX, toTargetZ, intelligence);
             }
             // A short committed sidestep prevents repeated head-on retries.
             if (data.detourUntil > minionSimulationFrame) {
@@ -2599,7 +2608,6 @@ function updateMinionMatrices(delta = 1 / 60) {
 
             // After two blocked movement attempts, commit to the clearer side
             // for a fraction of a second rather than repeatedly bouncing.
-            const intelligence = THREE.MathUtils.clamp(Number(minion?.stats?.intelligence) || 5, 1, 10);
             const collisionRetryLimit = Math.max(2, 6 - Math.ceil(intelligence / 2));
             if (data.collisionFrames >= collisionRetryLimit && data.detourUntil <= minionSimulationFrame) {
                 const toLength = Math.hypot(toTargetX, toTargetZ) || 1;
