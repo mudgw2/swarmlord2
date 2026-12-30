@@ -10,6 +10,8 @@ import { generateTerrainChunk } from "./chunk-generation.js";
 import { createProceduralMinionGeometry } from "./minion-geometry.js";
 import { mountMinionPreview } from "./minion-preview.js";
 import { loadNatureModels } from "./nature-assets.js";
+import { createKeyboardManager } from "./input/KeyboardManager.js";
+import { createCameraRelativeMovement } from "./systems/PlayerMovement.js";
 
 "use strict";
 
@@ -3909,13 +3911,11 @@ document.getElementById("menu-exit")?.addEventListener("click", () => {
 
 refreshOrganization();
 
-const keys = new Set();
-
-const movementKeys = new Set([
-    "w", "a", "s", "d",
-    "arrowup", "arrowdown",
-    "arrowleft", "arrowright"
-]);
+const { keys } = createKeyboardManager({
+    isInputBlocked: () => isFormElementFocused()
+        || !escapeMenu?.classList.contains("hidden")
+        || !document.getElementById("character-screen")?.classList.contains("hidden")
+});
 
 // Player movement resources and traversal state.
 const MAX_PLAYER_STAMINA = 100;
@@ -4035,16 +4035,6 @@ window.addEventListener("keydown", event => {
 
     if (!escapeMenu?.classList.contains("hidden") || !document.getElementById("character-screen")?.classList.contains("hidden")) return;
 
-    const key = event.key.toLowerCase();
-    if (movementKeys.has(key)) {
-        event.preventDefault();
-        keys.add(key);
-    }
-
-    if (event.code === "ShiftLeft" || event.code === "ShiftRight") {
-        keys.add("shift");
-    }
-
     if (event.code === "ControlLeft" || event.code === "ControlRight") {
         event.preventDefault();
         if (!event.repeat) {
@@ -4068,9 +4058,7 @@ window.addEventListener("keyup", event => {
     if (event.code === "ShiftLeft" || event.code === "ShiftRight") keys.delete("shift");
 });
 
-window.addEventListener("blur", () => {
-    keys.clear();
-});
+
 
 /* =========================================================
    CAMERA-RELATIVE MOVEMENT
@@ -4079,6 +4067,17 @@ window.addEventListener("blur", () => {
 const moveVector = new THREE.Vector3();
 let playerIsMoving = false;
 let playerWaterRippleTimer = 0;
+
+const updateCameraRelativeMovement = createCameraRelativeMovement({
+    camera,
+    player,
+    cameraForward,
+    cameraRight,
+    worldUp,
+    moveVector,
+    getMoveSpeed: () => currentPlayerMoveSpeed,
+    updateVerticalMovement: updatePlayerVerticalMovement
+});
 
 function updateMovement(delta) {
     playerIsMoving = false;
@@ -4089,43 +4088,10 @@ function updateMovement(delta) {
         return;
     }
 
-    let forward = 0;
-    let sideways = 0;
-
-    if (keys.has("w") || keys.has("arrowup")) forward += 1;
-    if (keys.has("s") || keys.has("arrowdown")) forward -= 1;
-    if (keys.has("d") || keys.has("arrowright")) sideways += 1;
-    if (keys.has("a") || keys.has("arrowleft")) sideways -= 1;
-
-    playerIsMoving = forward !== 0 || sideways !== 0;
+    const movement = updateCameraRelativeMovement(delta, keys);
+    playerIsMoving = movement.isMoving;
     updatePlayerStamina(delta, playerIsMoving);
-
-    // Derive horizontal forward from the actual camera direction.
-    if (playerIsMoving) {
-        camera.getWorldDirection(cameraForward);
-        cameraForward.y = 0;
-        cameraForward.normalize();
-
-        // The camera looks from its elevated offset toward the player.
-        // Its ground-plane view direction is the correct W direction;
-        // the cross product produces the matching screen-right D direction.
-        cameraRight.crossVectors(cameraForward, worldUp).normalize();
-
-        moveVector.set(0, 0, 0);
-        moveVector.addScaledVector(cameraForward, forward);
-        moveVector.addScaledVector(cameraRight, sideways);
-
-        // Normalize to prevent diagonal movement being faster.
-        if (moveVector.lengthSq() > 0) {
-            moveVector.normalize();
-            player.position.addScaledVector(moveVector, currentPlayerMoveSpeed * delta);
-            player.rotation.y = Math.atan2(moveVector.x, moveVector.z);
-        }
-    }
-
-    updatePlayerVerticalMovement(delta);
 }
-
 /* =========================================================
    WORLD MAP
    ========================================================= */
