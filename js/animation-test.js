@@ -4,15 +4,15 @@ import { GLTFLoader } from "three/addons/loaders/GLTFLoader.js";
 "use strict";
 
 const CHARACTER_SOURCES = [
-    { id: "human-male", label: "Human Male", path: "../backups/converted/Human_Male.glb" },
-    { id: "human-female", label: "Human Female", path: "../backups/converted/Human_Female.glb" },
-    { id: "elf-male", label: "Elf Male", path: "../backups/Elf_Male.glb" },
-    { id: "elf-female", label: "Elf Female", path: "../backups/Elf_Female.glb" },
-    { id: "orc-male", label: "Orc Male", path: "../backups/Orc_Male.glb" },
-    { id: "orc-female", label: "Orc Female", path: "../backups/Orc_Female.glb" }
+    { id: "human-male", label: "Human Male", path: "../public/assets/models/races/Human_Male.glb" },
+    { id: "human-female", label: "Human Female", path: "../public/assets/models/races/Human_Female.glb" },
+    { id: "elf-male", label: "Elf Male", path: "../public/assets/models/races/Elf_Male.glb" },
+    { id: "elf-female", label: "Elf Female", path: "../public/assets/models/races/Elf_Female.glb" },
+    { id: "orc-male", label: "Orc Male", path: "../public/assets/models/races/Orc_Male.glb" },
+    { id: "orc-female", label: "Orc Female", path: "../public/assets/models/races/Orc_Female.glb" }
 ];
 
-const ANIMATION_LIBRARY = "../backups/UAL1_Standard.glb";
+const ANIMATION_LIBRARY = "../public/assets/models/animations/UAL1_Standard.glb";
 const TARGET_HEIGHT = 2.0;
 const loader = new GLTFLoader();
 const clock = new THREE.Clock();

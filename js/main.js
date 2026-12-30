@@ -2257,16 +2257,16 @@ let playerVisualRoot = null;
 
 const PLAYER_MODEL_PATHS = {
     human: {
-        male: "../backups/converted/Human_Male.glb",
-        female: "../backups/converted/Human_Female.glb"
+        male: "../public/assets/models/races/Human_Male.glb",
+        female: "../public/assets/models/races/Human_Female.glb"
     },
     elf: {
-        male: "../backups/Elf_Male.glb",
-        female: "../backups/Elf_Female.glb"
+        male: "../public/assets/models/races/Elf_Male.glb",
+        female: "../public/assets/models/races/Elf_Female.glb"
     },
     orc: {
-        male: "../backups/Orc_Male.glb",
-        female: "../backups/Orc_Female.glb"
+        male: "../public/assets/models/races/Orc_Male.glb",
+        female: "../public/assets/models/races/Orc_Female.glb"
     }
 };
 
@@ -2284,7 +2284,7 @@ async function loadPlayerModel() {
     const loader = new GLTFLoader();
     const selection = getPlayerModelSelection(activeCharacter);
     const modelUrl = new URL(selection.path, import.meta.url);
-    const animationUrl = new URL("../backups/UAL1_Standard.glb", import.meta.url);
+    const animationUrl = new URL("../public/assets/models/animations/UAL1_Standard.glb", import.meta.url);
 
     try {
         // The animation source is loaded once and shared by the selected player model.
