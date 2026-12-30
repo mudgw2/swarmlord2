@@ -52,7 +52,7 @@ declare(strict_types=1);
         </section>
 
         <footer class="test-footer">
-            <div>Source: <code>backups/UAL1_Standard.glb</code></div>
+            <div>Source: <code>public/assets/models/animations/UAL1_Standard.glb</code></div>
             <div>Test is isolated; it does not change the live player or character assets.</div>
         </footer>
     </main>
