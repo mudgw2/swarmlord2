@@ -38,11 +38,11 @@ ROOT = os.path.abspath(arg_value(
 SOURCE_DIR = os.path.join(ROOT, "public", "assets", "models", "races")
 OUTPUT_DIR = os.path.join(ROOT, "public", "assets", "models", "races")
 REPORT_DIR = os.path.join(ROOT, "reports", "character_humanization", "candidates")
-EAR_MIDPOINT_WIDTH_FACTOR = 0.46
-EAR_EDGE_WIDTH_FACTOR = 0.10
+EAR_MIDPOINT_WIDTH_FACTOR = 0.50
+EAR_EDGE_WIDTH_FACTOR = 0.50
 EAR_PROFILE_POWER = 1.00
-EAR_VERTICAL_SCALE = 0.50
-EAR_OUTER_CAP_COMPRESSION = 0.48
+EAR_VERTICAL_SCALE = 1.00
+EAR_OUTER_CAP_COMPRESSION = 0.00
 EXPECTED_BONE_COUNT = 65
 
 CHARACTERS = {
@@ -229,10 +229,10 @@ def process_character(label, config):
         if original_length <= 0:
             raise RuntimeError("Invalid ear island extent; export aborted.")
 
-        # Rebuild the ear silhouette as a compact oval rather than merely
-        # narrowing the original pointed Elf outline. The ear root stays in
-        # place, while the upper/lower extent contracts around the original
-        # center and lateral projection tapers sharply at both ends.
+        # Preserve the ear base at the skull and shorten only its outward projection.
+        # Every vertex keeps its original vertical position; the distance from
+        # the root anchor to the outer ear is reduced uniformly by 50 percent.
+        # This deliberately avoids shrinking the base ear or compressing its height.
         shape_keys = body.data.shape_keys
         if shape_keys is None or "Basis" not in shape_keys.key_blocks:
             raise RuntimeError(
@@ -250,27 +250,13 @@ def process_character(label, config):
         for vertex_index in component["indices"]:
             original = basis.data[vertex_index].co.copy()
             vertical_t = max(0.0, min(1.0, (original.z - z_min) / z_span))
-            oval_profile = max(0.0, math.sin(math.pi * vertical_t)) ** EAR_PROFILE_POWER
-            lateral_factor = (
-                EAR_EDGE_WIDTH_FACTOR
-                + (EAR_MIDPOINT_WIDTH_FACTOR - EAR_EDGE_WIDTH_FACTOR) * oval_profile
-            )
+            lateral_factor = 0.50
             original_outward = max(0.0, abs(original.x) - abs(anchor_x))
             target_x = anchor_x + side * original_outward * lateral_factor
-            # Round the outward ear tip by progressively compressing
-            # its vertical profile as vertices move away from the skull.
-            # This changes the silhouette at the outer cap instead of only
-            # scaling the whole pointed ear toward the head.
-            outward_t = max(
-                0.0,
-                min(1.0, original_outward / original_length)
-            )
-            outer_cap_factor = 1.0 - (
-                EAR_OUTER_CAP_COMPRESSION * (outward_t ** 2)
-            )
-            target_z = original_center_z + (
-                original.z - original_center_z
-            ) * EAR_VERTICAL_SCALE * outer_cap_factor
+            # Preserve the base ear's full vertical shape. Only the outward
+            # projection is shortened; no tip vertices are deleted and no
+            # holes are introduced into the body mesh.
+            target_z = original.z
             displacement = Vector((
                 target_x - original.x,
                 0.0,
@@ -298,7 +284,7 @@ def process_character(label, config):
             "profile_power": EAR_PROFILE_POWER,
             "vertical_scale": EAR_VERTICAL_SCALE,
             "outer_cap_compression": EAR_OUTER_CAP_COMPRESSION,
-            "tip_profile": "Rounded outer-cap remap: vertical profile progressively compresses toward the outermost ear tip, retaining the root attachment and inner-ear detail.",
+            "tip_profile": "Outward ear projection shortened uniformly by 50 percent from the skull-side anchor; base and vertical profile preserved.",
             "anchor_x": anchor_x,
             "center_z": original_center_z,
         })
@@ -387,7 +373,7 @@ def process_character(label, config):
         },
         "removed_horn_objects": removed_horn_names,
         "ear_edit": {
-            "method": "Rounded outer-cap remap applied consistently to Basis and every morph target; outer tip vertical profile compresses progressively toward the lateral edge while root attachment and inner-ear detail remain.",
+            "method": "Uniform 50 percent reduction of outward ear projection from the skull-side anchor, applied consistently to Basis and every morph target. Ear base and vertical profile are preserved; topology is unchanged.",
             "midpoint_lateral_factor": EAR_MIDPOINT_WIDTH_FACTOR,
             "top_bottom_lateral_factor": EAR_EDGE_WIDTH_FACTOR,
             "profile_power": EAR_PROFILE_POWER,
