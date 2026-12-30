@@ -1,0 +1,706 @@
+{
+  "status": "complete",
+  "purpose": "Verify that ear-related body vertex changes survive GLB export/import.",
+  "source_assets_modified": false,
+  "candidate_assets_modified": false,
+  "mannequin_imported": false,
+  "universal_animation_library_imported": false,
+  "results": [
+    {
+      "gender": "male",
+      "source": {
+        "file": "public/assets/models/races/Elf_Male.glb",
+        "body_object": "Elf_Male_Body",
+        "vertex_count": 5673,
+        "polygon_count": 9710,
+        "shape_keys": [
+          "Basis",
+          "Size"
+        ],
+        "armature_modifiers": [
+          {
+            "name": "Armature",
+            "target": "Armature",
+            "show_viewport": true,
+            "show_render": true
+          }
+        ],
+        "armature_count": 1,
+        "world_matrix": [
+          [
+            1.0,
+            0.0,
+            0.0,
+            0.0
+          ],
+          [
+            0.0,
+            1.0,
+            0.0,
+            0.0
+          ],
+          [
+            0.0,
+            0.0,
+            1.0,
+            0.0
+          ],
+          [
+            0.0,
+            0.0,
+            0.0,
+            1.0
+          ]
+        ]
+      },
+      "candidate": {
+        "file": "public/assets/models/races/Human_Male_ElfBased_TEST.glb",
+        "body_object": "Elf_Male_Body",
+        "vertex_count": 5673,
+        "polygon_count": 9710,
+        "shape_keys": [
+          "Basis",
+          "Size"
+        ],
+        "armature_modifiers": [
+          {
+            "name": "Armature",
+            "target": "Armature.001",
+            "show_viewport": true,
+            "show_render": true
+          }
+        ],
+        "armature_count": 1,
+        "world_matrix": [
+          [
+            1.0,
+            0.0,
+            0.0,
+            0.0
+          ],
+          [
+            0.0,
+            1.0,
+            0.0,
+            0.0
+          ],
+          [
+            0.0,
+            0.0,
+            1.0,
+            0.0
+          ],
+          [
+            0.0,
+            0.0,
+            0.0,
+            1.0
+          ]
+        ]
+      },
+      "mesh_comparison": {
+        "vertex_count_match": true,
+        "source_vertices": 5673,
+        "candidate_vertices": 5673,
+        "changed_vertex_count": 4519,
+        "max_vertex_delta": 7.611270421220144e-07,
+        "mean_vertex_delta": 1.673054920281521e-07,
+        "changed_vertex_index_sample": [
+          {
+            "index": 0,
+            "delta": 1.1944189326376765e-07
+          },
+          {
+            "index": 1,
+            "delta": 1.4057727354849284e-07
+          },
+          {
+            "index": 9,
+            "delta": 1.0785664388390948e-07
+          },
+          {
+            "index": 13,
+            "delta": 2.1751516747985975e-07
+          },
+          {
+            "index": 14,
+            "delta": 1.495405447994812e-07
+          },
+          {
+            "index": 15,
+            "delta": 1.495405447994812e-07
+          },
+          {
+            "index": 20,
+            "delta": 1.401818373965232e-07
+          },
+          {
+            "index": 26,
+            "delta": 1.5857664237762066e-07
+          },
+          {
+            "index": 27,
+            "delta": 1.1470023034766802e-07
+          },
+          {
+            "index": 28,
+            "delta": 1.399837004248495e-07
+          },
+          {
+            "index": 29,
+            "delta": 1.970182034697734e-07
+          },
+          {
+            "index": 30,
+            "delta": 2.111618626232205e-07
+          },
+          {
+            "index": 31,
+            "delta": 1.745726840773222e-07
+          },
+          {
+            "index": 32,
+            "delta": 1.3758380198940178e-07
+          },
+          {
+            "index": 33,
+            "delta": 1.543187735766767e-07
+          },
+          {
+            "index": 34,
+            "delta": 1.6924465733171325e-07
+          },
+          {
+            "index": 36,
+            "delta": 1.0133885226201597e-07
+          },
+          {
+            "index": 39,
+            "delta": 1.1620278627039657e-07
+          },
+          {
+            "index": 40,
+            "delta": 1.4466410755327046e-07
+          },
+          {
+            "index": 45,
+            "delta": 1.0771179418862582e-07
+          },
+          {
+            "index": 46,
+            "delta": 1.2753339684474237e-07
+          },
+          {
+            "index": 48,
+            "delta": 1.2753339684474237e-07
+          },
+          {
+            "index": 52,
+            "delta": 1.4253799967250967e-07
+          },
+          {
+            "index": 54,
+            "delta": 1.5910086411284374e-07
+          },
+          {
+            "index": 62,
+            "delta": 1.5879527841468985e-07
+          },
+          {
+            "index": 68,
+            "delta": 1.043081283569336e-07
+          },
+          {
+            "index": 72,
+            "delta": 1.1200678630451045e-07
+          },
+          {
+            "index": 75,
+            "delta": 1.2358548800016043e-07
+          },
+          {
+            "index": 85,
+            "delta": 1.2255299202796802e-07
+          },
+          {
+            "index": 86,
+            "delta": 1.260454876413019e-07
+          }
+        ],
+        "source_ear_like_components": [
+          {
+            "vertex_count": 76,
+            "bounds": {
+              "min": [
+                0.06181914359331131,
+                -0.012789402157068253,
+                1.6425974369049072
+              ],
+              "max": [
+                0.14939789474010468,
+                0.0751049742102623,
+                1.7268544435501099
+              ]
+            }
+          },
+          {
+            "vertex_count": 44,
+            "bounds": {
+              "min": [
+                0.06181914359331131,
+                -0.005560161080211401,
+                1.6443458795547485
+              ],
+              "max": [
+                0.14851026237010956,
+                0.0751049742102623,
+                1.7264890670776367
+              ]
+            }
+          },
+          {
+            "vertex_count": 76,
+            "bounds": {
+              "min": [
+                -0.14939789474010468,
+                -0.012789402157068253,
+                1.6425974369049072
+              ],
+              "max": [
+                -0.06181914359331131,
+                0.0751049742102623,
+                1.7268544435501099
+              ]
+            }
+          },
+          {
+            "vertex_count": 44,
+            "bounds": {
+              "min": [
+                -0.14851026237010956,
+                -0.005560161080211401,
+                1.6443458795547485
+              ],
+              "max": [
+                -0.06181914359331131,
+                0.0751049742102623,
+                1.7264890670776367
+              ]
+            }
+          }
+        ],
+        "candidate_ear_like_components": [
+          {
+            "vertex_count": 76,
+            "bounds": {
+              "min": [
+                0.06181914359331131,
+                -0.0127894077450037,
+                1.6425975561141968
+              ],
+              "max": [
+                0.14939789474010468,
+                0.0751049667596817,
+                1.7268545627593994
+              ]
+            }
+          },
+          {
+            "vertex_count": 44,
+            "bounds": {
+              "min": [
+                0.06181914359331131,
+                -0.00556016992777586,
+                1.644345998764038
+              ],
+              "max": [
+                0.14851026237010956,
+                0.0751049667596817,
+                1.7264891862869263
+              ]
+            }
+          },
+          {
+            "vertex_count": 76,
+            "bounds": {
+              "min": [
+                -0.14939789474010468,
+                -0.0127894077450037,
+                1.6425975561141968
+              ],
+              "max": [
+                -0.06181914359331131,
+                0.0751049667596817,
+                1.7268545627593994
+              ]
+            }
+          },
+          {
+            "vertex_count": 44,
+            "bounds": {
+              "min": [
+                -0.14851026237010956,
+                -0.00556016992777586,
+                1.644345998764038
+              ],
+              "max": [
+                -0.06181914359331131,
+                0.0751049667596817,
+                1.7264891862869263
+              ]
+            }
+          }
+        ]
+      },
+      "render": "reports/character_humanization/export_validation/male_export_validation.png"
+    },
+    {
+      "gender": "female",
+      "source": {
+        "file": "public/assets/models/races/Elf_Female.glb",
+        "body_object": "Elf_Female_Body",
+        "vertex_count": 5764,
+        "polygon_count": 9898,
+        "shape_keys": [
+          "Basis",
+          "Size"
+        ],
+        "armature_modifiers": [
+          {
+            "name": "Armature",
+            "target": "Armature",
+            "show_viewport": true,
+            "show_render": true
+          }
+        ],
+        "armature_count": 1,
+        "world_matrix": [
+          [
+            1.0,
+            0.0,
+            0.0,
+            0.0
+          ],
+          [
+            0.0,
+            1.0,
+            0.0,
+            0.0
+          ],
+          [
+            0.0,
+            0.0,
+            1.0,
+            0.0
+          ],
+          [
+            0.0,
+            0.0,
+            0.0,
+            1.0
+          ]
+        ]
+      },
+      "candidate": {
+        "file": "public/assets/models/races/Human_Female_ElfBased_TEST.glb",
+        "body_object": "Elf_Female_Body",
+        "vertex_count": 5764,
+        "polygon_count": 9898,
+        "shape_keys": [
+          "Basis",
+          "Size"
+        ],
+        "armature_modifiers": [
+          {
+            "name": "Armature",
+            "target": "Armature.001",
+            "show_viewport": true,
+            "show_render": true
+          }
+        ],
+        "armature_count": 1,
+        "world_matrix": [
+          [
+            1.0,
+            0.0,
+            0.0,
+            0.0
+          ],
+          [
+            0.0,
+            1.0,
+            0.0,
+            0.0
+          ],
+          [
+            0.0,
+            0.0,
+            1.0,
+            0.0
+          ],
+          [
+            0.0,
+            0.0,
+            0.0,
+            1.0
+          ]
+        ]
+      },
+      "mesh_comparison": {
+        "vertex_count_match": true,
+        "source_vertices": 5764,
+        "candidate_vertices": 5764,
+        "changed_vertex_count": 5065,
+        "max_vertex_delta": 7.582870496078081e-07,
+        "mean_vertex_delta": 2.1341444350773564e-07,
+        "changed_vertex_index_sample": [
+          {
+            "index": 0,
+            "delta": 1.381657138778893e-07
+          },
+          {
+            "index": 1,
+            "delta": 1.1920928955078125e-07
+          },
+          {
+            "index": 2,
+            "delta": 1.7943778263831214e-07
+          },
+          {
+            "index": 3,
+            "delta": 1.7943778263831214e-07
+          },
+          {
+            "index": 4,
+            "delta": 1.9114313639831473e-07
+          },
+          {
+            "index": 5,
+            "delta": 1.9114313639831473e-07
+          },
+          {
+            "index": 6,
+            "delta": 1.802055034406159e-07
+          },
+          {
+            "index": 8,
+            "delta": 1.194439264056469e-07
+          },
+          {
+            "index": 9,
+            "delta": 1.194439264056469e-07
+          },
+          {
+            "index": 10,
+            "delta": 1.8344950325917598e-07
+          },
+          {
+            "index": 11,
+            "delta": 1.8344950325917598e-07
+          },
+          {
+            "index": 14,
+            "delta": 1.471489667892456e-07
+          },
+          {
+            "index": 17,
+            "delta": 1.5087425708770752e-07
+          },
+          {
+            "index": 19,
+            "delta": 1.9371509552001953e-07
+          },
+          {
+            "index": 20,
+            "delta": 1.739355553676002e-07
+          },
+          {
+            "index": 21,
+            "delta": 1.2489448945403256e-07
+          },
+          {
+            "index": 22,
+            "delta": 1.850685827191803e-07
+          },
+          {
+            "index": 23,
+            "delta": 1.7666676195531153e-07
+          },
+          {
+            "index": 24,
+            "delta": 1.2737006692050962e-07
+          },
+          {
+            "index": 26,
+            "delta": 1.5359765386647212e-07
+          },
+          {
+            "index": 28,
+            "delta": 1.8473567374224274e-07
+          },
+          {
+            "index": 29,
+            "delta": 1.7179052108616304e-07
+          },
+          {
+            "index": 32,
+            "delta": 1.7136335372924805e-07
+          },
+          {
+            "index": 34,
+            "delta": 1.30385160446167e-07
+          },
+          {
+            "index": 35,
+            "delta": 1.564621925354004e-07
+          },
+          {
+            "index": 36,
+            "delta": 1.4156103134155273e-07
+          },
+          {
+            "index": 38,
+            "delta": 1.862645149230957e-07
+          },
+          {
+            "index": 39,
+            "delta": 1.468066908064338e-07
+          },
+          {
+            "index": 40,
+            "delta": 1.8223486555568887e-07
+          },
+          {
+            "index": 41,
+            "delta": 1.7048100761360464e-07
+          }
+        ],
+        "source_ear_like_components": [
+          {
+            "vertex_count": 44,
+            "bounds": {
+              "min": [
+                0.061811767518520355,
+                0.03318343684077263,
+                1.5728691816329956
+              ],
+              "max": [
+                0.14048399031162262,
+                0.10279734432697296,
+                1.6445969343185425
+              ]
+            }
+          },
+          {
+            "vertex_count": 76,
+            "bounds": {
+              "min": [
+                0.061811767518520355,
+                0.023111999034881592,
+                1.5715945959091187
+              ],
+              "max": [
+                0.14206840097904205,
+                0.10279734432697296,
+                1.6445969343185425
+              ]
+            }
+          },
+          {
+            "vertex_count": 44,
+            "bounds": {
+              "min": [
+                -0.14048399031162262,
+                0.03318343684077263,
+                1.5728691816329956
+              ],
+              "max": [
+                -0.061811767518520355,
+                0.10279734432697296,
+                1.6445969343185425
+              ]
+            }
+          },
+          {
+            "vertex_count": 76,
+            "bounds": {
+              "min": [
+                -0.14206840097904205,
+                0.023111999034881592,
+                1.5715945959091187
+              ],
+              "max": [
+                -0.061811767518520355,
+                0.10279734432697296,
+                1.6445969343185425
+              ]
+            }
+          }
+        ],
+        "candidate_ear_like_components": [
+          {
+            "vertex_count": 44,
+            "bounds": {
+              "min": [
+                0.061811767518520355,
+                0.03318343684077263,
+                1.5728693008422852
+              ],
+              "max": [
+                0.14048399031162262,
+                0.10279734432697296,
+                1.644597053527832
+              ]
+            }
+          },
+          {
+            "vertex_count": 76,
+            "bounds": {
+              "min": [
+                0.061811767518520355,
+                0.023111999034881592,
+                1.5715947151184082
+              ],
+              "max": [
+                0.14206840097904205,
+                0.10279734432697296,
+                1.644597053527832
+              ]
+            }
+          },
+          {
+            "vertex_count": 44,
+            "bounds": {
+              "min": [
+                -0.14048399031162262,
+                0.03318343684077263,
+                1.5728693008422852
+              ],
+              "max": [
+                -0.061811767518520355,
+                0.10279734432697296,
+                1.644597053527832
+              ]
+            }
+          },
+          {
+            "vertex_count": 76,
+            "bounds": {
+              "min": [
+                -0.14206840097904205,
+                0.023111999034881592,
+                1.5715947151184082
+              ],
+              "max": [
+                -0.061811767518520355,
+                0.10279734432697296,
+                1.644597053527832
+              ]
+            }
+          }
+        ]
+      },
+      "render": "reports/character_humanization/export_validation/female_export_validation.png"
+    }
+  ]
+}
