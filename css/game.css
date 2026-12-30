@@ -653,8 +653,31 @@ body.menu-open .help-hint { opacity:.25; }
 
 /* GLOBAL UI RESET: remove decorative borders from every interface element. */
 #game-shell :where(*),
-#game-shell :where(* )::before,
-#game-shell :where(* )::after {
+#game-shell :where(*)::before,
+#game-shell :where(*)::after {
     border: 0 !important;
     outline: 0 !important;
+}
+
+/* SCENE PERFORMANCE CAPTURE */
+.topbar-tools {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    pointer-events: auto;
+}
+
+.scene-capture-button {
+    color: #dce8d5;
+    background: rgba(34, 76, 45, .62);
+}
+
+.scene-capture-button:hover {
+    background: rgba(48, 112, 61, .82);
+}
+
+@media (max-width: 700px) {
+    .topbar-tools { gap: 5px; }
+    .scene-capture-button { font-size: 9px; padding: 7px 5px; }
+}
 }

@@ -4517,7 +4517,144 @@ function updateHUD(delta) {
         fpsTimer = 0;
     }
 
-    const fpsLabel = document.getElementById("fps");
+    
+/* =========================================================
+   SCENE PERFORMANCE CAPTURE
+   ========================================================= */
+
+function captureScenePerformance() {
+    const visibleObjects = { meshes: 0, instancedMeshes: 0, points: 0, lines: 0 };
+    const geometryTotals = { triangles: 0, vertices: 0, instances: 0 };
+    const materials = new Set();
+    const shadow = { casters: 0, receivers: 0 };
+    const geometryTypes = {};
+    scene.traverse(object => {
+        if (!object.visible) return;
+        if (object.isMesh) {
+            visibleObjects.meshes++;
+            if (object.isInstancedMesh) {
+                visibleObjects.instancedMeshes++;
+                geometryTotals.instances += object.count;
+            }
+            const geometry = object.geometry;
+            if (geometry) {
+                const position = geometry.getAttribute("position");
+                const index = geometry.index;
+                const elements = index ? index.count : (position?.count || 0);
+                const triangles = geometry.groups?.length
+                    ? geometry.groups.reduce((sum, group) => sum + Math.floor(group.count / 3), 0)
+                    : Math.floor(elements / 3);
+                geometryTotals.triangles += triangles * (object.isInstancedMesh ? object.count : 1);
+                geometryTotals.vertices += (position?.count || 0) * (object.isInstancedMesh ? object.count : 1);
+                const type = geometry.type || geometry.constructor?.name || "BufferGeometry";
+                geometryTypes[type] = (geometryTypes[type] || 0) + 1;
+            }
+            for (const material of (Array.isArray(object.material) ? object.material : [object.material])) {
+                if (material) materials.add(material.uuid);
+            }
+            if (object.castShadow) shadow.casters++;
+            if (object.receiveShadow) shadow.receivers++;
+        } else if (object.isPoints) visibleObjects.points++;
+        else if (object.isLine || object.isLineSegments) visibleObjects.lines++;
+    });
+
+    const lodCounts = { lod0: 0, lod1: 0, lod2: 0, unknown: 0 };
+    const nature = { chunks: 0, visibleChunks: 0, batches: 0, instances: 0, treeInstances: 0, grassVisibleChunks: 0 };
+    const treeIds = new Set(["CommonTree_1", "DeadTree_1", "TwistedTree_1"]);
+    for (const chunk of WORLD.chunks.values()) {
+        nature.chunks++;
+        if (chunk.vegetationGroup?.visible) nature.visibleChunks++;
+        if (chunk.grass?.visible) nature.grassVisibleChunks++;
+        for (const batch of chunk.natureBatches || []) {
+            nature.batches++;
+            const lod = Number(batch.lod ?? chunk.currentNatureLod);
+            if (lod === 0) lodCounts.lod0++;
+            else if (lod === 1) lodCounts.lod1++;
+            else if (lod === 2) lodCounts.lod2++;
+            else lodCounts.unknown++;
+            for (const mesh of batch.meshes || []) {
+                const count = Number(mesh.count) || 0;
+                nature.instances += count;
+                if (treeIds.has(batch.id)) nature.treeInstances += count;
+            }
+        }
+    }
+
+    const info = renderer.info;
+    const report = {
+        capturedAt: new Date().toISOString(),
+        game: "SwarmLord II",
+        performance: {
+            displayedFPS,
+            minionUpdateMs: Number(minionUpdateMs.toFixed(3)),
+            rendererDrawCallsLastFrame: info.render.calls,
+            rendererTrianglesLastFrame: info.render.triangles,
+            rendererPointsLastFrame: info.render.points,
+            rendererLinesLastFrame: info.render.lines,
+            rendererGeometries: info.memory.geometries,
+            rendererTextures: info.memory.textures,
+            rendererPrograms: info.programs?.length ?? null
+        },
+        viewport: {
+            width: gameViewport.clientWidth,
+            height: gameViewport.clientHeight,
+            devicePixelRatio: window.devicePixelRatio,
+            rendererPixelRatio: renderer.getPixelRatio(),
+            antialias: true,
+            shadowsEnabled: renderer.shadowMap.enabled,
+            shadowMapSize: [sunlight.shadow.mapSize.x, sunlight.shadow.mapSize.y]
+        },
+        camera: {
+            zoom: Number(camera.zoom.toFixed(4)),
+            position: camera.position.toArray().map(value => Number(value.toFixed(2))),
+            playerPosition: player.position.toArray().map(value => Number(value.toFixed(2)))
+        },
+        world: {
+            loadedChunks: WORLD.chunks.size,
+            chunkSize: WORLD.chunkSize,
+            loadRadius: WORLD.loadRadius,
+            minions: currentMinionCount,
+            vegetationSettings: GAME_SETTINGS.vegetation
+        },
+        nature,
+        natureLodBatchCounts: lodCounts,
+        visibleScene: {
+            ...visibleObjects,
+            estimatedTrianglesIncludingInstances: geometryTotals.triangles,
+            estimatedVerticesIncludingInstances: geometryTotals.vertices,
+            instancedObjectCount: geometryTotals.instances,
+            uniqueMaterials: materials.size,
+            shadowCasters: shadow.casters,
+            shadowReceivers: shadow.receivers,
+            geometryTypes
+        },
+        userAgent: navigator.userAgent
+    };
+
+    const json = JSON.stringify(report, null, 2);
+    const blob = new Blob([json], { type: "application/json" });
+    const url = URL.createObjectURL(blob);
+    const link = document.createElement("a");
+    link.href = url;
+    link.download = "swarmlord-scene-" + new Date().toISOString().replace(/[:.]/g, "-") + ".json";
+    document.body.appendChild(link);
+    link.click();
+    link.remove();
+    setTimeout(() => URL.revokeObjectURL(url), 1500);
+    console.info("SwarmLord II scene performance capture", report);
+    const button = document.getElementById("scene-capture-button");
+    if (button) {
+        const original = "CAPTURE SCENE";
+        button.textContent = "CAPTURED ✓";
+        setTimeout(() => { button.textContent = original; }, 1800);
+    }
+    return report;
+}
+
+document.getElementById("scene-capture-button")?.addEventListener("click", captureScenePerformance);
+
+
+const fpsLabel = document.getElementById("fps");
 
     if (fpsLabel) {
         fpsLabel.textContent = displayedFPS;
