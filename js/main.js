@@ -2465,6 +2465,9 @@ function updateMinionMatrices(delta = 1 / 60) {
     const commandZ = liveAttackTarget
         ? liveAttackTarget.chunk.group.position.z + liveAttackTarget.animal.z : swarmCommand.z;
     const commandActive = swarmCommand.mode === "move" || swarmCommand.mode === "stay" || !!liveAttackTarget;
+    // Identical for every minion in this frame; calculate the smoothing factor once.
+    const movementBlend = 1 - Math.exp(-MINION_AWARENESS.turnRate * delta);
+    const minionSpeed = MINION_AWARENESS.speed;
 
     for (let i = 0; i < currentMinionCount; i++) {
         const data = minionPositions[i];
@@ -2542,15 +2545,13 @@ function updateMinionMatrices(delta = 1 / 60) {
         const personalitySpeed = (isFearless ? 1.08 : 1) *
             (isCautious ? 0.88 : 1);
         const desiredSpeed = Math.min(
-            MINION_AWARENESS.speed * personalitySpeed,
+            minionSpeed * personalitySpeed,
             targetDistance * 2.8
         );
         const desiredVX = data.steerX * desiredSpeed;
         const desiredVZ = data.steerZ * desiredSpeed;
-        const blend = 1 - Math.exp(-MINION_AWARENESS.turnRate * delta);
-
-        data.vx += (desiredVX - data.vx) * blend;
-        data.vz += (desiredVZ - data.vz) * blend;
+        data.vx += (desiredVX - data.vx) * movementBlend;
+        data.vz += (desiredVZ - data.vz) * movementBlend;
 
         let nextX = data.x + data.vx * delta;
         let nextZ = data.z + data.vz * delta;
@@ -2600,8 +2601,8 @@ function updateMinionMatrices(delta = 1 / 60) {
                 data.detourUntil = minionSimulationFrame + 24;
                 data.steerX = data.detourX;
                 data.steerZ = data.detourZ;
-                data.vx = data.detourX * MINION_AWARENESS.speed * 0.72;
-                data.vz = data.detourZ * MINION_AWARENESS.speed * 0.72;
+                data.vx = data.detourX * minionSpeed * 0.72;
+                data.vz = data.detourZ * minionSpeed * 0.72;
             }
         } else {
             data.collisionFrames = 0;
@@ -2621,7 +2622,7 @@ function updateMinionMatrices(delta = 1 / 60) {
             const targetHeading = Math.atan2(data.vx, data.vz);
             let angleDelta = targetHeading - data.heading;
             angleDelta = Math.atan2(Math.sin(angleDelta), Math.cos(angleDelta));
-            data.heading += angleDelta * blend;
+            data.heading += angleDelta * movementBlend;
         }
 
         // Terrain is smooth at this scale, so resample after meaningful
