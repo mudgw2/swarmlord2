@@ -101,11 +101,12 @@
     "Elf_Male_Horns"
   ],
   "ear_edit": {
-    "method": "Rounded human-ear remap applied consistently to Basis and every morph target; moderate lateral projection, smooth oval taper, and mildly reduced vertical span while root attachment remains fixed.",
-    "midpoint_lateral_factor": 0.5,
-    "top_bottom_lateral_factor": 0.12,
+    "method": "Rounded outer-cap remap applied consistently to Basis and every morph target; outer tip vertical profile compresses progressively toward the lateral edge while root attachment and inner-ear detail remain.",
+    "midpoint_lateral_factor": 0.46,
+    "top_bottom_lateral_factor": 0.1,
     "profile_power": 1.0,
-    "vertical_scale": 0.86,
+    "vertical_scale": 0.9,
+    "outer_cap_compression": 0.48,
     "edited_surface_islands": [
       {
         "side": "right",
@@ -124,21 +125,22 @@
         },
         "bounds_after": {
           "min": [
-            0.0602799616754055,
+            0.060240332037210464,
             -0.012789402157068253,
-            1.6484954357147217
+            1.647108793258667
           ],
           "max": [
-            0.09368531405925751,
+            0.09095828235149384,
             0.0751049742102623,
-            1.7209564447402954
+            1.706579566001892
           ]
         },
-        "midpoint_lateral_factor": 0.5,
-        "top_bottom_lateral_factor": 0.12,
+        "midpoint_lateral_factor": 0.46,
+        "top_bottom_lateral_factor": 0.1,
         "profile_power": 1.0,
-        "vertical_scale": 0.86,
-        "tip_profile": "Rounded human-ear remap: moderate lateral projection with a smooth oval taper and mildly reduced vertical span; root attachment remains fixed.",
+        "vertical_scale": 0.9,
+        "outer_cap_compression": 0.48,
+        "tip_profile": "Rounded outer-cap remap: vertical profile progressively compresses toward the outermost ear tip, retaining the root attachment and inner-ear detail.",
         "anchor_x": 0.06,
         "center_z": 1.6847259402275085
       },
@@ -159,21 +161,22 @@
         },
         "bounds_after": {
           "min": [
-            0.0602354072034359,
+            0.06019812077283859,
             -0.005560161080211401,
-            1.6500959396362305
+            1.6486467123031616
           ],
           "max": [
-            0.09246514737606049,
+            0.08983243256807327,
             0.0751049742102623,
-            1.7207390069961548
+            1.7066645622253418
           ]
         },
-        "midpoint_lateral_factor": 0.5,
-        "top_bottom_lateral_factor": 0.12,
+        "midpoint_lateral_factor": 0.46,
+        "top_bottom_lateral_factor": 0.1,
         "profile_power": 1.0,
-        "vertical_scale": 0.86,
-        "tip_profile": "Rounded human-ear remap: moderate lateral projection with a smooth oval taper and mildly reduced vertical span; root attachment remains fixed.",
+        "vertical_scale": 0.9,
+        "outer_cap_compression": 0.48,
+        "tip_profile": "Rounded outer-cap remap: vertical profile progressively compresses toward the outermost ear tip, retaining the root attachment and inner-ear detail.",
         "anchor_x": 0.06,
         "center_z": 1.6854174733161926
       },
@@ -194,21 +197,22 @@
         },
         "bounds_after": {
           "min": [
-            -0.09368531405925751,
+            -0.09095828235149384,
             -0.012789402157068253,
-            1.6484954357147217
+            1.647108793258667
           ],
           "max": [
-            -0.0602799616754055,
+            -0.060240332037210464,
             0.0751049742102623,
-            1.7209564447402954
+            1.706579566001892
           ]
         },
-        "midpoint_lateral_factor": 0.5,
-        "top_bottom_lateral_factor": 0.12,
+        "midpoint_lateral_factor": 0.46,
+        "top_bottom_lateral_factor": 0.1,
         "profile_power": 1.0,
-        "vertical_scale": 0.86,
-        "tip_profile": "Rounded human-ear remap: moderate lateral projection with a smooth oval taper and mildly reduced vertical span; root attachment remains fixed.",
+        "vertical_scale": 0.9,
+        "outer_cap_compression": 0.48,
+        "tip_profile": "Rounded outer-cap remap: vertical profile progressively compresses toward the outermost ear tip, retaining the root attachment and inner-ear detail.",
         "anchor_x": -0.06,
         "center_z": 1.6847259402275085
       },
@@ -229,21 +233,22 @@
         },
         "bounds_after": {
           "min": [
-            -0.09246514737606049,
+            -0.08983243256807327,
             -0.005560161080211401,
-            1.6500959396362305
+            1.6486467123031616
           ],
           "max": [
-            -0.0602354072034359,
+            -0.06019812077283859,
             0.0751049742102623,
-            1.7207390069961548
+            1.7066645622253418
           ]
         },
-        "midpoint_lateral_factor": 0.5,
-        "top_bottom_lateral_factor": 0.12,
+        "midpoint_lateral_factor": 0.46,
+        "top_bottom_lateral_factor": 0.1,
         "profile_power": 1.0,
-        "vertical_scale": 0.86,
-        "tip_profile": "Rounded human-ear remap: moderate lateral projection with a smooth oval taper and mildly reduced vertical span; root attachment remains fixed.",
+        "vertical_scale": 0.9,
+        "outer_cap_compression": 0.48,
+        "tip_profile": "Rounded outer-cap remap: vertical profile progressively compresses toward the outermost ear tip, retaining the root attachment and inner-ear detail.",
         "anchor_x": -0.06,
         "center_z": 1.6854174733161926
       }
