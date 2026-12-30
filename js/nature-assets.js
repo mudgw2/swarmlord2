@@ -1,3 +1,5 @@
+import * as THREE from "three";
+
 // Shared glTF nature models prepared for per-chunk InstancedMesh batches.
 const NATURE_MODEL_FILES = [
     "CommonTree_1.gltf",
@@ -21,8 +23,8 @@ export async function loadNatureModels(loader) {
 
         const root = asset.scene;
         root.updateMatrixWorld(true);
-        const modelBounds = new (await import("three")).Box3().setFromObject(root);
-        const modelCenter = modelBounds.getCenter(new (await import("three")).Vector3());
+        const modelBounds = new THREE.Box3().setFromObject(root);
+        const modelCenter = modelBounds.getCenter(new THREE.Vector3());
         const parts = [];
 
         root.traverse(node => {
