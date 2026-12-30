@@ -188,13 +188,21 @@ def add_nla_strip(rig, action, index):
     return strip
 
 
-def process_human(label, human_path, source_rig, source_actions):
+def process_human(label, human_path):
     clear_scene()
     import_glb(human_path)
     target_rig = find_armature(label)
     target_meshes = [obj for obj in bpy.context.scene.objects if obj.type == "MESH"]
 
-    # Cache source rest matrices before re-importing the source rig into this scene.
+    # Import the animation library into the same scene so both rigs can be
+    # evaluated together and their actual rest hierarchies can be compared.
+    import_glb(SOURCE_RIG_PATH)
+    rigs = [obj for obj in bpy.context.scene.objects if obj.type == "ARMATURE"]
+    source_candidates = [rig for rig in rigs if rig != target_rig]
+    if len(source_candidates) != 1:
+        raise RuntimeError("{}: expected one imported UAL1 rig, found {}".format(label, len(source_candidates)))
+    source_rig = source_candidates[0]
+
     source_rest_signature = {
         bone.name: (bone.parent.name if bone.parent else None)
         for bone in source_rig.data.bones
@@ -205,14 +213,6 @@ def process_human(label, human_path, source_rig, source_actions):
     }
     if source_rest_signature != target_signature:
         raise RuntimeError("{} does not have the exact UAL1 bone hierarchy.".format(label))
-
-    # Import the animation library into the same scene, then identify its rig.
-    import_glb(SOURCE_RIG_PATH)
-    rigs = [obj for obj in bpy.context.scene.objects if obj.type == "ARMATURE"]
-    source_candidates = [rig for rig in rigs if rig != target_rig]
-    if len(source_candidates) != 1:
-        raise RuntimeError("{}: expected one imported UAL1 rig, found {}".format(label, len(source_candidates)))
-    source_rig = source_candidates[0]
 
     # Keep source library objects in the scene for evaluation, but never export them.
     source_rig.hide_render = True
@@ -298,7 +298,7 @@ def main():
     errors = []
     for label, human_path in HUMAN_ASSETS:
         try:
-            result = process_human(label, human_path, source_rig, source_actions)
+            result = process_human(label, human_path)
             results.append(result)
             print("RETARGETED {} -> {}".format(label, result["output"]))
             for clip_name, clip in result["clips"].items():
