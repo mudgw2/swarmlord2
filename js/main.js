@@ -4106,10 +4106,9 @@ function updateMovement(delta) {
         cameraForward.y = 0;
         cameraForward.normalize();
 
-        // WASD uses the ground-plane direction from the player toward the
-        // camera-facing side of the view basis. Keep both axes paired so
-        // forward/backward and left/right cannot become independently flipped.
-        cameraForward.negate();
+        // The camera looks from its elevated offset toward the player.
+        // Its ground-plane view direction is therefore the correct W direction;
+        // the cross product produces the matching screen-right D direction.
         cameraRight.crossVectors(cameraForward, worldUp).normalize();
 
         moveVector.set(0, 0, 0);
