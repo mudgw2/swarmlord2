@@ -85,7 +85,15 @@ def main():
     parser.add_argument("--male", required=True, help="DarkElf_Male.glb path")
     parser.add_argument("--female", required=True, help="DarkElf_Female.glb path")
     parser.add_argument("--report", required=True, help="JSON report output path")
-    args = parser.parse_args()
+    # Blender passes its own command-line arguments before the "--"
+    # separator. Parse only the arguments intended for this script.
+    blender_args = sys.argv
+    if "--" in blender_args:
+        blender_args = blender_args[blender_args.index("--") + 1:]
+    else:
+        blender_args = []
+
+    args = parser.parse_args(blender_args)
 
     results = []
     for source in (args.male, args.female):
