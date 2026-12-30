@@ -2071,12 +2071,14 @@ function getVisibleWorldBounds() {
     };
 }
 
-const NATURE_LOD_DISTANCES = [120, 300, 500];
+// The previous ranges left most loaded chunks at full detail. These shorter
+// bands make the reduced tree meshes active much closer to the player.
+const NATURE_LOD_DISTANCES = [75, 170, 360];
 let nextNatureVisibilityUpdate = 0;
 
 function updateNatureChunkVisibility(now = performance.now()) {
     if (now < nextNatureVisibilityUpdate) return;
-    nextNatureVisibilityUpdate = now + 350;
+    nextNatureVisibilityUpdate = now + 250;
     const playerX = player.position.x;
     const playerZ = player.position.z;
     for (const chunk of WORLD.chunks.values()) {
