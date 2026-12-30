@@ -121,85 +121,89 @@ def armature_report(armature):
     }
 
 
+def quaternion_angle_degrees(first, second):
+    """Return the shortest unsigned angle between two rotations."""
+    first = first.normalized()
+    second = second.normalized()
+    dot = abs(first.dot(second))
+    dot = max(-1.0, min(1.0, dot))
+    return 2.0 * __import__("math").acos(dot) * 57.29577951308232
+
+
+def compare_matrices(first_matrix, second_matrix):
+    first_location, first_rotation, first_scale = first_matrix.decompose()
+    second_location, second_rotation, second_scale = second_matrix.decompose()
+    return {
+        "translation_distance": round(
+            float((first_location - second_location).length), 8
+        ),
+        "rotation_angle_degrees": round(
+            float(quaternion_angle_degrees(first_rotation, second_rotation)), 8
+        ),
+        "scale_component_delta": round(float(max(
+            abs(first_scale[index] - second_scale[index])
+            for index in range(3)
+        )), 8)
+    }
+
+
 def rest_pose_comparison(base, outfit):
-    """Separate armature object offsets from local and world bone differences."""
+    """
+    Compare raw local and world rest transforms, plus a normalized comparison.
+
+    The normalized comparison evaluates BOTH skeletons using the SwarmLord
+    base armature object's orientation and transform. This removes the
+    imported armature-object transform difference (the base is rotated 180
+    degrees around Z) without modifying either object or any bone.
+    """
     base_names = set(base.data.bones.keys())
     outfit_names = set(outfit.data.bones.keys())
     common = sorted(base_names & outfit_names)
     per_bone = []
 
+    base_world_inverse = base.matrix_world.inverted_safe()
+
     for name in common:
         base_bone = base.data.bones[name]
         outfit_bone = outfit.data.bones[name]
 
-        base_local = base_bone.matrix_local
-        outfit_local = outfit_bone.matrix_local
+        base_local = base_bone.matrix_local.copy()
+        outfit_local = outfit_bone.matrix_local.copy()
+
         base_world = base.matrix_world @ base_local
         outfit_world = outfit.matrix_world @ outfit_local
 
-        base_local_location, base_local_rotation, base_local_scale = base_local.decompose()
-        outfit_local_location, outfit_local_rotation, outfit_local_scale = outfit_local.decompose()
-        base_world_location, base_world_rotation, base_world_scale = base_world.decompose()
-        outfit_world_location, outfit_world_rotation, outfit_world_scale = outfit_world.decompose()
-
-        local_translation = (base_local_location - outfit_local_location).length
-        local_rotation = (
-            base_local_rotation.rotation_difference(outfit_local_rotation).angle
-            * 57.29577951308232
-        )
-        local_scale = max(
-            abs(base_local_scale[index] - outfit_local_scale[index])
-            for index in range(3)
-        )
-
-        world_translation = (base_world_location - outfit_world_location).length
-        world_rotation = (
-            base_world_rotation.rotation_difference(outfit_world_rotation).angle
-            * 57.29577951308232
-        )
-        world_scale = max(
-            abs(base_world_scale[index] - outfit_world_scale[index])
-            for index in range(3)
-        )
+        # Express both bone matrices in one common frame: the SwarmLord
+        # armature's object space. The outfit's imported object transform is
+        # intentionally excluded from this normalized comparison.
+        base_common = base_world_inverse @ base_world
+        outfit_common = base_world_inverse @ (base.matrix_world @ outfit_local)
 
         per_bone.append({
             "bone": name,
-            "armature_space": {
-                "translation_distance": round(float(local_translation), 8),
-                "rotation_angle_degrees": round(float(local_rotation), 8),
-                "scale_component_delta": round(float(local_scale), 8)
-            },
-            "world_space": {
-                "translation_distance": round(float(world_translation), 8),
-                "rotation_angle_degrees": round(float(world_rotation), 8),
-                "scale_component_delta": round(float(world_scale), 8)
-            }
+            "armature_space": compare_matrices(base_local, outfit_local),
+            "normalized_common_space": compare_matrices(
+                base_common, outfit_common
+            ),
+            "world_space": compare_matrices(base_world, outfit_world)
         })
+
+    tolerances = {
+        "translation_distance": 1e-5,
+        "rotation_angle_degrees": 1e-4,
+        "scale_component_delta": 1e-5
+    }
 
     def maxima_for(space):
         return {
-            "translation_distance": round(max(
-                (entry[space]["translation_distance"] for entry in per_bone),
-                default=0.0
-            ), 8),
-            "rotation_angle_degrees": round(max(
-                (entry[space]["rotation_angle_degrees"] for entry in per_bone),
-                default=0.0
-            ), 8),
-            "scale_component_delta": round(max(
-                (entry[space]["scale_component_delta"] for entry in per_bone),
+            metric: round(max(
+                (entry[space][metric] for entry in per_bone),
                 default=0.0
             ), 8)
+            for metric in tolerances
         }
 
     def ranked_mismatches(space):
-        # Rank by the largest tolerance-normalized component, not by a
-        # blended unit that would mix distances, degrees, and scale.
-        tolerances = {
-            "translation_distance": 1e-5,
-            "rotation_angle_degrees": 1e-4,
-            "scale_component_delta": 1e-5
-        }
         ranked = sorted(
             per_bone,
             key=lambda entry: max(
@@ -222,13 +226,19 @@ def rest_pose_comparison(base, outfit):
 
     base_names_equal = base_names == outfit_names
     same_hierarchy = hierarchy(base) == hierarchy(outfit)
-    world_maxima = maxima_for("world_space")
     local_maxima = maxima_for("armature_space")
+    common_maxima = maxima_for("normalized_common_space")
+    world_maxima = maxima_for("world_space")
 
     return {
         "comparison_method": (
-            "Local bone rest matrices are compared independently of armature "
-            "object transforms; world matrices include each armature.matrix_world."
+            "Three comparisons are reported: raw armature-local matrices; "
+            "normalized common-space matrices, where both skeletons are "
+            "evaluated using the SwarmLord base armature orientation and "
+            "object transform; and unadjusted world matrices. The normalized "
+            "comparison isolates bone-rest differences from the imported "
+            "180-degree armature-object orientation difference. No scene "
+            "objects or source data are modified."
         ),
         "same_bone_names": base_names_equal,
         "same_hierarchy": same_hierarchy,
@@ -240,22 +250,25 @@ def rest_pose_comparison(base, outfit):
             "outfit": transform_report(outfit)
         },
         "maximum_armature_space_bone_differences": local_maxima,
+        "maximum_normalized_common_space_bone_differences": common_maxima,
         "maximum_world_space_bone_differences": world_maxima,
-        "top_five_armature_space_bone_mismatches": ranked_mismatches("armature_space"),
-        "top_five_world_space_bone_mismatches": ranked_mismatches("world_space"),
-        "rest_transforms_match_within_tolerance": (
-            world_maxima["translation_distance"] <= 1e-5
-            and world_maxima["rotation_angle_degrees"] <= 1e-4
-            and world_maxima["scale_component_delta"] <= 1e-5
+        "top_five_armature_space_bone_mismatches": ranked_mismatches(
+            "armature_space"
         ),
-        "tolerances": {
-            "translation_distance": 1e-5,
-            "rotation_angle_degrees": 1e-4,
-            "scale_component_delta": 1e-5
-        },
+        "top_five_normalized_common_space_bone_mismatches": ranked_mismatches(
+            "normalized_common_space"
+        ),
+        "top_five_world_space_bone_mismatches": ranked_mismatches(
+            "world_space"
+        ),
+        "rest_transforms_match_within_tolerance": (
+            common_maxima["translation_distance"] <= tolerances["translation_distance"]
+            and common_maxima["rotation_angle_degrees"] <= tolerances["rotation_angle_degrees"]
+            and common_maxima["scale_component_delta"] <= tolerances["scale_component_delta"]
+        ),
+        "tolerances": tolerances,
         "per_bone_differences": per_bone
     }
-
 
 def mesh_report(objects, source_root):
     records = []
@@ -524,11 +537,13 @@ def main():
         f"- Outfit scale: {structure['armature_object_transform_difference']['outfit']['scale']}",
         "",
         "## Bone rest-transform differences",
-        f"- Maximum armature-space translation difference: {structure['maximum_armature_space_bone_differences']['translation_distance']}",
-        f"- Maximum armature-space rotation difference (degrees): {structure['maximum_armature_space_bone_differences']['rotation_angle_degrees']}",
-        f"- Maximum world-space translation difference: {structure['maximum_world_space_bone_differences']['translation_distance']}",
-        f"- Maximum world-space rotation difference (degrees): {structure['maximum_world_space_bone_differences']['rotation_angle_degrees']}",
-        f"- World rest transforms within tolerance: **{structure['rest_transforms_match_within_tolerance']}**",
+        f"- Maximum raw armature-space translation difference: {structure['maximum_armature_space_bone_differences']['translation_distance']}",
+        f"- Maximum raw armature-space rotation difference (degrees): {structure['maximum_armature_space_bone_differences']['rotation_angle_degrees']}",
+        f"- Maximum normalized common-space translation difference: {structure['maximum_normalized_common_space_bone_differences']['translation_distance']}",
+        f"- Maximum normalized common-space rotation difference (degrees): {structure['maximum_normalized_common_space_bone_differences']['rotation_angle_degrees']}",
+        f"- Maximum unadjusted world-space translation difference: {structure['maximum_world_space_bone_differences']['translation_distance']}",
+        f"- Maximum unadjusted world-space rotation difference (degrees): {structure['maximum_world_space_bone_differences']['rotation_angle_degrees']}",
+        f"- Normalized common-space rest transforms within tolerance: **{structure['rest_transforms_match_within_tolerance']}**",
         "",
         "## Five largest world-space bone mismatches",
     ]
@@ -541,6 +556,14 @@ def main():
 
     lines.extend(["", "## Five largest armature-space bone mismatches"])
     for entry in structure["top_five_armature_space_bone_mismatches"]:
+        lines.append(
+            f"- {entry['bone']}: translation {entry['translation_distance']}; "
+            f"rotation {entry['rotation_angle_degrees']} degrees; "
+            f"scale delta {entry['scale_component_delta']}"
+        )
+
+    lines.extend(["", "## Five largest normalized common-space bone mismatches"])
+    for entry in structure["top_five_normalized_common_space_bone_mismatches"]:
         lines.append(
             f"- {entry['bone']}: translation {entry['translation_distance']}; "
             f"rotation {entry['rotation_angle_degrees']} degrees; "
