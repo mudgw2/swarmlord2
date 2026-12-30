@@ -3789,6 +3789,7 @@ function saveActivePlayerCharacter() {
                 xp: activeCharacter.xp,
                 attributes: activeCharacter.attributes || {},
                 attributePoints: activeCharacter.attributePoints || 0,
+                specializationId: activeCharacter.specializationId || null,
                 stats: { maxMana: stats.maxMana, mana: stats.mana, maxHp: stats.maxHp, hp: stats.hp, attack: stats.attack, defense: stats.defense, speed: stats.speed }
             }));
         }
@@ -4136,6 +4137,9 @@ async function initializeGame() {
                     }
                     if (Number.isFinite(Number(progress.attributePoints))) {
                         activeCharacter.attributePoints = Math.max(0, Math.floor(Number(progress.attributePoints)));
+                    }
+                    if (typeof progress.specializationId === "string" && progress.specializationId) {
+                        activeCharacter.specializationId = progress.specializationId;
                     }
                     for (const key of ["maxHp", "hp", "attack", "defense", "speed"]) {
                         const value = progress.stats?.[key];
