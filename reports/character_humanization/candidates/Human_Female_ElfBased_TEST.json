@@ -101,9 +101,11 @@
     "Elf_Male_Horns"
   ],
   "ear_edit": {
-    "method": "Ear-only displacement applied consistently to Basis and every morph target, with lateral reduction and vertical tip rounding.",
-    "shortening_factor": 0.18,
-    "tip_vertical_compression": 0.82,
+    "method": "Compact oval ear remap applied consistently to Basis and every morph target; lateral projection tapers sharply and vertical span contracts around the original center while root attachment remains fixed.",
+    "midpoint_lateral_factor": 0.3,
+    "top_bottom_lateral_factor": 0.02,
+    "profile_power": 1.6,
+    "vertical_scale": 0.72,
     "edited_surface_islands": [
       {
         "side": "right",
@@ -122,19 +124,21 @@
         },
         "bounds_after": {
           "min": [
-            0.061811767518520355,
+            0.060133058577775955,
             0.03318343684077263,
-            1.5728691816329956
+            1.5829110145568848
           ],
           "max": [
-            0.14048399031162262,
+            0.0772838294506073,
             0.10279734432697296,
-            1.6445969343185425
+            1.6345551013946533
           ]
         },
-        "lateral_shortening_factor": 0.18,
-        "tip_vertical_compression": 0.82,
-        "tip_profile": "Strong smoothstep vertical compression at the outer tip, producing a short rounded human-ear silhouette.",
+        "midpoint_lateral_factor": 0.3,
+        "top_bottom_lateral_factor": 0.02,
+        "profile_power": 1.6,
+        "vertical_scale": 0.72,
+        "tip_profile": "Compact oval remap: lateral projection sharply tapers at upper/lower ends and vertical span contracts around the original ear center; root attachment remains fixed.",
         "anchor_x": 0.06,
         "center_z": 1.608733057975769
       },
@@ -155,19 +159,21 @@
         },
         "bounds_after": {
           "min": [
-            0.061811767518520355,
+            0.06015094742178917,
             0.023111999034881592,
-            1.5715945959091187
+            1.5818148851394653
           ],
           "max": [
-            0.14206840097904205,
+            0.07827644050121307,
             0.10279734432697296,
-            1.6445969343185425
+            1.6343766450881958
           ]
         },
-        "lateral_shortening_factor": 0.18,
-        "tip_vertical_compression": 0.82,
-        "tip_profile": "Strong smoothstep vertical compression at the outer tip, producing a short rounded human-ear silhouette.",
+        "midpoint_lateral_factor": 0.3,
+        "top_bottom_lateral_factor": 0.02,
+        "profile_power": 1.6,
+        "vertical_scale": 0.72,
+        "tip_profile": "Compact oval remap: lateral projection sharply tapers at upper/lower ends and vertical span contracts around the original ear center; root attachment remains fixed.",
         "anchor_x": 0.06,
         "center_z": 1.6080957651138306
       },
@@ -188,19 +194,21 @@
         },
         "bounds_after": {
           "min": [
-            -0.14048399031162262,
+            -0.0772838294506073,
             0.03318343684077263,
-            1.5728691816329956
+            1.5829110145568848
           ],
           "max": [
-            -0.061811767518520355,
+            -0.060133058577775955,
             0.10279734432697296,
-            1.6445969343185425
+            1.6345551013946533
           ]
         },
-        "lateral_shortening_factor": 0.18,
-        "tip_vertical_compression": 0.82,
-        "tip_profile": "Strong smoothstep vertical compression at the outer tip, producing a short rounded human-ear silhouette.",
+        "midpoint_lateral_factor": 0.3,
+        "top_bottom_lateral_factor": 0.02,
+        "profile_power": 1.6,
+        "vertical_scale": 0.72,
+        "tip_profile": "Compact oval remap: lateral projection sharply tapers at upper/lower ends and vertical span contracts around the original ear center; root attachment remains fixed.",
         "anchor_x": -0.06,
         "center_z": 1.608733057975769
       },
@@ -221,19 +229,21 @@
         },
         "bounds_after": {
           "min": [
-            -0.14206840097904205,
+            -0.07827644050121307,
             0.023111999034881592,
-            1.5715945959091187
+            1.5818148851394653
           ],
           "max": [
-            -0.061811767518520355,
+            -0.06015094742178917,
             0.10279734432697296,
-            1.6445969343185425
+            1.6343766450881958
           ]
         },
-        "lateral_shortening_factor": 0.18,
-        "tip_vertical_compression": 0.82,
-        "tip_profile": "Strong smoothstep vertical compression at the outer tip, producing a short rounded human-ear silhouette.",
+        "midpoint_lateral_factor": 0.3,
+        "top_bottom_lateral_factor": 0.02,
+        "profile_power": 1.6,
+        "vertical_scale": 0.72,
+        "tip_profile": "Compact oval remap: lateral projection sharply tapers at upper/lower ends and vertical span contracts around the original ear center; root attachment remains fixed.",
         "anchor_x": -0.06,
         "center_z": 1.6080957651138306
       }
