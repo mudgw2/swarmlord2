@@ -2239,6 +2239,9 @@ function updatePlayerAnimation(delta) {
     } else if (playerJumpAnimationPhase === "land") {
         desiredName = "Jump_Land";
         oneShot = true;
+    } else if (playerCrouchAnimationTransition && playerAnimationActions.has(playerCrouchAnimationTransition)) {
+        desiredName = playerCrouchAnimationTransition;
+        oneShot = true;
     } else if (playerIsCrouching) {
         desiredName = playerIsMoving
             ? (playerAnimationActions.has("Crouch_Fwd_Loop") ? "Crouch_Fwd_Loop" : "Crouch_Idle_Loop")
