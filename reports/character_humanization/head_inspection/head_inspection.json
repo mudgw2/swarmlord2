@@ -1,0 +1,156 @@
+{
+  "blender_version": "5.2.5 LTS",
+  "purpose": "Diagnostic close-up views and head-region vertex statistics for Elf-derived Human planning.",
+  "policy": {
+    "source_assets_modified": false,
+    "source_geometry_modified": false,
+    "source_assets_exported": false,
+    "universal_animation_library_imported": false,
+    "mannequin_imported": false,
+    "candidate_human_models_created": false
+  },
+  "characters": [
+    {
+      "gender": "male",
+      "source": "public/assets/models/races/Elf_Male.glb",
+      "exists": true,
+      "meshes": [
+        {
+          "object": "Elf_Male_Body",
+          "vertex_count": 5673,
+          "head_envelope": {
+            "vertex_count": 1665,
+            "polygon_count": 2786,
+            "bounds_min_local": [
+              -0.293463,
+              -0.120075,
+              1.450507
+            ],
+            "bounds_max_local": [
+              0.293463,
+              0.136246,
+              1.79115
+            ]
+          },
+          "outer_head_candidate_vertices": 112,
+          "candidate_region": {
+            "description": "Diagnostic envelope only; not an automatic ear selection.",
+            "x_abs_min": 0.12,
+            "x_abs_max": 0.32,
+            "z_min": 1.48,
+            "z_max": 1.78
+          },
+          "head_vertex_groups": [
+            {
+              "name": "spine_03",
+              "head_vertex_count": 217
+            },
+            {
+              "name": "neck_01",
+              "head_vertex_count": 265
+            },
+            {
+              "name": "Head",
+              "head_vertex_count": 1469
+            },
+            {
+              "name": "clavicle_l",
+              "head_vertex_count": 173
+            },
+            {
+              "name": "upperarm_l",
+              "head_vertex_count": 43
+            },
+            {
+              "name": "clavicle_r",
+              "head_vertex_count": 170
+            },
+            {
+              "name": "upperarm_r",
+              "head_vertex_count": 43
+            }
+          ],
+          "materials": [
+            "MI_Elf_Male"
+          ]
+        }
+      ],
+      "renders": [
+        "reports/character_humanization/head_inspection/male_head_front.png",
+        "reports/character_humanization/head_inspection/male_head_left_side.png",
+        "reports/character_humanization/head_inspection/male_head_three_quarter.png"
+      ]
+    },
+    {
+      "gender": "female",
+      "source": "public/assets/models/races/Elf_Female.glb",
+      "exists": true,
+      "meshes": [
+        {
+          "object": "Elf_Female_Body",
+          "vertex_count": 5764,
+          "head_envelope": {
+            "vertex_count": 1633,
+            "polygon_count": 2760,
+            "bounds_min_local": [
+              -0.142068,
+              -0.068332,
+              1.451073
+            ],
+            "bounds_max_local": [
+              0.142068,
+              0.133294,
+              1.726234
+            ]
+          },
+          "outer_head_candidate_vertices": 44,
+          "candidate_region": {
+            "description": "Diagnostic envelope only; not an automatic ear selection.",
+            "x_abs_min": 0.12,
+            "x_abs_max": 0.32,
+            "z_min": 1.48,
+            "z_max": 1.78
+          },
+          "head_vertex_groups": [
+            {
+              "name": "spine_03",
+              "head_vertex_count": 225
+            },
+            {
+              "name": "neck_01",
+              "head_vertex_count": 254
+            },
+            {
+              "name": "Head",
+              "head_vertex_count": 1496
+            },
+            {
+              "name": "clavicle_l",
+              "head_vertex_count": 124
+            },
+            {
+              "name": "upperarm_l",
+              "head_vertex_count": 15
+            },
+            {
+              "name": "clavicle_r",
+              "head_vertex_count": 123
+            },
+            {
+              "name": "upperarm_r",
+              "head_vertex_count": 15
+            }
+          ],
+          "materials": [
+            "MI_Elf_Female"
+          ]
+        }
+      ],
+      "renders": [
+        "reports/character_humanization/head_inspection/female_head_front.png",
+        "reports/character_humanization/head_inspection/female_head_left_side.png",
+        "reports/character_humanization/head_inspection/female_head_three_quarter.png"
+      ]
+    }
+  ]
+}

@@ -1,0 +1,484 @@
+{
+  "status": "complete",
+  "purpose": "Verify exported Basis-shape-key ear geometry using source ear vertex indices, with coordinate bounds measured from Basis data.",
+  "source_assets_modified": false,
+  "candidate_assets_modified": false,
+  "mannequin_imported": false,
+  "universal_animation_library_imported": false,
+  "results": [
+    {
+      "gender": "male",
+      "source": {
+        "file": "public/assets/models/races/Elf_Male.glb",
+        "body_object": "Elf_Male_Body",
+        "vertex_count": 5673,
+        "polygon_count": 9710,
+        "shape_keys": [
+          "Basis",
+          "Size"
+        ],
+        "armature_modifiers": [
+          {
+            "name": "Armature",
+            "target": "Armature",
+            "show_viewport": true,
+            "show_render": true
+          }
+        ],
+        "armature_count": 1,
+        "world_matrix": [
+          [
+            1.0,
+            0.0,
+            0.0,
+            0.0
+          ],
+          [
+            0.0,
+            1.0,
+            0.0,
+            0.0
+          ],
+          [
+            0.0,
+            0.0,
+            1.0,
+            0.0
+          ],
+          [
+            0.0,
+            0.0,
+            0.0,
+            1.0
+          ]
+        ]
+      },
+      "candidate": {
+        "file": "public/assets/models/races/Human_Male_ElfBased_TEST.glb",
+        "body_object": "Elf_Male_Body",
+        "vertex_count": 5673,
+        "polygon_count": 9710,
+        "shape_keys": [
+          "Basis",
+          "Size"
+        ],
+        "armature_modifiers": [
+          {
+            "name": "Armature",
+            "target": "Armature.001",
+            "show_viewport": true,
+            "show_render": true
+          }
+        ],
+        "armature_count": 1,
+        "world_matrix": [
+          [
+            1.0,
+            0.0,
+            0.0,
+            0.0
+          ],
+          [
+            0.0,
+            1.0,
+            0.0,
+            0.0
+          ],
+          [
+            0.0,
+            0.0,
+            1.0,
+            0.0
+          ],
+          [
+            0.0,
+            0.0,
+            0.0,
+            1.0
+          ]
+        ]
+      },
+      "mesh_comparison": {
+        "vertex_count_match": true,
+        "source_vertices": 5673,
+        "candidate_vertices": 5673,
+        "changed_vertex_count_threshold_1e-5": 240,
+        "ear_vertex_count": 240,
+        "ear_changed_vertex_count_threshold_1e-5": 240,
+        "max_vertex_delta": 0.060297179062746495,
+        "mean_vertex_delta": 0.0008604850966994757,
+        "max_ear_vertex_delta": 0.060297179062746495,
+        "source_ear_components": [
+          {
+            "component": 1,
+            "vertex_count": 76,
+            "bounds_basis": {
+              "min": [
+                0.06181914359331131,
+                -0.012789402157068253,
+                1.6425974369049072
+              ],
+              "max": [
+                0.14939789474010468,
+                0.0751049742102623,
+                1.7268544435501099
+              ]
+            }
+          },
+          {
+            "component": 2,
+            "vertex_count": 44,
+            "bounds_basis": {
+              "min": [
+                0.06181914359331131,
+                -0.005560161080211401,
+                1.6443458795547485
+              ],
+              "max": [
+                0.14851026237010956,
+                0.0751049742102623,
+                1.7264890670776367
+              ]
+            }
+          },
+          {
+            "component": 3,
+            "vertex_count": 76,
+            "bounds_basis": {
+              "min": [
+                -0.14939789474010468,
+                -0.012789402157068253,
+                1.6425974369049072
+              ],
+              "max": [
+                -0.06181914359331131,
+                0.0751049742102623,
+                1.7268544435501099
+              ]
+            }
+          },
+          {
+            "component": 4,
+            "vertex_count": 44,
+            "bounds_basis": {
+              "min": [
+                -0.14851026237010956,
+                -0.005560161080211401,
+                1.6443458795547485
+              ],
+              "max": [
+                -0.06181914359331131,
+                0.0751049742102623,
+                1.7264890670776367
+              ]
+            }
+          }
+        ],
+        "candidate_ear_components_same_source_indices": [
+          {
+            "component": 1,
+            "vertex_count": 76,
+            "bounds_basis": {
+              "min": [
+                0.06090957298874855,
+                -0.0127894077450037,
+                1.6425975561141968
+              ],
+              "max": [
+                0.10469894856214523,
+                0.0751049593091011,
+                1.7130646705627441
+              ]
+            }
+          },
+          {
+            "component": 2,
+            "vertex_count": 44,
+            "bounds_basis": {
+              "min": [
+                0.06090957298874855,
+                -0.00556016992777586,
+                1.644345998764038
+              ],
+              "max": [
+                0.10425513237714767,
+                0.0751049593091011,
+                1.712797999382019
+              ]
+            }
+          },
+          {
+            "component": 3,
+            "vertex_count": 76,
+            "bounds_basis": {
+              "min": [
+                -0.10469894856214523,
+                -0.0127894077450037,
+                1.6425975561141968
+              ],
+              "max": [
+                -0.06090957298874855,
+                0.0751049593091011,
+                1.7130646705627441
+              ]
+            }
+          },
+          {
+            "component": 4,
+            "vertex_count": 44,
+            "bounds_basis": {
+              "min": [
+                -0.10425513237714767,
+                -0.00556016992777586,
+                1.644345998764038
+              ],
+              "max": [
+                -0.06090957298874855,
+                0.0751049593091011,
+                1.712797999382019
+              ]
+            }
+          }
+        ]
+      },
+      "render": "reports/character_humanization/export_validation/male_export_validation.png"
+    },
+    {
+      "gender": "female",
+      "source": {
+        "file": "public/assets/models/races/Elf_Female.glb",
+        "body_object": "Elf_Female_Body",
+        "vertex_count": 5764,
+        "polygon_count": 9898,
+        "shape_keys": [
+          "Basis",
+          "Size"
+        ],
+        "armature_modifiers": [
+          {
+            "name": "Armature",
+            "target": "Armature",
+            "show_viewport": true,
+            "show_render": true
+          }
+        ],
+        "armature_count": 1,
+        "world_matrix": [
+          [
+            1.0,
+            0.0,
+            0.0,
+            0.0
+          ],
+          [
+            0.0,
+            1.0,
+            0.0,
+            0.0
+          ],
+          [
+            0.0,
+            0.0,
+            1.0,
+            0.0
+          ],
+          [
+            0.0,
+            0.0,
+            0.0,
+            1.0
+          ]
+        ]
+      },
+      "candidate": {
+        "file": "public/assets/models/races/Human_Female_ElfBased_TEST.glb",
+        "body_object": "Elf_Female_Body",
+        "vertex_count": 5764,
+        "polygon_count": 9898,
+        "shape_keys": [
+          "Basis",
+          "Size"
+        ],
+        "armature_modifiers": [
+          {
+            "name": "Armature",
+            "target": "Armature.001",
+            "show_viewport": true,
+            "show_render": true
+          }
+        ],
+        "armature_count": 1,
+        "world_matrix": [
+          [
+            1.0,
+            0.0,
+            0.0,
+            0.0
+          ],
+          [
+            0.0,
+            1.0,
+            0.0,
+            0.0
+          ],
+          [
+            0.0,
+            0.0,
+            1.0,
+            0.0
+          ],
+          [
+            0.0,
+            0.0,
+            0.0,
+            1.0
+          ]
+        ]
+      },
+      "mesh_comparison": {
+        "vertex_count_match": true,
+        "source_vertices": 5764,
+        "candidate_vertices": 5764,
+        "changed_vertex_count_threshold_1e-5": 240,
+        "ear_vertex_count": 240,
+        "ear_changed_vertex_count_threshold_1e-5": 240,
+        "max_vertex_delta": 0.054061563411700556,
+        "mean_vertex_delta": 0.000757377442891233,
+        "max_ear_vertex_delta": 0.054061563411700556,
+        "source_ear_components": [
+          {
+            "component": 1,
+            "vertex_count": 44,
+            "bounds_basis": {
+              "min": [
+                0.061811767518520355,
+                0.03318343684077263,
+                1.5728691816329956
+              ],
+              "max": [
+                0.14048399031162262,
+                0.10279734432697296,
+                1.6445969343185425
+              ]
+            }
+          },
+          {
+            "component": 2,
+            "vertex_count": 76,
+            "bounds_basis": {
+              "min": [
+                0.061811767518520355,
+                0.023111999034881592,
+                1.5715945959091187
+              ],
+              "max": [
+                0.14206840097904205,
+                0.10279734432697296,
+                1.6445969343185425
+              ]
+            }
+          },
+          {
+            "component": 3,
+            "vertex_count": 44,
+            "bounds_basis": {
+              "min": [
+                -0.14048399031162262,
+                0.03318343684077263,
+                1.5728691816329956
+              ],
+              "max": [
+                -0.061811767518520355,
+                0.10279734432697296,
+                1.6445969343185425
+              ]
+            }
+          },
+          {
+            "component": 4,
+            "vertex_count": 76,
+            "bounds_basis": {
+              "min": [
+                -0.14206840097904205,
+                0.023111999034881592,
+                1.5715945959091187
+              ],
+              "max": [
+                -0.061811767518520355,
+                0.10279734432697296,
+                1.6445969343185425
+              ]
+            }
+          }
+        ],
+        "candidate_ear_components_same_source_indices": [
+          {
+            "component": 1,
+            "vertex_count": 44,
+            "bounds_basis": {
+              "min": [
+                0.06090588495135307,
+                0.03318343684077263,
+                1.5728693008422852
+              ],
+              "max": [
+                0.1002419963479042,
+                0.10279734432697296,
+                1.6314135789871216
+              ]
+            }
+          },
+          {
+            "component": 2,
+            "vertex_count": 76,
+            "bounds_basis": {
+              "min": [
+                0.06090588495135307,
+                0.023111999034881592,
+                1.5715947151184082
+              ],
+              "max": [
+                0.10103420168161392,
+                0.10279734432697296,
+                1.6325148344039917
+              ]
+            }
+          },
+          {
+            "component": 3,
+            "vertex_count": 44,
+            "bounds_basis": {
+              "min": [
+                -0.1002419963479042,
+                0.03318343684077263,
+                1.5728693008422852
+              ],
+              "max": [
+                -0.06090588495135307,
+                0.10279734432697296,
+                1.6314135789871216
+              ]
+            }
+          },
+          {
+            "component": 4,
+            "vertex_count": 76,
+            "bounds_basis": {
+              "min": [
+                -0.10103420168161392,
+                0.023111999034881592,
+                1.5715947151184082
+              ],
+              "max": [
+                -0.06090588495135307,
+                0.10279734432697296,
+                1.6325148344039917
+              ]
+            }
+          }
+        ]
+      },
+      "render": "reports/character_humanization/export_validation/female_export_validation.png"
+    }
+  ]
+}

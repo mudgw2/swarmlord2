@@ -2257,9 +2257,11 @@ let playerModelLoaded = false;
 let playerVisualRoot = null;
 
 const PLAYER_MODEL_PATHS = {
+    // Temporary in-game validation: use the Elf-derived Human candidates.
+    // These remain TEST assets until both genders pass visual and animation checks.
     human: {
-        male: "../public/assets/models/races/Human_Male.glb",
-        female: "../public/assets/models/races/Human_Female.glb"
+        male: "../public/assets/models/races/Human_Male_ElfBased_TEST.glb",
+        female: "../public/assets/models/races/Human_Female_ElfBased_TEST.glb"
     },
     elf: {
         male: "../public/assets/models/races/Elf_Male.glb",
@@ -4961,12 +4963,15 @@ async function initializeGame() {
             : (characterData.characters || []).find(character => character.id === characterData.activeCharacterId)
                 || (characterData.characters || [])[0] || null;
 
-        // This isolated equipment compatibility test deliberately runs the
-        // existing character on the newer SwarmLord Elf Male race model.
-        // The character's original saved race is not changed in source data.
+        // Temporary Human-model validation: route the active character to
+        // the Elf-derived Human candidate while preserving the character's
+        // selected gender so Male and Female candidates can both be tested.
+        // Saved character data is not rewritten by this test override.
         if (activeCharacter) {
-            activeCharacter.raceId = "elf";
-            activeCharacter.genderId = "male";
+            activeCharacter.raceId = "human";
+            activeCharacter.genderId = String(
+                activeCharacter.genderId || activeCharacter.gender || activeCharacter.sex || "male"
+            ).toLowerCase().startsWith("f") ? "female" : "male";
         }
 
         if (activeCharacter && !String(activeCharacter.id || "").startsWith("player-")) {
