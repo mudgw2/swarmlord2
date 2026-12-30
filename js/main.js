@@ -2510,7 +2510,8 @@ function updateMinionMatrices(delta = 1 / 60) {
                 (traits.includes("cautious") ? 16 : 0) |
                 (traits.includes("playful") ? 32 : 0) |
                 (traits.includes("aggressive") ? 64 : 0) |
-                (traits.includes("predatory") ? 128 : 0);
+                (traits.includes("predatory") ? 128 : 0) |
+                (traits.includes("pack_minded") ? 256 : 0);
             data.traitCount = traits.length;
             data.intelligence = THREE.MathUtils.clamp(
                 Number(minion?.stats?.intelligence) || 5, 1, 10
@@ -2527,6 +2528,7 @@ function updateMinionMatrices(delta = 1 / 60) {
         const isPlayful = (traitFlags & 32) !== 0;
         const isAggressive = (traitFlags & 64) !== 0;
         const isPredatory = (traitFlags & 128) !== 0;
+        const isPackMinded = (traitFlags & 256) !== 0;
         let anchorX = playerX;
         let anchorZ = playerZ;
         // Guardians and devoted minions orbit their assigned leader instead
@@ -2540,7 +2542,11 @@ function updateMinionMatrices(delta = 1 / 60) {
             }
         }
         const orbitAngle = data.angle + elapsedTime * 0.035;
-        const formationScale = isIndependent ? 1.35 : 1;
+        // Independent minions keep more personal space; pack-minded
+        // minions tighten their orbit and remain closer to the swarm.
+        // The modifiers combine naturally when a minion has both traits.
+        const formationScale = (isIndependent ? 1.35 : 1) *
+            (isPackMinded ? 0.78 : 1);
         const formationRadius = data.radius * formationScale;
         const targetX = commandActive
             ? commandX + Math.cos(orbitAngle) * (liveAttackTarget ? 4 + (i % 4) * 0.5 : formationRadius)
