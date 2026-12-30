@@ -619,3 +619,17 @@ body.menu-open .help-hint { opacity:.25; }
 .minion-model-preview canvas{display:block;width:100%;height:100%;cursor:grab}
 .minion-model-preview canvas:active{cursor:grabbing}
 .game-model-preview{height:245px;margin:8px 0 14px}
+
+
+/* CHARACTER ATTRIBUTE PROGRESSION */
+.attribute-allocation{grid-column:1/-1;margin-top:8px;padding:12px 0;background:rgba(255,255,255,.025)}
+.attribute-allocation header{display:flex;align-items:center;justify-content:space-between;color:#e5ca91;font-size:11px;letter-spacing:.12em}
+.attribute-allocation header b{font-size:18px;color:#f2d58f}
+.attribute-allocation>p{margin:5px 0 10px;color:#9ea89c;font-size:10px}
+.character-attribute{display:grid;grid-template-columns:minmax(0,1fr) 36px 34px;align-items:center;gap:10px;padding:8px 0}
+.character-attribute>div{display:grid;gap:3px}
+.character-attribute strong{color:#e8e2d2;font-size:11px}
+.character-attribute span{color:#929d90;font-size:9px}
+.character-attribute>b{color:#f0d99e;text-align:center;font-size:16px}
+.character-attribute button{width:30px;height:28px;padding:0;color:#f0d99e;background:rgba(153,119,54,.22);font-size:18px}
+.character-attribute button:disabled{opacity:.25;cursor:not-allowed}
