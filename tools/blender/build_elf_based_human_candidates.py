@@ -215,9 +215,32 @@ def process_character(label, config):
     for component in ear_islands:
         side = 1.0 if component["center"][0] > 0 else -1.0
         anchor_x = side * 0.060
+        original_center_z = component["center"][2]
+        original_outer_x = max(
+            abs(component["bounds_min"][0]),
+            abs(component["bounds_max"][0])
+        )
+        original_length = original_outer_x - abs(anchor_x)
+        if original_length <= 0:
+            raise RuntimeError("Invalid ear island extent; export aborted.")
+
+        # Convert the pointed elf silhouette into a shorter, rounder human
+        # ear. The root remains anchored. The outer half is progressively
+        # narrowed vertically so the lateral tip becomes a soft rounded cap
+        # rather than retaining the original pointed wedge.
         for vertex_index in component["indices"]:
             vertex = body.data.vertices[vertex_index]
-            vertex.co.x = anchor_x + (vertex.co.x - anchor_x) * EAR_SHORTEN_FACTOR
+            outward = max(0.0, (abs(vertex.co.x) - abs(anchor_x)) / original_length)
+            outward = min(1.0, outward)
+            smooth_tip = outward * outward * (3.0 - 2.0 * outward)
+            vertex.co.x = anchor_x + side * (
+                (abs(vertex.co.x) - abs(anchor_x)) * EAR_SHORTEN_FACTOR
+            )
+            vertical_rounding = 1.0 - (0.42 * smooth_tip)
+            vertex.co.z = original_center_z + (
+                (vertex.co.z - original_center_z) * vertical_rounding
+            )
+
         edited_components.append({
             "side": "right" if side > 0 else "left",
             "vertex_count": component["vertex_count"],
@@ -225,8 +248,11 @@ def process_character(label, config):
                 "min": component["bounds_min"],
                 "max": component["bounds_max"],
             },
-            "shortening_factor": EAR_SHORTEN_FACTOR,
+            "lateral_shortening_factor": EAR_SHORTEN_FACTOR,
+            "tip_vertical_compression": 0.42,
+            "tip_profile": "Smoothstep compression toward the outer tip to blunt the pointed elf silhouette.",
             "anchor_x": anchor_x,
+            "center_z": original_center_z,
         })
 
     body.data.update()
