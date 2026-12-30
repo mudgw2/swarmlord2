@@ -650,3 +650,11 @@ body.menu-open .help-hint { opacity:.25; }
 .specialization-selected strong{color:#f0d99e;font-size:14px}
 .specialization-selected p{margin:5px 0;color:#c4cbbd;font-size:11px}
 .specialization-selected small{color:#8f9a8b;font-size:9px}
+
+/* GLOBAL UI RESET: remove decorative borders from every interface element. */
+#game-shell :where(*),
+#game-shell :where(* )::before,
+#game-shell :where(* )::after {
+    border: 0 !important;
+    outline: 0 !important;
+}
