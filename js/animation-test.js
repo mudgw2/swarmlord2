@@ -338,7 +338,7 @@ async function initialize() {
     makeRenderer();
     document.body.appendChild(renderer.domElement);
     renderer.domElement.id = "shared-character-renderer";
-    renderer.domElement.style.cssText = "position:fixed;inset:0;width:100%;height:100%;pointer-events:none;z-index:1";
+    renderer.domElement.style.cssText = "position:fixed;inset:0;width:100%;height:100%;pointer-events:none;z-index:3";
     document.querySelector(".test-shell").style.position = "relative";
     document.querySelector(".test-shell").style.zIndex = "2";
     document.querySelectorAll(".character-card").forEach(card => {
