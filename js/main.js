@@ -9,6 +9,7 @@ import { createChunkDataCache } from "./chunk-cache.js";
 import { generateTerrainChunk } from "./chunk-generation.js";
 import { createProceduralMinionGeometry } from "./minion-geometry.js";
 import { mountMinionPreview } from "./minion-preview.js";
+import { loadNatureModels } from "./nature-assets.js";
 
 "use strict";
 
@@ -76,10 +77,11 @@ async function loadGameSettings() {
 
 // Load admin-controlled settings before allocating renderers or constructing the world.
 const GAME_SETTINGS = await loadGameSettings();
+let natureAssets = null;
 
 // Change this when procedural terrain/biome generation rules change. The
 // cache scope includes this version, world seed and chunk dimensions.
-const WORLD_GENERATOR_VERSION = 14;
+const WORLD_GENERATOR_VERSION = 15;
 // Vegetation controls affect completed chunk snapshots too. Include their
 // normalized values in the cache scope so changing World Settings cannot
 // silently restore trees generated with the previous settings.
@@ -846,24 +848,26 @@ async function buildWorldChunk(cx, cz) {
 
     const treeCapacity = GAME_SETTINGS.vegetation.maxTreesPerChunk;
 
-    const trees = new THREE.InstancedMesh(
+    const trees = natureAssets ? null : new THREE.InstancedMesh(
         worldTreeGeometry,
         worldTreeMaterial,
         treeCapacity
     );
 
-    const trunks = new THREE.InstancedMesh(
+    const trunks = natureAssets ? null : new THREE.InstancedMesh(
         worldTrunkGeometry,
         worldTrunkMaterial,
         treeCapacity
     );
 
-    const rocks = new THREE.InstancedMesh(
+    const rocks = natureAssets ? null : new THREE.InstancedMesh(
         worldRockGeometry,
         worldRockMaterial,
         32
     );
 
+    const treePlacements = new Map();
+    const rockPlacements = new Map();
     const object = new THREE.Object3D();
 
     function environmentalSlope(wx, wz, sampleDistance = 3) {
@@ -1076,44 +1080,77 @@ async function buildWorldChunk(cx, cz) {
 
             const y = terrainHeight(wx, wz);
             const sizeVariation = worldHash(gx, gz, WORLD.seed + 404);
-            const species = Math.floor(worldHash(gx, gz, WORLD.seed + 707) * 3);
-            const scale = 0.72 + sizeVariation * 0.82;
+            const variantRoll = worldHash(gx, gz, WORLD.seed + 707);
+            const rotation = worldHash(gx, gz, WORLD.seed + 505) * Math.PI * 2;
 
-            // Three recognizable growth forms: tall narrow trees, broad crowns,
-            // and balanced woodland trees. The shared cone geometry is reshaped
-            // by instance proportions, preserving a single canopy draw call.
-            const width = species === 0 ? 0.78 : species === 1 ? 1.30 : 1.0;
-            const height = species === 0 ? 1.28 : species === 1 ? 0.82 : 1.0;
-            object.position.set(x, y, z);
-            object.rotation.set(0, worldHash(gx, gz, WORLD.seed + 505) * Math.PI * 2, 0);
-            object.scale.set(scale * width, scale * height, scale * width);
-            object.updateMatrix();
+            let modelId = "CommonTree_1";
+            let modelScale = 0.48 + sizeVariation * 0.17;
+            const climate = biomeClimate(wx, wz);
+            const twistedField = valueNoise(wx + 11200, wz - 9400, 185);
 
-            trees.setMatrixAt(placedTrees, object.matrix);
-            trunks.setMatrixAt(placedTrees, object.matrix);
+            // Dry or heat-stressed forest pockets receive deadwood. Twisted
+            // trees occupy occasional irregular stands rather than appearing
+            // as isolated random props throughout healthy woodland.
+            if (biome === "forest" &&
+                (climate.moisture < 0.51 || climate.temperature > 0.86) &&
+                variantRoll < 0.22) {
+                modelId = "DeadTree_1";
+                modelScale = 0.43 + sizeVariation * 0.13;
+            } else if (biome === "forest" && twistedField > 0.68 && variantRoll < 0.34) {
+                modelId = "TwistedTree_1";
+                modelScale = 0.23 + sizeVariation * 0.075;
+            }
 
-            const palette = foliagePalettes[biome] || foliagePalettes.forest;
-            treeColor.setHex(palette[Math.floor(worldHash(gx, gz, WORLD.seed + 708) * palette.length)]);
-            trees.setColorAt(placedTrees, treeColor);
-            trunkColor.setHex(trunkPalettes[Math.floor(worldHash(gx, gz, WORLD.seed + 709) * trunkPalettes.length)]);
-            trunks.setColorAt(placedTrees, trunkColor);
+            if (natureAssets) {
+                object.position.set(x, y + 0.10 * modelScale, z);
+                object.rotation.set(0, rotation, 0);
+                object.scale.setScalar(modelScale);
+                object.updateMatrix();
+                appendNaturePlacement(treePlacements, modelId, object.matrix);
+            } else {
+                const species = Math.floor(variantRoll * 3);
+                const scale = 0.72 + sizeVariation * 0.82;
+                const width = species === 0 ? 0.78 : species === 1 ? 1.30 : 1.0;
+                const height = species === 0 ? 1.28 : species === 1 ? 0.82 : 1.0;
+                object.position.set(x, y, z);
+                object.rotation.set(0, rotation, 0);
+                object.scale.set(scale * width, scale * height, scale * width);
+                object.updateMatrix();
 
-            const treeObstacle = { x: wx, z: wz, radius: 0.78 * scale, type: "tree" };
+                trees.setMatrixAt(placedTrees, object.matrix);
+                trunks.setMatrixAt(placedTrees, object.matrix);
+
+                const palette = foliagePalettes[biome] || foliagePalettes.forest;
+                treeColor.setHex(palette[Math.floor(worldHash(gx, gz, WORLD.seed + 708) * palette.length)]);
+                trees.setColorAt(placedTrees, treeColor);
+                trunkColor.setHex(trunkPalettes[Math.floor(worldHash(gx, gz, WORLD.seed + 709) * trunkPalettes.length)]);
+                trunks.setColorAt(placedTrees, trunkColor);
+            }
+
+            const treeObstacle = {
+                x: wx,
+                z: wz,
+                radius: natureAssets ? Math.max(0.55, modelScale * 1.35) : 0.78 * (0.72 + sizeVariation * 0.82),
+                type: "tree"
+            };
             chunkObstacles.push(treeObstacle);
             registerWorldObstacle(treeObstacle);
             placedTrees++;
         }
     }
-    trees.count = placedTrees;
-    trunks.count = placedTrees;
-    if (trees.instanceColor) trees.instanceColor.needsUpdate = true;
-    if (trunks.instanceColor) trunks.instanceColor.needsUpdate = true;
-
-    trees.castShadow = true;
-    trunks.castShadow = true;
-
-    group.add(trees);
-    group.add(trunks);
+    let treeBatches = [];
+    if (natureAssets) {
+        treeBatches = createNatureModelBatches(treePlacements, group, true);
+    } else {
+        trees.count = placedTrees;
+        trunks.count = placedTrees;
+        if (trees.instanceColor) trees.instanceColor.needsUpdate = true;
+        if (trunks.instanceColor) trunks.instanceColor.needsUpdate = true;
+        trees.castShadow = true;
+        trunks.castShadow = true;
+        group.add(trees);
+        group.add(trunks);
+    }
 
     // ---------------------------------------------------------
     // GEOLOGY
@@ -1169,14 +1206,27 @@ async function buildWorldChunk(cx, cz) {
                 worldHash(gx, gz, WORLD.seed + 607) * 0.7
             );
 
+            const rockVariant = 1 + Math.floor(
+                worldHash(gx, gz, WORLD.seed + 608) * 3
+            );
+            const rockModelScale = scale * 0.55;
+            object.position.y += 0.12 * rockModelScale;
             object.scale.set(
-                scale,
-                scale * (0.55 + geologyRoll * 0.30),
-                scale * (0.8 + geologyRoll * 0.35)
+                natureAssets ? rockModelScale : scale,
+                natureAssets
+                    ? rockModelScale * (0.72 + geologyRoll * 0.18)
+                    : scale * (0.55 + geologyRoll * 0.30),
+                natureAssets
+                    ? rockModelScale * (0.82 + geologyRoll * 0.20)
+                    : scale * (0.8 + geologyRoll * 0.35)
             );
 
             object.updateMatrix();
-            rocks.setMatrixAt(placedRocks, object.matrix);
+            if (natureAssets) {
+                appendNaturePlacement(rockPlacements, "Rock_Medium_" + rockVariant, object.matrix);
+            } else {
+                rocks.setMatrixAt(placedRocks, object.matrix);
+            }
 
             const rockObstacle = { x: wx, z: wz, radius: scale * 0.82, type: "rock" };
             chunkObstacles.push(rockObstacle);
@@ -1186,11 +1236,15 @@ async function buildWorldChunk(cx, cz) {
         }
     }
 
-    rocks.count = placedRocks;
-    rocks.castShadow = true;
-    rocks.receiveShadow = true;
-
-    group.add(rocks);
+    let rockBatches = [];
+    if (natureAssets) {
+        rockBatches = createNatureModelBatches(rockPlacements, group, false);
+    } else {
+        rocks.count = placedRocks;
+        rocks.castShadow = true;
+        rocks.receiveShadow = true;
+        group.add(rocks);
+    }
 
     // ---------------------------------------------------------
     // GROUND COVER
@@ -1703,6 +1757,7 @@ async function buildWorldChunk(cx, cz) {
         trees,
         trunks,
         rocks,
+        natureBatches: [...treeBatches, ...rockBatches],
         outcrops,
         outcropGeometry,
         lakes,
@@ -1768,7 +1823,81 @@ function restoreInstances(snapshot, geometry, material) {
     mesh.castShadow = snapshot.castShadow;
     mesh.receiveShadow = snapshot.receiveShadow;
     mesh.frustumCulled = snapshot.frustumCulled;
+    if (mesh.count > 0) mesh.computeBoundingSphere();
     return mesh;
+}
+
+function appendNaturePlacement(collection, modelId, matrix) {
+    if (!collection.has(modelId)) collection.set(modelId, []);
+    collection.get(modelId).push(matrix.clone());
+}
+
+function createNatureModelBatches(placements, group, castShadow) {
+    const batches = [];
+    if (!natureAssets) return batches;
+
+    for (const [modelId, matrices] of placements) {
+        const templates = natureAssets.get(modelId);
+        if (!templates || !matrices.length) continue;
+        const meshes = [];
+
+        for (const template of templates) {
+            const mesh = new THREE.InstancedMesh(
+                template.geometry,
+                template.material,
+                matrices.length
+            );
+            for (let index = 0; index < matrices.length; index++) {
+                mesh.setMatrixAt(index, matrices[index]);
+            }
+            mesh.count = matrices.length;
+            mesh.instanceMatrix.needsUpdate = true;
+            mesh.castShadow = castShadow;
+            mesh.receiveShadow = false;
+            mesh.frustumCulled = true;
+            mesh.computeBoundingSphere();
+            group.add(mesh);
+            meshes.push(mesh);
+        }
+
+        batches.push({ id: modelId, meshes });
+    }
+
+    return batches;
+}
+
+function snapshotNatureModelBatches(batches) {
+    return (batches || []).map(batch => ({
+        id: batch.id,
+        parts: batch.meshes.map(snapshotInstances)
+    }));
+}
+
+function restoreNatureModelBatches(snapshots, group) {
+    const batches = [];
+    if (!natureAssets || !Array.isArray(snapshots)) return batches;
+
+    for (const snapshot of snapshots) {
+        const templates = natureAssets.get(snapshot.id);
+        if (!templates || !Array.isArray(snapshot.parts)) continue;
+        const meshes = [];
+
+        for (let index = 0; index < snapshot.parts.length; index++) {
+            const template = templates[index];
+            if (!template) continue;
+            const mesh = restoreInstances(
+                snapshot.parts[index],
+                template.geometry,
+                template.material
+            );
+            group.add(mesh);
+            meshes.push(mesh);
+        }
+
+        if (meshes.length) batches.push({ id: snapshot.id, meshes });
+    }
+
+    return batches;
 }
 
 const _chunkSnapshotMatrix = new THREE.Matrix4();
@@ -1782,11 +1911,21 @@ function createWorldChunkFromSnapshot(cx, cz, snapshot) {
     groundMesh.receiveShadow = true;
     group.add(groundMesh);
 
-    const trees = restoreInstances(snapshot.trees, worldTreeGeometry, worldTreeMaterial);
-    const trunks = restoreInstances(snapshot.trunks, worldTrunkGeometry, worldTrunkMaterial);
-    const rocks = restoreInstances(snapshot.rocks, worldRockGeometry, worldRockMaterial);
+    const trees = snapshot.trees
+        ? restoreInstances(snapshot.trees, worldTreeGeometry, worldTreeMaterial)
+        : null;
+    const trunks = snapshot.trunks
+        ? restoreInstances(snapshot.trunks, worldTrunkGeometry, worldTrunkMaterial)
+        : null;
+    const rocks = snapshot.rocks
+        ? restoreInstances(snapshot.rocks, worldRockGeometry, worldRockMaterial)
+        : null;
+    const natureBatches = restoreNatureModelBatches(snapshot.natureBatches, group);
     const grass = restoreInstances(snapshot.grass, worldGrassGeometry, worldGrassMaterial);
-    group.add(trees, trunks, rocks, grass);
+    if (trees) group.add(trees);
+    if (trunks) group.add(trunks);
+    if (rocks) group.add(rocks);
+    group.add(grass);
 
     const outcropGeometry = restoreGeometry(snapshot.outcrops);
     const outcrops = new THREE.Mesh(outcropGeometry, worldOutcropMaterial);
@@ -1812,7 +1951,7 @@ function createWorldChunkFromSnapshot(cx, cz, snapshot) {
 
     const wildlife = createWildlifeChunk(group, cx, cz, WORLD.chunkSize, terrainHeight, getBiome);
     scene.add(group);
-    return { group, geometry, trees, trunks, rocks, outcrops, outcropGeometry,
+    return { group, geometry, trees, trunks, rocks, natureBatches, outcrops, outcropGeometry,
         lakes, lakeGeometry, riverGeometry, grass, wildlife, obstacles };
 }
 
@@ -1828,11 +1967,12 @@ async function createWorldChunk(cx, cz) {
 function saveWorldChunkSnapshot(cx, cz, chunk) {
     const save = () => {
         const snapshot = {
-            schema: 2,
+            schema: 3,
             terrain: snapshotGeometry(chunk.geometry),
-            trees: snapshotInstances(chunk.trees),
-            trunks: snapshotInstances(chunk.trunks),
-            rocks: snapshotInstances(chunk.rocks),
+            trees: chunk.trees ? snapshotInstances(chunk.trees) : null,
+            trunks: chunk.trunks ? snapshotInstances(chunk.trunks) : null,
+            rocks: chunk.rocks ? snapshotInstances(chunk.rocks) : null,
+            natureBatches: snapshotNatureModelBatches(chunk.natureBatches),
             grass: snapshotInstances(chunk.grass),
             outcrops: snapshotGeometry(chunk.outcropGeometry),
             lakes: snapshotGeometry(chunk.lakeGeometry),
@@ -1853,7 +1993,9 @@ function saveWorldChunkSnapshot(cx, cz, chunk) {
 
 async function loadWorldChunk(cx, cz) {
     const cached = await chunkDataCache.getChunk(cx, cz);
-    if (cached && cached.schema === 2) {
+    const cachedNatureModelsAvailable =
+        !cached?.natureBatches?.length || Boolean(natureAssets);
+    if (cached && cached.schema === 3 && cachedNatureModelsAvailable) {
         try {
             return createWorldChunkFromSnapshot(cx, cz, cached);
         } catch (error) {
@@ -1877,9 +2019,12 @@ function disposeWorldChunk(chunk) {
 
     // Release per-chunk instance buffers and every geometry allocated while
     // building this chunk. Shared world geometries/materials stay alive.
-    chunk.trees.dispose();
-    chunk.trunks.dispose();
-    chunk.rocks.dispose();
+    chunk.trees?.dispose();
+    chunk.trunks?.dispose();
+    chunk.rocks?.dispose();
+    for (const batch of chunk.natureBatches || []) {
+        for (const mesh of batch.meshes) mesh.dispose();
+    }
     chunk.grass.dispose();
     chunk.outcrops.geometry.dispose();
     chunk.lakeGeometry.dispose();
@@ -4637,6 +4782,16 @@ async function initializeGame() {
     setMinionCount(CONFIG.initialMinions);
     updateCamera();
     const loadingElement = document.getElementById("loading-message");
+    try {
+        if (loadingElement) loadingElement.textContent = "Loading nature models…";
+        natureAssets = await loadNatureModels(new GLTFLoader());
+        console.info("Nature models loaded for instanced world placement.", {
+            models: natureAssets.size
+        });
+    } catch (error) {
+        natureAssets = null;
+        console.warn("Nature model loading failed; using procedural vegetation fallback.", error);
+    }
     await prepareInitialWorld(loadingElement);
     if (loadingElement) loadingElement.classList.add("hidden");
     animate();
