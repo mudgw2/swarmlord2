@@ -2256,6 +2256,9 @@ let playerAnimationActions = new Map();
 let activePlayerAction = null;
 let playerModelLoaded = false;
 let playerVisualRoot = null;
+let playerModelRoot = null;
+let equippedOutfitMeshes = [];
+let peasantOutfitLoadPromise = null;
 
 const PLAYER_MODEL_PATHS = {
     human: {
@@ -2416,6 +2419,7 @@ async function loadPlayerModel() {
 
         player.add(visualRoot);
         playerVisualRoot = visualRoot;
+        playerModelRoot = model;
         playerFallback.visible = false;
 
         playerAnimationMixer = new THREE.AnimationMixer(model);
@@ -2445,6 +2449,7 @@ async function loadPlayerModel() {
         idleAction.play();
         activePlayerAction = idleAction;
         playerModelLoaded = true;
+        if (activeCharacter?.equipment?.outfit) void applyEquippedOutfit();
 
         console.info("Quaternius player character loaded.", {
             race: selection.race,
@@ -4454,6 +4459,8 @@ function saveActivePlayerCharacter() {
                 attributes: activeCharacter.attributes || {},
                 attributePoints: activeCharacter.attributePoints || 0,
                 specializationId: activeCharacter.specializationId || null,
+                inventory: Array.isArray(activeCharacter.inventory) ? activeCharacter.inventory : [],
+                equipment: activeCharacter.equipment || {},
                 stats: { maxMana: stats.maxMana, mana: stats.mana, maxHp: stats.maxHp, hp: stats.hp, attack: stats.attack, defense: stats.defense, speed: stats.speed }
             }));
         }
@@ -4506,6 +4513,118 @@ function escapeHtml(value) {
     })[char]);
 }
 
+function getInventoryItemName(item) {
+    if (!item) return "";
+    if (typeof item === "string") return item;
+    return String(item.name || item.title || item.label || item.id || "");
+}
+
+function getOutfitModelKey(item) {
+    const normalized = getInventoryItemName(item).toLowerCase().replace(/[_-]+/g, " ");
+    return normalized.includes("peasant") && normalized.includes("outfit")
+        ? "peasant-outfit"
+        : "";
+}
+
+async function applyEquippedOutfit() {
+    const outfit = activeCharacter?.equipment?.outfit;
+    if (!outfit || getOutfitModelKey(outfit) !== "peasant-outfit" || !playerModelRoot) return;
+
+    const selection = getPlayerModelSelection(activeCharacter);
+    if (selection.gender !== "male") return;
+
+    try {
+        if (!peasantOutfitLoadPromise) {
+            const modelUrl = new URL("../public/assets/models/outfits/Human_Male_Peasant_TEST.glb", import.meta.url);
+            peasantOutfitLoadPromise = new GLTFLoader().loadAsync(modelUrl.href);
+        }
+        const outfitAsset = await peasantOutfitLoadPromise;
+        if (!playerModelRoot || activeCharacter?.equipment?.outfit !== outfit) return;
+
+        const targetBones = new Map();
+        playerModelRoot.traverse(object => {
+            if (object.isBone && !targetBones.has(object.name)) targetBones.set(object.name, object);
+        });
+
+        outfitAsset.scene.updateMatrixWorld(true);
+        const sourceRootInverse = outfitAsset.scene.matrixWorld.clone().invert();
+        const additions = [];
+
+        outfitAsset.scene.traverse(sourceMesh => {
+            if (!sourceMesh.isSkinnedMesh || !/^Male_Peasant_(Arms|Body|Feet|Legs)$/i.test(sourceMesh.name)) return;
+
+            const bones = sourceMesh.skeleton.bones.map(bone => targetBones.get(bone.name));
+            if (bones.some(bone => !bone)) {
+                throw new Error("The player rig is missing one or more Peasant Outfit bones.");
+            }
+
+            const mesh = sourceMesh.clone(false);
+            mesh.skeleton = new THREE.Skeleton(
+                bones,
+                sourceMesh.skeleton.boneInverses.map(matrix => matrix.clone())
+            );
+            mesh.bind(mesh.skeleton, sourceMesh.bindMatrix.clone());
+
+            const relativeMatrix = sourceRootInverse.clone().multiply(sourceMesh.matrixWorld);
+            relativeMatrix.decompose(mesh.position, mesh.quaternion, mesh.scale);
+            mesh.updateMatrix();
+            mesh.castShadow = true;
+            mesh.receiveShadow = true;
+            mesh.frustumCulled = false;
+            mesh.userData.swarmlordEquippedOutfit = true;
+            additions.push(mesh);
+        });
+
+        if (!additions.length) throw new Error("No Peasant Outfit skinned meshes were found in the outfit model.");
+
+        for (const oldMesh of equippedOutfitMeshes) oldMesh.parent?.remove(oldMesh);
+        equippedOutfitMeshes = additions;
+        for (const mesh of additions) playerModelRoot.add(mesh);
+    } catch (error) {
+        console.error("Could not equip Peasant Outfit.", error);
+    }
+}
+
+function removeEquippedOutfit() {
+    for (const mesh of equippedOutfitMeshes) mesh.parent?.remove(mesh);
+    equippedOutfitMeshes = [];
+}
+
+function equipInventoryItem(slotIndex) {
+    if (!activeCharacter) return;
+    const inventory = Array.isArray(activeCharacter.inventory) ? activeCharacter.inventory : (activeCharacter.inventory = []);
+    const item = inventory[slotIndex];
+    if (!item || getOutfitModelKey(item) !== "peasant-outfit") return;
+
+    if (getPlayerModelSelection(activeCharacter).gender !== "male") {
+        window.alert("The Peasant Outfit currently supports the male character model only.");
+        return;
+    }
+
+    activeCharacter.equipment ||= {};
+    const previousOutfit = activeCharacter.equipment.outfit || null;
+    activeCharacter.equipment.outfit = item;
+    inventory[slotIndex] = previousOutfit;
+    saveActivePlayerCharacter();
+    renderCharacterScreen();
+    void applyEquippedOutfit();
+}
+
+function unequipOutfit() {
+    if (!activeCharacter?.equipment?.outfit) return;
+    const inventory = Array.isArray(activeCharacter.inventory) ? activeCharacter.inventory : (activeCharacter.inventory = []);
+    const emptySlot = Array.from({ length: 10 }, (_, index) => index).find(index => !inventory[index]);
+    if (emptySlot === undefined) {
+        window.alert("Your inventory is full. Make room before unequipping this outfit.");
+        return;
+    }
+    inventory[emptySlot] = activeCharacter.equipment.outfit;
+    delete activeCharacter.equipment.outfit;
+    saveActivePlayerCharacter();
+    removeEquippedOutfit();
+    renderCharacterScreen();
+}
+
 function renderCharacterScreen() {
     const character = activeCharacter || {};
     const stats = character.stats || {};
@@ -4545,7 +4664,22 @@ function renderCharacterScreen() {
     }
     if (inventory) {
         const slots = Array.isArray(character.inventory) ? character.inventory : [];
-        inventory.innerHTML = Array.from({length:10},(_,i) => '<div class="inventory-slot" data-slot="'+i+'"><small>'+(i+1)+'</small>'+(slots[i]?'<span>'+escapeHtml(slots[i].name||"Item")+'</span>':'<span class="slot-placeholder">EMPTY</span>')+'</div>').join("");
+        const equippedOutfit = character.equipment?.outfit;
+        const slotMarkup = Array.from({ length: 10 }, (_, index) => {
+            const item = slots[index];
+            const name = getInventoryItemName(item);
+            const canEquip = Boolean(item && getOutfitModelKey(item));
+            return '<div class="inventory-slot' + (item ? ' has-item' : '') + '" data-slot="' + index + '"><small>' + (index + 1) + '</small>' +
+                (item
+                    ? '<span>' + escapeHtml(name || "Item") + '</span>' + (canEquip ? '<button type="button" class="inventory-action" data-equip-slot="' + index + '">EQUIP</button>' : '')
+                    : '<span class="slot-placeholder">EMPTY</span>') +
+                '</div>';
+        }).join("");
+        const equipmentMarkup = '<div class="equipment-summary"><span>OUTFIT</span><strong>' +
+            (equippedOutfit ? escapeHtml(getInventoryItemName(equippedOutfit) || "Equipped") : 'None equipped') +
+            '</strong>' + (equippedOutfit ? '<button type="button" class="inventory-action inventory-unequip" data-unequip-outfit>UNEQUIP</button>' : '') +
+            '</div>';
+        inventory.innerHTML = slotMarkup + equipmentMarkup;
     }
 }
 function toggleCharacterScreen(force) {
@@ -4570,6 +4704,14 @@ document.getElementById("character-sheet-stats")?.addEventListener("click", even
     }
     const specializationButton = event.target.closest("[data-specialization]");
     if (specializationButton) chooseCharacterSpecialization(specializationButton.dataset.specialization);
+});
+document.getElementById("character-inventory")?.addEventListener("click", event => {
+    const equipButton = event.target.closest("[data-equip-slot]");
+    if (equipButton) {
+        equipInventoryItem(Number(equipButton.dataset.equipSlot));
+        return;
+    }
+    if (event.target.closest("[data-unequip-outfit]")) unequipOutfit();
 });
 document.getElementById("character-screen-close")?.addEventListener("click", () => toggleCharacterScreen(false));
 document.getElementById("character-screen")?.addEventListener("click", event => { if (event.target.id === "character-screen") toggleCharacterScreen(false); });
@@ -4964,6 +5106,8 @@ async function initializeGame() {
                     if (typeof progress.specializationId === "string" && progress.specializationId) {
                         activeCharacter.specializationId = progress.specializationId;
                     }
+                    if (Array.isArray(progress.inventory)) activeCharacter.inventory = progress.inventory;
+                    if (progress.equipment && typeof progress.equipment === "object") activeCharacter.equipment = { ...progress.equipment };
                     for (const key of ["maxHp", "hp", "attack", "defense", "speed"]) {
                         const value = progress.stats?.[key];
                         if (value !== null && value !== undefined && value !== "" && Number.isFinite(Number(value))) {
