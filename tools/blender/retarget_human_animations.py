@@ -133,13 +133,43 @@ def build_retargeted_action(scene, source_rig, target_rig, source_action, action
             for name in shared_names
         }
 
-        # Transfer the source bone's pose delta from its rest matrix onto the
-        # corresponding target rest matrix. The shared names and hierarchy
-        # have already been established by the asset inspection.
+        # Retarget each bone in its PARENT-LOCAL space. PoseBone.matrix and
+        # Bone.matrix_local are armature-space matrices, so directly applying
+        # an armature-space rest delta to every child compounds parent motion.
+        # Convert source rest/pose matrices to local space, transfer that local
+        # delta onto the target local rest matrix, then rebuild the target
+        # armature-space matrix from the already-retargeted parent.
         desired_matrices = {}
         for name in ordered_names:
-            delta = source_rest[name].inverted_safe() @ source_pose[name]
-            desired = target_rest[name] @ delta
+            source_bone = source_rig.data.bones[name]
+            target_bone = target_rig.data.bones[name]
+            source_parent = source_bone.parent
+            target_parent = target_bone.parent
+
+            if source_parent:
+                source_rest_local = (
+                    source_rest[source_parent.name].inverted_safe() @ source_rest[name]
+                )
+                source_pose_local = (
+                    source_pose[source_parent.name].inverted_safe() @ source_pose[name]
+                )
+            else:
+                source_rest_local = source_rest[name]
+                source_pose_local = source_pose[name]
+
+            if target_parent:
+                target_rest_local = (
+                    target_rest[target_parent.name].inverted_safe() @ target_rest[name]
+                )
+                target_parent_pose = desired_matrices[target_parent.name]
+            else:
+                target_rest_local = target_rest[name]
+                target_parent_pose = Matrix.Identity(4)
+
+            local_delta = source_rest_local.inverted_safe() @ source_pose_local
+            desired_local = target_rest_local @ local_delta
+            desired = target_parent_pose @ desired_local
+
             desired_matrices[name] = desired
             target_pose_bones[name].matrix = desired
 
