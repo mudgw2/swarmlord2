@@ -32,7 +32,7 @@ SOURCES = {
 }
 
 def clear_scene():
-    bpy.ops.object.select_all(action="SELECT)
+    bpy.ops.object.select_all(action="SELECT")
     bpy.ops.object.delete(use_global=False)
     for datablocks in (bpy.data.meshes, bpy.data.armatures, bpy.data.materials, bpy.data.images, bpy.data.cameras, bpy.data.lights):
         for block in list(datablocks):
