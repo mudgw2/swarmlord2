@@ -12,6 +12,8 @@
     "vertex_weights_modified": false,
     "vertex_groups_modified": false,
     "materials_modified": false,
+    "shape_key_relative_offsets_preserved": true,
+    "ear_displacement_applied_to_all_shape_keys": true,
     "non_ear_body_vertices_modified": false,
     "hair_or_eyes_modified": false
   },
@@ -99,7 +101,7 @@
     "Elf_Male_Horns"
   ],
   "ear_edit": {
-    "method": "Aggressive lateral reduction with strong outer-tip rounding.",
+    "method": "Ear-only displacement applied consistently to Basis and every morph target, with lateral reduction and vertical tip rounding.",
     "shortening_factor": 0.18,
     "tip_vertical_compression": 0.82,
     "edited_surface_islands": [
@@ -120,14 +122,14 @@
         },
         "bounds_after": {
           "min": [
-            0.0603274442255497,
+            0.06181914359331131,
             -0.012789402157068253,
-            1.644152045249939
+            1.6425974369049072
           ],
           "max": [
-            0.07609161734580994,
+            0.14939789474010468,
             0.0751049742102623,
-            1.7071442604064941
+            1.7268544435501099
           ]
         },
         "lateral_shortening_factor": 0.18,
@@ -153,14 +155,14 @@
         },
         "bounds_after": {
           "min": [
-            0.0603274442255497,
+            0.06181914359331131,
             -0.005560161080211401,
-            1.6450345516204834
+            1.6443458795547485
           ],
           "max": [
-            0.0759318470954895,
+            0.14851026237010956,
             0.0751049742102623,
-            1.7071613073349
+            1.7264890670776367
           ]
         },
         "lateral_shortening_factor": 0.18,
@@ -186,14 +188,14 @@
         },
         "bounds_after": {
           "min": [
-            -0.07609161734580994,
+            -0.14939789474010468,
             -0.012789402157068253,
-            1.644152045249939
+            1.6425974369049072
           ],
           "max": [
-            -0.0603274442255497,
+            -0.06181914359331131,
             0.0751049742102623,
-            1.7071442604064941
+            1.7268544435501099
           ]
         },
         "lateral_shortening_factor": 0.18,
@@ -219,14 +221,14 @@
         },
         "bounds_after": {
           "min": [
-            -0.0759318470954895,
+            -0.14851026237010956,
             -0.005560161080211401,
-            1.6450345516204834
+            1.6443458795547485
           ],
           "max": [
-            -0.0603274442255497,
+            -0.06181914359331131,
             0.0751049742102623,
-            1.7071613073349
+            1.7264890670776367
           ]
         },
         "lateral_shortening_factor": 0.18,
