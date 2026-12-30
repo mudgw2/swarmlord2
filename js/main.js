@@ -2123,6 +2123,9 @@ async function loadPlayerModel() {
         const scale = targetHeight / size.y;
         const visualRoot = new THREE.Group();
         visualRoot.scale.setScalar(scale);
+        // Quaternius character meshes face local -Z; player movement uses +Z as forward.
+        // Rotate the visual model only so W/north movement faces the direction of travel.
+        visualRoot.rotation.y = Math.PI;
         visualRoot.position.set(
             -center.x * scale,
             -bounds.min.y * scale,
