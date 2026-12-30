@@ -46,9 +46,8 @@ export function createCameraRelativeMovement({
             cameraForward.y = 0;
             cameraForward.normalize();
 
-            // Invert the camera-facing basis as a whole. This reverses both
-            // horizontal axes together, keeping W/S and A/D consistently paired.
-            cameraForward.negate();
+            // The camera looks from its elevated offset toward the player.
+            // Its ground-plane view direction is the forward movement direction.
             cameraRight.crossVectors(cameraForward, worldUp).normalize();
 
             moveVector.set(0, 0, 0);
