@@ -1,0 +1,146 @@
+import bpy
+import json
+import os
+import sys
+from mathutils import Vector
+
+def arg_value(name, default):
+    argv = sys.argv
+    if "--" not in argv:
+        return default
+    args = argv[argv.index("--") + 1:]
+    for i, value in enumerate(args):
+        if value == name and i + 1 < len(args):
+            return args[i + 1]
+    return default
+
+ROOT = os.path.abspath(arg_value("--root", os.path.dirname(os.path.dirname(os.path.dirname(__file__)))))
+OUTPUT = os.path.abspath(arg_value("--output", os.path.join(ROOT, "backups", "converted", "character_asset_report.json")))
+
+ASSETS = [
+    ("Human_Male", "backups/converted/Human_Male.glb"),
+    ("Human_Female", "backups/converted/Human_Female.glb"),
+    ("Elf_Male", "backups/Elf_Male.glb"),
+    ("Elf_Female", "backups/Elf_Female.glb"),
+    ("Orc_Male", "backups/Orc_Male.glb"),
+    ("Orc_Female", "backups/Orc_Female.glb"),
+    ("UAL1_Standard", "backups/UAL1_Standard.glb"),
+]
+
+def clear_scene():
+    bpy.ops.object.select_all(action="SELECT")
+    bpy.ops.object.delete(use_global=False)
+    for datablocks in (bpy.data.meshes, bpy.data.armatures, bpy.data.materials, bpy.data.images, bpy.data.actions):
+        for block in list(datablocks):
+            if block.users == 0:
+                datablocks.remove(block)
+
+def bone_tree(armature):
+    bones = armature.data.bones
+    return [
+        {
+            "name": bone.name,
+            "parent": bone.parent.name if bone.parent else None,
+            "use_deform": bool(bone.use_deform),
+        }
+        for bone in bones
+    ]
+
+def inspect_asset(label, relative_path):
+    path = os.path.join(ROOT, relative_path)
+    result = {"label": label, "path": relative_path, "exists": os.path.isfile(path)}
+    if not result["exists"]:
+        result["error"] = "File not found"
+        return result
+
+    clear_scene()
+    try:
+        bpy.ops.import_scene.gltf(filepath=path)
+    except Exception as exc:
+        result["error"] = "Import failed: " + str(exc)
+        return result
+
+    meshes = [obj for obj in bpy.context.scene.objects if obj.type == "MESH"]
+    armatures = [obj for obj in bpy.context.scene.objects if obj.type == "ARMATURE"]
+    result["mesh_count"] = len(meshes)
+    result["armature_count"] = len(armatures)
+    result["meshes"] = []
+    material_names = set()
+
+    for obj in meshes:
+        for material in obj.data.materials:
+            if material:
+                material_names.add(material.name)
+        result["meshes"].append({
+            "name": obj.name,
+            "vertices": len(obj.data.vertices),
+            "polygons": len(obj.data.polygons),
+            "materials": [m.name if m else None for m in obj.data.materials],
+            "vertex_groups": len(obj.vertex_groups),
+        })
+
+    result["materials"] = sorted(material_names)
+    result["actions"] = sorted({action.name for action in bpy.data.actions})
+
+    if armatures:
+        armature = armatures[0]
+        result["armature_name"] = armature.name
+        result["bone_count"] = len(armature.data.bones)
+        result["bones"] = bone_tree(armature)
+        result["armature_scale"] = [round(float(v), 6) for v in armature.scale]
+    else:
+        result["bone_count"] = 0
+        result["bones"] = []
+
+    bpy.context.view_layer.update()
+    bounds = []
+    for obj in meshes:
+        for corner in obj.bound_box:
+            bounds.append(obj.matrix_world @ Vector(corner))
+    if bounds:
+        mins = [min(v[i] for v in bounds) for i in range(3)]
+        maxs = [max(v[i] for v in bounds) for i in range(3)]
+        result["dimensions"] = [round(maxs[i] - mins[i], 5) for i in range(3)]
+        result["bounds_min"] = [round(v, 5) for v in mins]
+        result["bounds_max"] = [round(v, 5) for v in maxs]
+
+    return result
+
+report = {
+    "blender_version": bpy.app.version_string,
+    "assets": [inspect_asset(label, path) for label, path in ASSETS],
+}
+
+reference = next((a for a in report["assets"] if a["label"] == "UAL1_Standard" and a.get("bones")), None)
+if reference:
+    ref_signature = [(b["name"], b["parent"]) for b in reference["bones"]]
+    report["animation_compatibility"] = {}
+    for asset in report["assets"]:
+        if asset.get("bones"):
+            signature = [(b["name"], b["parent"]) for b in asset["bones"]]
+            report["animation_compatibility"][asset["label"]] = {
+                "matches_ual1_hierarchy_exactly": signature == ref_signature,
+                "bone_count_matches": len(signature) == len(ref_signature),
+            }
+
+os.makedirs(os.path.dirname(OUTPUT), exist_ok=True)
+with open(OUTPUT, "w", encoding="utf-8") as handle:
+    json.dump(report, handle, indent=2)
+
+print("\nCHARACTER ASSET INSPECTION")
+for asset in report["assets"]:
+    if asset.get("error"):
+        print("{}: {}".format(asset["label"], asset["error"]))
+    else:
+        print("{}: meshes={} armatures={} bones={} dimensions={} actions={}".format(
+            asset["label"],
+            asset.get("mesh_count", 0),
+            asset.get("armature_count", 0),
+            asset.get("bone_count", 0),
+            asset.get("dimensions"),
+            len(asset.get("actions", [])),
+        ))
+        compatibility = report.get("animation_compatibility", {}).get(asset["label"])
+        if compatibility:
+            print("  UAL1 exact hierarchy match: {}".format(compatibility["matches_ual1_hierarchy_exactly"]))
+print("Full report: {}".format(OUTPUT))
