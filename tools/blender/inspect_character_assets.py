@@ -118,9 +118,22 @@ if reference:
     for asset in report["assets"]:
         if asset.get("bones"):
             signature = [(b["name"], b["parent"]) for b in asset["bones"]]
+            name_to_parent = {name: parent for name, parent in signature}
+            ref_name_to_parent = {name: parent for name, parent in ref_signature}
+            missing = [name for name, parent in ref_signature if name not in name_to_parent]
+            extra = [name for name, parent in signature if name not in ref_name_to_parent]
+            parent_mismatches = [
+                {"bone": name, "asset_parent": name_to_parent[name], "ual1_parent": ref_name_to_parent[name]}
+                for name, parent in ref_signature
+                if name in name_to_parent and name_to_parent[name] != ref_name_to_parent[name]
+            ]
             report["animation_compatibility"][asset["label"]] = {
                 "matches_ual1_hierarchy_exactly": signature == ref_signature,
                 "bone_count_matches": len(signature) == len(ref_signature),
+                "missing_ual1_bones": missing,
+                "extra_asset_bones": extra,
+                "parent_mismatches": parent_mismatches,
+                "asset_bone_order_matches": signature == ref_signature,
             }
 
 os.makedirs(os.path.dirname(OUTPUT), exist_ok=True)
@@ -143,4 +156,9 @@ for asset in report["assets"]:
         compatibility = report.get("animation_compatibility", {}).get(asset["label"])
         if compatibility:
             print("  UAL1 exact hierarchy match: {}".format(compatibility["matches_ual1_hierarchy_exactly"]))
+            if not compatibility["matches_ual1_hierarchy_exactly"]:
+                print("  Missing UAL1 bones: {}".format(compatibility["missing_ual1_bones"]))
+                print("  Extra asset bones: {}".format(compatibility["extra_asset_bones"]))
+                print("  Parent mismatches: {}".format(compatibility["parent_mismatches"]))
+                print("  Bone order matches: {}".format(compatibility["asset_bone_order_matches"]))
 print("Full report: {}".format(OUTPUT))
