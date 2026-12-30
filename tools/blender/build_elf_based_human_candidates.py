@@ -38,10 +38,11 @@ ROOT = os.path.abspath(arg_value(
 SOURCE_DIR = os.path.join(ROOT, "public", "assets", "models", "races")
 OUTPUT_DIR = os.path.join(ROOT, "public", "assets", "models", "races")
 REPORT_DIR = os.path.join(ROOT, "reports", "character_humanization", "candidates")
-EAR_MIDPOINT_WIDTH_FACTOR = 0.50
-EAR_EDGE_WIDTH_FACTOR = 0.12
+EAR_MIDPOINT_WIDTH_FACTOR = 0.46
+EAR_EDGE_WIDTH_FACTOR = 0.10
 EAR_PROFILE_POWER = 1.00
-EAR_VERTICAL_SCALE = 0.86
+EAR_VERTICAL_SCALE = 0.90
+EAR_OUTER_CAP_COMPRESSION = 0.48
 EXPECTED_BONE_COUNT = 65
 
 CHARACTERS = {
@@ -256,9 +257,20 @@ def process_character(label, config):
             )
             original_outward = max(0.0, abs(original.x) - abs(anchor_x))
             target_x = anchor_x + side * original_outward * lateral_factor
+            # Round the outward ear tip by progressively compressing
+            # its vertical profile as vertices move away from the skull.
+            # This changes the silhouette at the outer cap instead of only
+            # scaling the whole pointed ear toward the head.
+            outward_t = max(
+                0.0,
+                min(1.0, original_outward / original_length)
+            )
+            outer_cap_factor = 1.0 - (
+                EAR_OUTER_CAP_COMPRESSION * (outward_t ** 2)
+            )
             target_z = original_center_z + (
                 original.z - original_center_z
-            ) * EAR_VERTICAL_SCALE
+            ) * EAR_VERTICAL_SCALE * outer_cap_factor
             displacement = Vector((
                 target_x - original.x,
                 0.0,
@@ -285,7 +297,8 @@ def process_character(label, config):
             "top_bottom_lateral_factor": EAR_EDGE_WIDTH_FACTOR,
             "profile_power": EAR_PROFILE_POWER,
             "vertical_scale": EAR_VERTICAL_SCALE,
-            "tip_profile": "Rounded human-ear remap: moderate lateral projection with a smooth oval taper and mildly reduced vertical span; root attachment remains fixed.",
+            "outer_cap_compression": EAR_OUTER_CAP_COMPRESSION,
+            "tip_profile": "Rounded outer-cap remap: vertical profile progressively compresses toward the outermost ear tip, retaining the root attachment and inner-ear detail.",
             "anchor_x": anchor_x,
             "center_z": original_center_z,
         })
@@ -374,11 +387,12 @@ def process_character(label, config):
         },
         "removed_horn_objects": removed_horn_names,
         "ear_edit": {
-            "method": "Rounded human-ear remap applied consistently to Basis and every morph target; moderate lateral projection, smooth oval taper, and mildly reduced vertical span while root attachment remains fixed.",
+            "method": "Rounded outer-cap remap applied consistently to Basis and every morph target; outer tip vertical profile compresses progressively toward the lateral edge while root attachment and inner-ear detail remain.",
             "midpoint_lateral_factor": EAR_MIDPOINT_WIDTH_FACTOR,
             "top_bottom_lateral_factor": EAR_EDGE_WIDTH_FACTOR,
             "profile_power": EAR_PROFILE_POWER,
             "vertical_scale": EAR_VERTICAL_SCALE,
+            "outer_cap_compression": EAR_OUTER_CAP_COMPRESSION,
             "edited_surface_islands": edited_components,
             "topology_guard": "Exactly two matching islands per side.",
         },
