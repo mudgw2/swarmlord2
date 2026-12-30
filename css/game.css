@@ -686,3 +686,52 @@ body.menu-open .help-hint { opacity:.25; }
 #character-creator-content .appearance-swatches{display:flex;flex-wrap:wrap;gap:12px;margin:10px 0}
 #character-creator-content .appearance-swatch{display:inline-flex;align-items:center;gap:7px;color:#c7cbbb;font-size:11px}
 #character-creator-content .appearance-swatch i{display:inline-block;width:18px;height:18px;border-radius:50%;background:#777;box-shadow:0 0 0 1px rgba(225,213,180,.35)}
+
+
+/* EQUIPPABLE CHARACTER OUTFITS */
+.inventory-slot.has-item {
+    padding: 20px 5px 6px;
+    gap: 6px;
+    text-align: center;
+}
+.inventory-slot.has-item > span {
+    max-width: 100%;
+    color: #eee8d8;
+    font-size: 10px;
+    line-height: 1.25;
+    overflow-wrap: anywhere;
+}
+.inventory-action {
+    padding: 5px 8px;
+    color: #fff1d0;
+    background: rgba(126,101,52,.55);
+    font-size: 8px;
+    letter-spacing: .1em;
+}
+.inventory-action:hover {
+    background: rgba(160,128,66,.8);
+}
+.equipment-summary {
+    grid-column: 1 / -1;
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    min-height: 30px;
+    padding: 8px 2px;
+    color: #aeb6a9;
+    font-size: 10px;
+}
+.equipment-summary > span {
+    color: #c9ad70;
+    font-size: 9px;
+    font-weight: 800;
+    letter-spacing: .14em;
+}
+.equipment-summary > strong {
+    flex: 1;
+    color: #eee8d8;
+    font-size: 11px;
+}
+.inventory-unequip {
+    margin-left: auto;
+}
