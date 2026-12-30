@@ -2062,6 +2062,7 @@ let playerAnimationActions = new Map();
 let activePlayerAction = null;
 let playerModelLoaded = false;
 let playerVisualRoot = null;
+let playerVisualBaseScale = 1;
 
 const PLAYER_MODEL_PATHS = {
     human: {
@@ -2123,6 +2124,7 @@ async function loadPlayerModel() {
         const scale = targetHeight / size.y;
         const visualRoot = new THREE.Group();
         visualRoot.scale.setScalar(scale);
+        playerVisualBaseScale = scale;
         // Quaternius character meshes face local -Z; player movement uses +Z as forward.
         // Rotate the visual model only so W/north movement faces the direction of travel.
         visualRoot.rotation.y = Math.PI;
@@ -3600,6 +3602,11 @@ function updatePlayerStamina(delta, moving) {
 
     currentPlayerMoveSpeed = CONFIG.playerSpeed
         * (playerIsCrouching ? 0.45 : (playerIsSprinting ? 1.65 : 1));
+
+    // Compress the visual model vertically while crouched, keeping its feet grounded.
+    if (playerVisualRoot) {
+        playerVisualRoot.scale.y = playerVisualBaseScale * (playerIsCrouching ? 0.62 : 1);
+    }
 }
 
 function isFormElementFocused() {
