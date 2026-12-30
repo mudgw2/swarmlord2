@@ -113,22 +113,22 @@ report = {
 
 reference = next((a for a in report["assets"] if a["label"] == "UAL1_Standard" and a.get("bones")), None)
 if reference:
-    reference["_armature"] = next(
-        (obj for obj in bpy.context.scene.objects if obj.type == "ARMATURE"), None
-    )
-    # Reload the reference rig so its rest matrices are available during comparison.
     clear_scene()
     bpy.ops.import_scene.gltf(filepath=os.path.join(ROOT, "backups/UAL1_Standard.glb"))
-    reference["_armature"] = next(
+    ref_armature = next(
         (obj for obj in bpy.context.scene.objects if obj.type == "ARMATURE"), None
     )
+    ref_bone_matrices = {
+        bone.name: [[float(ref_armature.data.bones[bone.name].matrix_local[r][c]) for c in range(4)] for r in range(4)]
+        for bone in ref_armature.data.bones
+    }
     ref_signature = [(b["name"], b["parent"]) for b in reference["bones"]]
     report["animation_compatibility"] = {}
     for asset in report["assets"]:
         if asset.get("bones"):
             clear_scene()
             bpy.ops.import_scene.gltf(filepath=os.path.join(ROOT, asset["path"]))
-            asset["_armature"] = next(
+            asset_armature = next(
                 (obj for obj in bpy.context.scene.objects if obj.type == "ARMATURE"), None
             )
             signature = [(b["name"], b["parent"]) for b in asset["bones"]]
@@ -141,13 +141,11 @@ if reference:
                 for name, parent in ref_signature
                 if name in name_to_parent and name_to_parent[name] != ref_name_to_parent[name]
             ]
-            ref_bones = {bone.name: bone for bone in reference["_armature"].data.bones}
-            asset_bones = {bone.name: bone for bone in asset["_armature"].data.bones}
+            asset_bones = {bone.name: bone for bone in asset_armature.data.bones}
             rest_pose_differences = []
-            for bone_name in ref_bones:
+            for bone_name, ref_matrix in ref_bone_matrices.items():
                 if bone_name not in asset_bones:
                     continue
-                ref_matrix = ref_bones[bone_name].matrix_local
                 asset_matrix = asset_bones[bone_name].matrix_local
                 max_delta = max(
                     abs(ref_matrix[row][col] - asset_matrix[row][col])
