@@ -68,7 +68,17 @@ def rest_pose_comparison(base, outfit):
         b = outfit.data.bones[name].matrix_local
         delta = max(abs(a[row][col] - b[row][col]) for row in range(4) for col in range(4))
         max_delta = max(max_delta, delta)
-        per_bone.append({"bone": name, "max_matrix_delta": round(float(delta), 8)})
+        translation_delta = (a.translation - b.translation).length
+        rotation_delta = a.to_quaternion().rotation_difference(b.to_quaternion()).angle
+        scale_a, scale_b = a.to_scale(), b.to_scale()
+        scale_delta = max(abs(scale_a[i] - scale_b[i]) for i in range(3))
+        per_bone.append({
+            "bone": name,
+            "max_matrix_delta": round(float(delta), 8),
+            "translation_delta": round(float(translation_delta), 8),
+            "rotation_delta_degrees": round(float(rotation_delta * 57.295779513), 6),
+            "scale_delta": round(float(scale_delta), 8)
+        })
     return {
         "same_bone_names": base_names == outfit_names,
         "same_hierarchy": hierarchy(base) == hierarchy(outfit),
@@ -80,18 +90,57 @@ def rest_pose_comparison(base, outfit):
         "per_bone_rest_matrix_deltas": per_bone
     }
 
-def action_bone_names(action):
-    names = set()
-    # Blender legacy actions expose fcurves; layered actions may not.
+def action_channelbags(action):
+    """Return all F-curves and their owning slots for legacy or layered actions."""
+    result = []
     try:
-        curves = list(action.fcurves)
+        for curve in action.fcurves:
+            result.append((curve, None))
     except Exception:
-        curves = []
-    for curve in curves:
+        pass
+    try:
+        for layer in action.layers:
+            for strip in layer.strips:
+                for bag in strip.channelbags:
+                    for curve in bag.fcurves:
+                        result.append((curve, bag.slot))
+    except Exception:
+        pass
+    # Avoid duplicate curves if a Blender version exposes both interfaces.
+    unique = {}
+    for curve, slot in result:
+        key = curve.as_pointer()
+        unique[key] = (curve, slot)
+    return list(unique.values())
+
+def action_channels(action):
+    names = set()
+    records = []
+    for curve, slot in action_channelbags(action):
         match = re.search(r'pose\\.bones\\["([^"]+)"\\]', curve.data_path)
         if match:
             names.add(match.group(1))
-    return names, len(curves)
+        records.append({
+            "data_path": curve.data_path,
+            "array_index": curve.array_index,
+            "slot": slot.identifier if slot else None,
+            "slot_target_id_type": slot.target_id_type if slot else None
+        })
+    return names, records
+
+def slot_for_action(action, preferred_slot=None):
+    bags = action_channelbags(action)
+    slots = [slot for _, slot in bags if slot is not None]
+    if preferred_slot is not None:
+        for slot in slots:
+            if slot.identifier == preferred_slot.identifier:
+                return slot
+    if slots:
+        return slots[0]
+    try:
+        return next((slot for slot in action.slots if slot.target_id_type == "OBJECT"), None)
+    except Exception:
+        return None
 
 def bounds_for_meshes(meshes):
     depsgraph = bpy.context.evaluated_depsgraph_get()
@@ -114,24 +163,29 @@ def bounds_for_meshes(meshes):
         "max": [round(float(max(p[i] for p in points)), 6) for i in range(3)]
     }
 
-def sample_action(action, armature, meshes, sample_count):
-    names, curve_count = action_bone_names(action)
+def sample_action(action, armature, meshes, sample_count, preferred_slot=None):
+    names, channel_records = action_channels(action)
     rig_names = set(armature.data.bones.keys())
     missing = sorted(names - rig_names)
+    slot = slot_for_action(action, preferred_slot)
     if not names or missing:
         return {
             "status": "not_applied",
-            "reason": "No readable legacy bone curves" if not names else "Action references bones absent from this rig",
-            "curve_count": curve_count,
+            "reason": "No readable bone F-curves in legacy or layered action data" if not names else "Action references bones absent from this rig",
+            "channel_count": len(channel_records),
             "action_bones": sorted(names),
-            "missing_action_bones": missing
+            "missing_action_bones": missing,
+            "available_slot": slot.identifier if slot else None
         }
+    if slot is None:
+        return {"status": "not_applied", "reason": "No Action Slot found for this animation", "channel_count": len(channel_records)}
     if not armature.animation_data:
         armature.animation_data_create()
     try:
         armature.animation_data.action = action
+        armature.animation_data.action_slot = slot
     except Exception as exc:
-        return {"status": "not_applied", "reason": "Blender rejected direct action assignment: " + str(exc), "curve_count": curve_count}
+        return {"status": "not_applied", "reason": "Blender rejected action or slot assignment: " + str(exc), "channel_count": len(channel_records), "slot": slot.identifier}
     scene = bpy.context.scene
     start = int(action.frame_range[0])
     end = int(action.frame_range[1])
@@ -144,15 +198,14 @@ def sample_action(action, armature, meshes, sample_count):
         scene.frame_set(frame)
         bpy.context.view_layer.update()
         samples.append({"frame": frame, "bounds": bounds_for_meshes(meshes)})
-    changed = False
     valid_bounds = [item["bounds"] for item in samples if item["bounds"]]
-    if len(valid_bounds) >= 2:
-        changed = any(valid_bounds[0] != item for item in valid_bounds[1:])
+    changed = len(valid_bounds) >= 2 and any(valid_bounds[0] != item for item in valid_bounds[1:])
     return {
         "status": "sampled",
-        "curve_count": curve_count,
+        "channel_count": len(channel_records),
         "action_bone_count": len(names),
         "matched_action_bones": len(names & rig_names),
+        "slot": slot.identifier,
         "frame_range": [start, end],
         "samples": samples,
         "mesh_bounds_changed": changed
@@ -282,19 +335,30 @@ def main():
         "bone_count": len(rig.data.bones),
         "bone_names": sorted(rig.data.bones.keys()),
         "same_bone_names_as_character": set(rig.data.bones.keys()) == set(base_rig.data.bones.keys()),
-        "same_hierarchy_as_character": hierarchy(rig) == base_hierarchy
+        "same_hierarchy_as_character": hierarchy(rig) == base_hierarchy,
+        "assigned_action": rig.animation_data.action.name if rig.animation_data and rig.animation_data.action else None,
+        "assigned_slot": rig.animation_data.action_slot.identifier if rig.animation_data and rig.animation_data.action_slot else None
     } for rig in animation_rigs]
+
+    # The glTF importer normally assigns each clip to its source armature and
+    # slot. Reuse that exact slot when applying the action to the two test rigs.
+    source_slots = {}
+    for rig in animation_rigs:
+        if rig.animation_data and rig.animation_data.action and rig.animation_data.action_slot:
+            source_slots[rig.animation_data.action.name] = rig.animation_data.action_slot
 
     action_reports = []
     for action in actions:
-        names, curve_count = action_bone_names(action)
-        base_result = sample_action(action, base_rig, base_meshes, args.samples)
-        outfit_result = sample_action(action, outfit_rig, outfit_meshes, args.samples)
+        names, channel_records = action_channels(action)
+        preferred_slot = source_slots.get(action.name)
+        base_result = sample_action(action, base_rig, base_meshes, args.samples, preferred_slot)
+        outfit_result = sample_action(action, outfit_rig, outfit_meshes, args.samples, preferred_slot)
         action_reports.append({
             "action": action.name,
             "frame_range": [float(action.frame_range[0]), float(action.frame_range[1])],
-            "legacy_curve_count": curve_count,
+            "channel_count": len(channel_records),
             "bone_channels": sorted(names),
+            "channel_examples": channel_records[:12],
             "base_character": base_result,
             "outfit": outfit_result
         })
@@ -312,7 +376,7 @@ def main():
         "animation_library_armatures": animation_rig_records,
         "animation_actions": action_reports,
         "limitations": [
-            "Animation actions without readable legacy F-curves are reported as not_applied; layered Blender actions require separate slot-aware handling.",
+            "Actions are inspected through both legacy F-curves and Blender layered Action channelbags, and assigned with their Action Slots.",
             "Changing evaluated mesh bounds demonstrates deformation, but does not replace visual review of every sampled pose.",
             "The audit does not modify source assets, bind meshes, or change skeletons."
         ]
