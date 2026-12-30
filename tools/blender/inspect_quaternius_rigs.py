@@ -37,15 +37,17 @@ ROOT = os.path.abspath(arg_value(
 ))
 OUTPUT = os.path.abspath(arg_value(
     "--output",
-    os.path.join(ROOT, "backups", "converted", "quaternius_rig_comparison.json")
+    os.path.join(ROOT, "reports", "quaternius_rig_comparison.json")
 ))
 
 ASSETS = [
-    ("GodotUE_Human_Male", "backups/Godot - UE/Superhero_Male_FullBody.gltf"),
-    ("GodotUE_Human_Female", "backups/Godot - UE/Superhero_Female_FullBody.gltf"),
-    ("Converted_Human_Male", "backups/converted/Human_Male.glb"),
-    ("Converted_Human_Female", "backups/converted/Human_Female.glb"),
-    ("UAL1_Standard", "backups/UAL1_Standard.glb"),
+    ("Human_Male", "public/assets/models/races/Human_Male.glb"),
+    ("Human_Female", "public/assets/models/races/Human_Female.glb"),
+    ("Elf_Male", "public/assets/models/races/Elf_Male.glb"),
+    ("Elf_Female", "public/assets/models/races/Elf_Female.glb"),
+    ("Orc_Male", "public/assets/models/races/Orc_Male.glb"),
+    ("Orc_Female", "public/assets/models/races/Orc_Female.glb"),
+    ("UAL1_Standard", "public/assets/models/animations/UAL1_Standard.glb"),
 ]
 
 
