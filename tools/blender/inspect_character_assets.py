@@ -15,16 +15,16 @@ def arg_value(name, default):
     return default
 
 ROOT = os.path.abspath(arg_value("--root", os.path.dirname(os.path.dirname(os.path.dirname(__file__)))))
-OUTPUT = os.path.abspath(arg_value("--output", os.path.join(ROOT, "backups", "converted", "character_asset_report.json")))
+OUTPUT = os.path.abspath(arg_value("--output", os.path.join(ROOT, "reports", "character_asset_report.json")) )
 
 ASSETS = [
-    ("Human_Male", "backups/converted/Human_Male.glb"),
-    ("Human_Female", "backups/converted/Human_Female.glb"),
-    ("Elf_Male", "backups/Elf_Male.glb"),
-    ("Elf_Female", "backups/Elf_Female.glb"),
-    ("Orc_Male", "backups/Orc_Male.glb"),
-    ("Orc_Female", "backups/Orc_Female.glb"),
-    ("UAL1_Standard", "backups/UAL1_Standard.glb"),
+    ("Human_Male", "public/assets/models/races/Human_Male.glb"),
+    ("Human_Female", "public/assets/models/races/Human_Female.glb"),
+    ("Elf_Male", "public/assets/models/races/Elf_Male.glb"),
+    ("Elf_Female", "public/assets/models/races/Elf_Female.glb"),
+    ("Orc_Male", "public/assets/models/races/Orc_Male.glb"),
+    ("Orc_Female", "public/assets/models/races/Orc_Female.glb"),
+    ("UAL1_Standard", "public/assets/models/animations/UAL1_Standard.glb"),
 ]
 
 def clear_scene():
