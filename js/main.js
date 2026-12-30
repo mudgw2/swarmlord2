@@ -2057,25 +2057,56 @@ for (const side of [-1, 1]) {
 }
 
 let playerAnimationMixer = null;
-let playerIdleAction = null;
-let playerMoveAction = null;
+let playerAnimationLibrary = null;
+let playerAnimationActions = new Map();
 let activePlayerAction = null;
 let playerModelLoaded = false;
+let playerVisualRoot = null;
+
+const PLAYER_MODEL_PATHS = {
+    human: {
+        male: "../backups/converted/Human_Male.glb",
+        female: "../backups/converted/Human_Female.glb"
+    },
+    elf: {
+        male: "../backups/Elf_Male.glb",
+        female: "../backups/Elf_Female.glb"
+    },
+    orc: {
+        male: "../backups/Orc_Male.glb",
+        female: "../backups/Orc_Female.glb"
+    }
+};
+
+function getPlayerModelSelection(character) {
+    const raceId = String(character?.raceId || "human").toLowerCase();
+    const race = PLAYER_MODEL_PATHS[raceId] ? raceId : "human";
+    const genderValue = String(
+        character?.genderId || character?.gender || character?.sex || "male"
+    ).toLowerCase();
+    const gender = ["female", "f", "woman"].includes(genderValue) ? "female" : "male";
+    return { race, gender, path: PLAYER_MODEL_PATHS[race][gender] };
+}
 
 async function loadPlayerModel() {
     const loader = new GLTFLoader();
-    const modelUrl = new URL("../backups/Elf_Male.glb", import.meta.url);
+    const selection = getPlayerModelSelection(activeCharacter);
+    const modelUrl = new URL(selection.path, import.meta.url);
     const animationUrl = new URL("../backups/UAL1_Standard.glb", import.meta.url);
 
     try {
+        // The animation source is loaded once and shared by the selected player model.
         const [modelAsset, animationAsset] = await Promise.all([
             loader.loadAsync(modelUrl.href),
-            loader.loadAsync(animationUrl.href)
+            playerAnimationLibrary
+                ? Promise.resolve(playerAnimationLibrary)
+                : loader.loadAsync(animationUrl.href)
         ]);
 
         if (!modelAsset.scene || !animationAsset.animations?.length) {
-            throw new Error("The character model or animation library is missing required GLTF data.");
+            throw new Error("The selected character or UAL1 animation library is missing required GLTF data.");
         }
+        playerAnimationLibrary = animationAsset;
 
         const model = modelAsset.scene;
         model.updateMatrixWorld(true);
@@ -2084,10 +2115,10 @@ async function loadPlayerModel() {
         const center = bounds.getCenter(new THREE.Vector3());
 
         if (!Number.isFinite(size.y) || size.y <= 0.01) {
-            throw new Error("The Elf model has invalid dimensions.");
+            throw new Error(selection.race + " " + selection.gender + " model has invalid dimensions.");
         }
 
-        // Normalize the imported character to the existing two-world-unit player height.
+        // Normalize all six source models to the same two-world-unit player height.
         const targetHeight = 2.0;
         const scale = targetHeight / size.y;
         const visualRoot = new THREE.Group();
@@ -2104,50 +2135,71 @@ async function loadPlayerModel() {
             object.castShadow = true;
             object.receiveShadow = true;
             object.frustumCulled = true;
+            if (object.material) {
+                const materials = Array.isArray(object.material) ? object.material : [object.material];
+                for (const material of materials) {
+                    if ("side" in material) material.side = THREE.DoubleSide;
+                }
+            }
         });
 
         player.add(visualRoot);
+        playerVisualRoot = visualRoot;
         playerFallback.visible = false;
 
         playerAnimationMixer = new THREE.AnimationMixer(model);
-        const findClip = name => animationAsset.animations.find(clip => clip.name === name);
-        const idleClip = findClip("Idle_Loop");
-        const moveClip = findClip("Jog_Fwd_Loop") || findClip("Walk_Loop");
-
-        if (!idleClip || !moveClip) {
-            throw new Error("The animation library does not contain the required idle and locomotion clips.");
+        playerAnimationActions.clear();
+        for (const clip of animationAsset.animations) {
+            playerAnimationActions.set(clip.name, playerAnimationMixer.clipAction(clip));
         }
 
-        playerIdleAction = playerAnimationMixer.clipAction(idleClip);
-        playerMoveAction = playerAnimationMixer.clipAction(moveClip);
-        playerIdleAction.play();
-        activePlayerAction = playerIdleAction;
+        const idleAction = playerAnimationActions.get("Idle_Loop");
+        const walkAction = playerAnimationActions.get("Walk_Loop");
+        const jogAction = playerAnimationActions.get("Jog_Fwd_Loop");
+        if (!idleAction || (!walkAction && !jogAction)) {
+            throw new Error("UAL1 is missing the required idle or locomotion animations.");
+        }
+
+        idleAction.play();
+        activePlayerAction = idleAction;
         playerModelLoaded = true;
 
-        console.info("Quaternius human character loaded.", {
-            height: Number(size.y.toFixed(3)),
+        console.info("Quaternius player character loaded.", {
+            race: selection.race,
+            gender: selection.gender,
+            source: selection.path,
+            sourceHeight: Number(size.y.toFixed(3)),
             normalizedHeight: targetHeight,
-            animations: animationAsset.animations.length,
-            idle: idleClip.name,
-            movement: moveClip.name
+            animationClips: animationAsset.animations.length,
+            locomotion: [walkAction?.getClip().name, jogAction?.getClip().name].filter(Boolean)
         });
     } catch (error) {
-        console.error("Quaternius human character failed to load; using the fallback player model.", error);
+        console.error("Quaternius player character failed to load; using the fallback player model.", error);
     }
 }
 
 function updatePlayerAnimation(delta) {
     if (!playerAnimationMixer || !playerModelLoaded) return;
 
-    const nextAction = playerIsMoving ? playerMoveAction : playerIdleAction;
+    const walkAction = playerAnimationActions.get("Walk_Loop");
+    const jogAction = playerAnimationActions.get("Jog_Fwd_Loop");
+    const idleAction = playerAnimationActions.get("Idle_Loop");
+    const useJog = CONFIG.playerSpeed >= 7.5 && Boolean(jogAction);
+    const nextAction = playerIsMoving
+        ? (useJog ? jogAction : (walkAction || jogAction))
+        : idleAction;
+
     if (nextAction && nextAction !== activePlayerAction) {
-        nextAction.reset().fadeIn(0.2).play();
+        nextAction.reset().setEffectiveTimeScale(1).setEffectiveWeight(1).fadeIn(0.2).play();
         activePlayerAction?.fadeOut(0.2);
         activePlayerAction = nextAction;
     }
 
-    if (playerMoveAction && playerIsMoving) {
-        playerMoveAction.timeScale = THREE.MathUtils.clamp(CONFIG.playerSpeed / 6.5, 0.75, 1.65);
+    if (activePlayerAction && playerIsMoving) {
+        const baseSpeed = activePlayerAction === jogAction ? 6.5 : 3.5;
+        activePlayerAction.timeScale = THREE.MathUtils.clamp(CONFIG.playerSpeed / baseSpeed, 0.75, 1.65);
+    } else if (activePlayerAction) {
+        activePlayerAction.timeScale = 1;
     }
 
     playerAnimationMixer.update(delta);
