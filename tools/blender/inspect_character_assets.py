@@ -143,18 +143,28 @@ if reference:
             ]
             asset_bones = {bone.name: bone for bone in asset_armature.data.bones}
             rest_pose_differences = []
-            for bone_name, ref_matrix in ref_bone_matrices.items():
+            rest_orientation_differences = []
+            for bone_name, ref_matrix_values in ref_bone_matrices.items():
                 if bone_name not in asset_bones:
                     continue
                 asset_matrix = asset_bones[bone_name].matrix_local
+                ref_matrix = __import__("mathutils").Matrix(ref_matrix_values)
                 max_delta = max(
-                    abs(ref_matrix[row][col] - asset_matrix[row][col])
+                    abs(ref_matrix_values[row][col] - asset_matrix[row][col])
                     for row in range(4) for col in range(4)
                 )
+                ref_rotation = ref_matrix.to_3x3().normalized().to_quaternion()
+                asset_rotation = asset_matrix.to_3x3().normalized().to_quaternion()
+                angle_delta = ref_rotation.rotation_difference(asset_rotation).angle
                 if max_delta > 0.0001:
                     rest_pose_differences.append({
                         "bone": bone_name,
                         "max_matrix_delta": round(max_delta, 6),
+                    })
+                if angle_delta > 0.001:
+                    rest_orientation_differences.append({
+                        "bone": bone_name,
+                        "rotation_difference_degrees": round(angle_delta * 57.295779513, 4),
                     })
             report["animation_compatibility"][asset["label"]] = {
                 "matches_ual1_hierarchy_exactly": signature == ref_signature,
@@ -167,6 +177,8 @@ if reference:
                 "first_ual1_bones": [name for name, parent in ref_signature[:20]],
                 "rest_pose_difference_count": len(rest_pose_differences),
                 "rest_pose_differences_sample": rest_pose_differences[:20],
+                "rest_orientation_difference_count": len(rest_orientation_differences),
+                "rest_orientation_differences_sample": rest_orientation_differences[:20],
             }
 
 os.makedirs(os.path.dirname(OUTPUT), exist_ok=True)
@@ -196,4 +208,6 @@ for asset in report["assets"]:
                 print("  Bone order matches: {}".format(compatibility["asset_bone_order_matches"]))
                 print("  Rest-pose matrix differences: {}".format(compatibility["rest_pose_difference_count"]))
                 print("  First differing rest-pose bones: {}".format(compatibility["rest_pose_differences_sample"][:8]))
+                print("  Bones with rest-orientation differences: {}".format(compatibility["rest_orientation_difference_count"]))
+                print("  First differing bone orientations: {}".format(compatibility["rest_orientation_differences_sample"][:8]))
 print("Full report: {}".format(OUTPUT))
