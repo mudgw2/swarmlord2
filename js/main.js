@@ -164,6 +164,7 @@ let activeCharacter = null;
 let minionDefinitions = { types: [] };
 let playerClasses = { classes: [] };
 let playerRaces = { races: [] };
+let itemCatalogue = { items: [] };
 let minionSimulationFrame = 0;
 let nextMinionWaterRippleTime = 0;
 let swarmCommand = { mode: "follow", x: 0, z: 0, target: null };
@@ -2283,6 +2284,10 @@ function getPlayerModelSelection(character) {
 async function loadPlayerModel() {
     const loader = new GLTFLoader();
     const selection = getPlayerModelSelection(activeCharacter);
+    const equippedOutfit = getEquippedOutfitDefinition(activeCharacter);
+    if (equippedOutfit && selection.race === "human" && selection.gender === "male") {
+        selection.path = equippedOutfit.modelPath;
+    }
     const modelUrl = new URL(selection.path, import.meta.url);
     const animationUrl = new URL("../public/assets/models/animations/UAL1_Standard.glb", import.meta.url);
 
@@ -3773,6 +3778,7 @@ document.getElementById("menu-character")?.addEventListener("click", () => {
             startingQuantity: Math.max(0, Number(role.startingQuantity) || 0),
             secondaryMinions: [],
             inventory: Array.from({ length: 10 }, () => null),
+            equipment: {},
             startingSkills: Array.isArray(role.startingSkills) ? [...role.startingSkills] : [],
             createdAt: new Date().toISOString()
         };
@@ -4383,6 +4389,8 @@ function saveActivePlayerCharacter() {
                 attributes: activeCharacter.attributes || {},
                 attributePoints: activeCharacter.attributePoints || 0,
                 specializationId: activeCharacter.specializationId || null,
+                inventory: Array.isArray(activeCharacter.inventory) ? activeCharacter.inventory : [],
+                equipment: activeCharacter.equipment || {},
                 stats: { maxMana: stats.maxMana, mana: stats.mana, maxHp: stats.maxHp, hp: stats.hp, attack: stats.attack, defense: stats.defense, speed: stats.speed }
             }));
         }
@@ -4435,6 +4443,57 @@ function escapeHtml(value) {
     })[char]);
 }
 
+function getEquippedOutfitDefinition(character) {
+    const equipped = character?.equipment?.chest;
+    if (!equipped) return null;
+    const itemId = typeof equipped === "string" ? equipped : equipped.itemId;
+    return (itemCatalogue.items || []).find(item => item.id === itemId && item.category === "outfit") || null;
+}
+
+function initializeCharacterEquipment() {
+    if (!activeCharacter) return;
+    activeCharacter.inventory = Array.isArray(activeCharacter.inventory)
+        ? activeCharacter.inventory.slice(0, 10)
+        : [];
+    while (activeCharacter.inventory.length < 10) activeCharacter.inventory.push(null);
+    activeCharacter.equipment = activeCharacter.equipment && typeof activeCharacter.equipment === "object"
+        ? activeCharacter.equipment
+        : {};
+    const starter = (itemCatalogue.items || []).find(item => item.id === "peasant_outfit_male");
+    if (starter && !activeCharacter.inventory.some(entry => entry && (entry.itemId || entry.id) === starter.id)) {
+        const existing = activeCharacter.inventory.findIndex(entry => entry === null);
+        if (existing >= 0) activeCharacter.inventory[existing] = { itemId: starter.id, instanceId: "starter-" + starter.id, name: starter.name };
+    }
+    saveActivePlayerCharacter();
+}
+
+function equipInventoryItem(slotIndex) {
+    if (!activeCharacter) return;
+    const entry = activeCharacter.inventory?.[slotIndex];
+    if (!entry) return;
+    const itemId = typeof entry === "string" ? entry : (entry.itemId || entry.id);
+    const item = (itemCatalogue.items || []).find(candidate => candidate.id === itemId);
+    if (!item || !item.equipmentSlot) return;
+    if (item.id === "peasant_outfit_male") {
+        const selection = getPlayerModelSelection(activeCharacter);
+        if (selection.race !== "human" || selection.gender !== "male") {
+            window.alert("The first Peasant outfit build currently supports Human Male characters only.");
+            return;
+        }
+    }
+    activeCharacter.equipment ||= {};
+    activeCharacter.equipment[item.equipmentSlot] = { itemId: item.id, instanceId: entry.instanceId || item.id };
+    saveActivePlayerCharacter();
+    window.location.reload();
+}
+
+function unequipInventorySlot(equipmentSlot) {
+    if (!activeCharacter?.equipment?.[equipmentSlot]) return;
+    delete activeCharacter.equipment[equipmentSlot];
+    saveActivePlayerCharacter();
+    window.location.reload();
+}
+
 function renderCharacterScreen() {
     const character = activeCharacter || {};
     const stats = character.stats || {};
@@ -4472,9 +4531,23 @@ function renderCharacterScreen() {
             '<div class="attribute-allocation"><header><strong>ATTRIBUTE POINTS</strong><b>'+character.attributePoints+'</b></header><p>Gain 3 points each level. Spend them to permanently improve your character.</p>'+attributeCards+'</div>' +
             specializationPanel;
     }
+    const equipmentPanel = document.getElementById("character-equipment");
+    if (equipmentPanel) {
+        const equippedOutfit = getEquippedOutfitDefinition(character);
+        equipmentPanel.innerHTML = '<div class="equipment-slot"><span>CHEST / OUTFIT</span><strong>' +
+            (equippedOutfit ? escapeHtml(equippedOutfit.name) : 'EMPTY') +
+            '</strong>' + (equippedOutfit ? '<button type="button" data-unequip-slot="chest">UNEQUIP</button>' : '') + '</div>';
+    }
     if (inventory) {
         const slots = Array.isArray(character.inventory) ? character.inventory : [];
-        inventory.innerHTML = Array.from({length:10},(_,i) => '<div class="inventory-slot" data-slot="'+i+'"><small>'+(i+1)+'</small>'+(slots[i]?'<span>'+escapeHtml(slots[i].name||"Item")+'</span>':'<span class="slot-placeholder">EMPTY</span>')+'</div>').join("");
+        inventory.innerHTML = Array.from({length:10},(_,i) => {
+            const entry = slots[i];
+            const itemId = typeof entry === "string" ? entry : (entry?.itemId || entry?.id);
+            const item = (itemCatalogue.items || []).find(candidate => candidate.id === itemId);
+            return '<div class="inventory-slot" data-slot="'+i+'"><small>'+(i+1)+'</small>' +
+                (item ? '<strong>'+escapeHtml(item.name)+'</strong><button type="button" data-equip-slot="'+i+'" '+(item.equipmentSlot ? '' : 'disabled')+'>'+(character.equipment?.[item.equipmentSlot]?.itemId === item.id ? 'EQUIPPED' : 'EQUIP')+'</button>' : '<span class="slot-placeholder">EMPTY</span>') +
+                '</div>';
+        }).join("");
     }
 }
 function toggleCharacterScreen(force) {
@@ -4499,6 +4572,14 @@ document.getElementById("character-sheet-stats")?.addEventListener("click", even
     }
     const specializationButton = event.target.closest("[data-specialization]");
     if (specializationButton) chooseCharacterSpecialization(specializationButton.dataset.specialization);
+});
+document.getElementById("character-inventory")?.addEventListener("click", event => {
+    const button = event.target.closest("[data-equip-slot]");
+    if (button) equipInventoryItem(Number(button.dataset.equipSlot));
+});
+document.getElementById("character-equipment")?.addEventListener("click", event => {
+    const button = event.target.closest("[data-unequip-slot]");
+    if (button) unequipInventorySlot(button.dataset.unequipSlot);
 });
 document.getElementById("character-screen-close")?.addEventListener("click", () => toggleCharacterScreen(false));
 document.getElementById("character-screen")?.addEventListener("click", event => { if (event.target.id === "character-screen") toggleCharacterScreen(false); });
@@ -4856,16 +4937,18 @@ async function initializeGame() {
         console.warn("Rapier/Yuka initialization failed; visual systems remain available.", error);
     }
     try {
-        const [charactersResponse, typesResponse, classesResponse, racesResponse] = await Promise.all([
+        const [charactersResponse, typesResponse, classesResponse, racesResponse, itemsResponse] = await Promise.all([
             fetch("data/characters.json", { cache: "no-store" }),
             fetch("data/minion-types.json", { cache: "no-store" }),
             fetch("data/player-classes.json", { cache: "no-store" }),
-            fetch("data/races.json", { cache: "no-store" })
+            fetch("data/races.json", { cache: "no-store" }),
+            fetch("data/items.json", { cache: "no-store" })
         ]);
         const characterData = charactersResponse.ok ? await charactersResponse.json() : { characters: [] };
         if (typesResponse.ok) minionDefinitions = await typesResponse.json();
         if (classesResponse.ok) playerClasses = await classesResponse.json();
         if (racesResponse.ok) playerRaces = await racesResponse.json();
+        if (itemsResponse.ok) itemCatalogue = await itemsResponse.json();
 
         const savedCharacter = (() => {
             try { return JSON.parse(localStorage.getItem("swarmlord2.playerCharacter") || "null"); }
@@ -4881,6 +4964,8 @@ async function initializeGame() {
             try {
                 const progress = JSON.parse(localStorage.getItem("swarmlord2.characterProgress." + activeCharacter.id) || "null");
                 if (progress) {
+                    if (Array.isArray(progress.inventory)) activeCharacter.inventory = progress.inventory;
+                    if (progress.equipment && typeof progress.equipment === "object") activeCharacter.equipment = { ...progress.equipment };
                     activeCharacter.level = Math.max(1, Number(progress.level) || 1);
                     activeCharacter.xp = Math.max(0, Number(progress.xp) || 0);
                     activeCharacter.stats ||= {};
@@ -4983,6 +5068,7 @@ async function initializeGame() {
     CONFIG.initialMinions = minionSpawnGroups.reduce((sum, group) => sum + Math.max(0, Number(group.quantity) || 0), 0);
     if (activeCharacter) CONFIG.playerSpeed = Number(activeCharacter.stats?.speed) || CONFIG.playerSpeed;
 
+    initializeCharacterEquipment();
     await loadPlayerModel();
     setMinionCount(CONFIG.initialMinions);
     updateCamera();
