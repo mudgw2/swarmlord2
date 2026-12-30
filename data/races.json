@@ -13,12 +13,129 @@
         "mana": 0
       },
       "traits": [],
-      "appearance": "human"
+      "appearance": {
+        "defaultSkinTone": "light",
+        "defaultHairColor": "brown",
+        "skinTones": [
+          {
+            "id": "porcelain",
+            "name": "Porcelain",
+            "color": "#f1d2bd"
+          },
+          {
+            "id": "fair",
+            "name": "Fair",
+            "color": "#e8bda0"
+          },
+          {
+            "id": "light",
+            "name": "Light",
+            "color": "#d9a17d"
+          },
+          {
+            "id": "olive",
+            "name": "Olive",
+            "color": "#bd8964"
+          },
+          {
+            "id": "tan",
+            "name": "Tan",
+            "color": "#a96f4d"
+          },
+          {
+            "id": "brown",
+            "name": "Brown",
+            "color": "#805139"
+          },
+          {
+            "id": "deep",
+            "name": "Deep Brown",
+            "color": "#573629"
+          },
+          {
+            "id": "rose",
+            "name": "Rose",
+            "color": "#c87983"
+          },
+          {
+            "id": "gold",
+            "name": "Golden",
+            "color": "#c9a64b"
+          },
+          {
+            "id": "azure",
+            "name": "Azure",
+            "color": "#6e9fbd"
+          },
+          {
+            "id": "violet",
+            "name": "Violet",
+            "color": "#8970ad"
+          },
+          {
+            "id": "emerald",
+            "name": "Emerald",
+            "color": "#668d70"
+          },
+          {
+            "id": "ashen",
+            "name": "Ashen",
+            "color": "#92969a"
+          }
+        ],
+        "hairColors": [
+          {
+            "id": "black",
+            "name": "Black",
+            "color": "#242126"
+          },
+          {
+            "id": "brown",
+            "name": "Brown",
+            "color": "#65442f"
+          },
+          {
+            "id": "auburn",
+            "name": "Auburn",
+            "color": "#8b4932"
+          },
+          {
+            "id": "red",
+            "name": "Red",
+            "color": "#a83f32"
+          },
+          {
+            "id": "blonde",
+            "name": "Blonde",
+            "color": "#d9bd72"
+          },
+          {
+            "id": "silver",
+            "name": "Silver",
+            "color": "#b9bdc5"
+          },
+          {
+            "id": "blue",
+            "name": "Blue",
+            "color": "#426fbd"
+          },
+          {
+            "id": "purple",
+            "name": "Purple",
+            "color": "#7953a4"
+          },
+          {
+            "id": "green",
+            "name": "Green",
+            "color": "#477b59"
+          }
+        ]
+      }
     },
     {
       "id": "elf",
       "name": "Elf",
-      "description": "An agile and perceptive race from the newer SwarmLord character model set.",
+      "description": "An agile and perceptive race with a range of fair, warm, and woodland complexions.",
       "statModifiers": {
         "maxHp": 0,
         "attack": 0,
@@ -27,7 +144,251 @@
         "mana": 0
       },
       "traits": [],
-      "appearance": "elf"
+      "appearance": {
+        "defaultSkinTone": "ivory",
+        "defaultHairColor": "pale-blonde",
+        "skinTones": [
+          {
+            "id": "moonlight",
+            "name": "Moonlight",
+            "color": "#e4d9c7"
+          },
+          {
+            "id": "ivory",
+            "name": "Ivory",
+            "color": "#d6c4a5"
+          },
+          {
+            "id": "warm",
+            "name": "Warm Sand",
+            "color": "#c5a17b"
+          },
+          {
+            "id": "golden",
+            "name": "Golden",
+            "color": "#b99b69"
+          },
+          {
+            "id": "olive",
+            "name": "Pale Olive",
+            "color": "#aeb18a"
+          },
+          {
+            "id": "ashen",
+            "name": "Silver Ash",
+            "color": "#b8b9b6"
+          }
+        ],
+        "hairColors": [
+          {
+            "id": "pale-blonde",
+            "name": "Pale Blonde",
+            "color": "#eee2b3"
+          },
+          {
+            "id": "platinum",
+            "name": "Platinum Blonde",
+            "color": "#e4d9a0"
+          },
+          {
+            "id": "golden-blonde",
+            "name": "Golden Blonde",
+            "color": "#d3ae5e"
+          },
+          {
+            "id": "honey",
+            "name": "Honey",
+            "color": "#b98a3e"
+          },
+          {
+            "id": "strawberry",
+            "name": "Strawberry Blonde",
+            "color": "#bd8060"
+          },
+          {
+            "id": "ash-blonde",
+            "name": "Ash Blonde",
+            "color": "#b9b29b"
+          },
+          {
+            "id": "silver",
+            "name": "Silver",
+            "color": "#c9ccd0"
+          }
+        ]
+      }
+    },
+    {
+      "id": "darkelf",
+      "name": "Dark Elf",
+      "description": "A nocturnal elven lineage with cool-toned complexions and pale, metallic, or midnight hair.",
+      "statModifiers": {
+        "maxHp": 0,
+        "attack": 0,
+        "defense": 0,
+        "speed": 0,
+        "mana": 0
+      },
+      "traits": [],
+      "appearance": {
+        "defaultSkinTone": "obsidian",
+        "defaultHairColor": "white",
+        "skinTones": [
+          {
+            "id": "obsidian",
+            "name": "Obsidian",
+            "color": "#292a35"
+          },
+          {
+            "id": "charcoal",
+            "name": "Charcoal",
+            "color": "#41434e"
+          },
+          {
+            "id": "slate",
+            "name": "Blue Slate",
+            "color": "#596b83"
+          },
+          {
+            "id": "deep-blue",
+            "name": "Deep Blue",
+            "color": "#405a78"
+          },
+          {
+            "id": "violet-ash",
+            "name": "Violet Ash",
+            "color": "#62566f"
+          },
+          {
+            "id": "silver-ash",
+            "name": "Silver Ash",
+            "color": "#9298a7"
+          },
+          {
+            "id": "pale-moon",
+            "name": "Pale Moon",
+            "color": "#c5c8d3"
+          }
+        ],
+        "hairColors": [
+          {
+            "id": "white",
+            "name": "White",
+            "color": "#f0eef0"
+          },
+          {
+            "id": "silver",
+            "name": "Silver",
+            "color": "#c4c9d2"
+          },
+          {
+            "id": "icy-blue",
+            "name": "Icy Blue",
+            "color": "#a8c8e2"
+          },
+          {
+            "id": "steel-gray",
+            "name": "Steel Gray",
+            "color": "#788493"
+          },
+          {
+            "id": "ash-gray",
+            "name": "Ash Gray",
+            "color": "#555b66"
+          },
+          {
+            "id": "black",
+            "name": "Black",
+            "color": "#171820"
+          }
+        ]
+      }
+    },
+    {
+      "id": "orc",
+      "name": "Orc",
+      "description": "A powerful and resilient people with earthy and vivid skin tones.",
+      "statModifiers": {
+        "maxHp": 0,
+        "attack": 0,
+        "defense": 0,
+        "speed": 0,
+        "mana": 0
+      },
+      "traits": [],
+      "appearance": {
+        "defaultSkinTone": "moss",
+        "defaultHairColor": "black",
+        "skinTones": [
+          {
+            "id": "moss",
+            "name": "Moss Green",
+            "color": "#71804b"
+          },
+          {
+            "id": "olive",
+            "name": "Olive Green",
+            "color": "#69743d"
+          },
+          {
+            "id": "forest",
+            "name": "Forest Green",
+            "color": "#3f6947"
+          },
+          {
+            "id": "sage",
+            "name": "Sage",
+            "color": "#91a17a"
+          },
+          {
+            "id": "gray-green",
+            "name": "Gray Green",
+            "color": "#697b73"
+          },
+          {
+            "id": "ashen",
+            "name": "Ashen",
+            "color": "#77777a"
+          },
+          {
+            "id": "rust",
+            "name": "Rust",
+            "color": "#98634c"
+          }
+        ],
+        "hairColors": [
+          {
+            "id": "black",
+            "name": "Black",
+            "color": "#201e1c"
+          },
+          {
+            "id": "dark-brown",
+            "name": "Dark Brown",
+            "color": "#49352a"
+          },
+          {
+            "id": "brown",
+            "name": "Brown",
+            "color": "#73513a"
+          },
+          {
+            "id": "gray",
+            "name": "Gray",
+            "color": "#8a8b86"
+          },
+          {
+            "id": "white",
+            "name": "White",
+            "color": "#dedbd1"
+          },
+          {
+            "id": "red",
+            "name": "Rust Red",
+            "color": "#8a392a"
+          }
+        ]
+      }
     }
   ]
 }

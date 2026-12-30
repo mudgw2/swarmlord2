@@ -2265,6 +2265,10 @@ const PLAYER_MODEL_PATHS = {
         male: "../public/assets/models/races/Elf_Male.glb",
         female: "../public/assets/models/races/Elf_Female.glb"
     },
+    darkelf: {
+        male: "../public/assets/models/races/DarkElf_Male.glb",
+        female: "../public/assets/models/races/DarkElf_Female.glb"
+    },
     orc: {
         male: "../public/assets/models/races/Orc_Male.glb",
         female: "../public/assets/models/races/Orc_Female.glb"
@@ -2279,6 +2283,76 @@ function getPlayerModelSelection(character) {
     ).toLowerCase();
     const gender = ["female", "f", "woman"].includes(genderValue) ? "female" : "male";
     return { race, gender, path: PLAYER_MODEL_PATHS[race][gender] };
+}
+
+function getCharacterAppearance(character, raceId) {
+    const raceDefinition = (playerRaces.races || []).find(item => item.id === raceId);
+    const palette = raceDefinition?.appearance || {};
+    const skinOptions = Array.isArray(palette.skinTones) ? palette.skinTones : [];
+    const hairOptions = Array.isArray(palette.hairColors) ? palette.hairColors : [];
+    const saved = character?.appearance || {};
+    const skinTone = skinOptions.find(item => item.id === saved.skinToneId)
+        || skinOptions.find(item => item.id === palette.defaultSkinTone) || skinOptions[0];
+    const hairColor = hairOptions.find(item => item.id === saved.hairColorId)
+        || hairOptions.find(item => item.id === palette.defaultHairColor) || hairOptions[0];
+    return { skinTone, hairColor };
+}
+
+function applyCharacterAppearance(model, character, raceId) {
+    const appearance = getCharacterAppearance(character, raceId);
+    const isDarkElf = String(raceId || "").toLowerCase() === "darkelf";
+
+    const tintMesh = (mesh, color, neutralizeTexture = false) => {
+        if (!color || !mesh.material) return;
+        const sources = Array.isArray(mesh.material) ? mesh.material : [mesh.material];
+        const materials = sources.map(source => {
+            const material = source.clone();
+            if (material.color) material.color.set(color);
+
+            // Dark Elf source textures contain warm/orange baked colors.
+            // Convert only the sampled base-color contribution to luminance
+            // in the shader, then let the selected palette color tint it.
+            // This preserves texture shading/detail and leaves normal,
+            // roughness, AO and alpha maps untouched.
+            if (neutralizeTexture && material.map && !material.userData.darkElfNeutralized) {
+                material.onBeforeCompile = shader => {
+                    const mapChunk = "#include <map_fragment>";
+                    const neutralMapChunk = `
+                        vec3 swarmlordBaseTint = diffuseColor.rgb;
+                        ${mapChunk}
+                        vec3 swarmlordTextureColor = diffuseColor.rgb /
+                            max(swarmlordBaseTint, vec3(0.0001));
+                        float swarmlordTextureLuma = dot(
+                            swarmlordTextureColor,
+                            vec3(0.2126, 0.7152, 0.0722)
+                        );
+                        diffuseColor.rgb = swarmlordBaseTint *
+                            vec3(swarmlordTextureLuma);
+                    `;
+                    shader.fragmentShader = shader.fragmentShader.replace(
+                        mapChunk,
+                        neutralMapChunk
+                    );
+                };
+                material.customProgramCacheKey = () => "swarmlord-darkelf-neutral-basecolor-v1";
+                material.userData.darkElfNeutralized = true;
+            }
+
+            material.needsUpdate = true;
+            return material;
+        });
+        mesh.material = Array.isArray(mesh.material) ? materials : materials[0];
+    };
+
+    model.traverse(object => {
+        if (!object.isMesh) return;
+        const name = String(object.name || "").toLowerCase();
+        if (name.includes("body")) {
+            tintMesh(object, appearance.skinTone?.color, isDarkElf);
+        } else if (name.includes("hair")) {
+            tintMesh(object, appearance.hairColor?.color, isDarkElf);
+        }
+    });
 }
 
 async function loadPlayerModel() {
@@ -2306,6 +2380,7 @@ async function loadPlayerModel() {
         playerAnimationLibrary = animationAsset;
 
         const model = modelAsset.scene;
+        applyCharacterAppearance(model, activeCharacter, selection.race);
         model.updateMatrixWorld(true);
         const bounds = new THREE.Box3().setFromObject(model);
         const size = bounds.getSize(new THREE.Vector3());
@@ -3717,30 +3792,55 @@ document.getElementById("menu-character")?.addEventListener("click", () => {
     panel.innerHTML =
         '<div class="character-creator">' +
         '<h3>CREATE YOUR CHARACTER</h3>' +
-        '<p class="creator-intro">Your character is the combination of a race and a class. Your choices establish your starting attributes and the swarm that follows you.</p>' +
+        '<p class="creator-intro">Choose your race, class, and a race-appropriate appearance.</p>' +
         '<label class="creator-field">Character name<input id="creator-name" type="text" maxlength="32" autocomplete="off" placeholder="Enter a name" value="' + escapeHtml(activeCharacter?.name || "") + '"></label>' +
         '<label class="creator-field">Race<select id="creator-race">' + raceOptions + '</select></label>' +
         '<label class="creator-field">Class<select id="creator-class">' + classOptions + '</select></label>' +
+        '<label class="creator-field">Skin tone<select id="creator-skin-tone"></select></label>' +
+        '<label class="creator-field">Hair color<select id="creator-hair-color"></select></label>' +
         '<div class="creator-preview" id="creator-preview" aria-live="polite"></div>' +
         '<div class="creator-error" id="creator-error" role="status"></div>' +
         '<div class="creator-actions"><button type="button" id="creator-save" class="primary-button">Create Character</button><button type="button" id="creator-cancel">Cancel</button></div>' +
-        '<p class="creator-intro">This prototype saves the character in this browser. Account-based/cloud character storage will come later.</p></div>';
+        '<p class="creator-intro">Appearance choices are saved with this character in this browser.</p></div>';
     creatorWindow?.classList.remove("hidden");
     const nameInput = document.getElementById("creator-name");
     const raceSelect = document.getElementById("creator-race");
     const classSelect = document.getElementById("creator-class");
+    const skinToneSelect = document.getElementById("creator-skin-tone");
+    const hairColorSelect = document.getElementById("creator-hair-color");
     const preview = document.getElementById("creator-preview");
     const error = document.getElementById("creator-error");
     if (raceSelect) raceSelect.value = (playerRaces.races || []).some(r => r.id === activeCharacter?.raceId) ? activeCharacter.raceId : (playerRaces.races || [])[0]?.id || "";
     if (classSelect) classSelect.value = (playerClasses.classes || []).some(item => item.id === activeCharacter?.classId) ? activeCharacter.classId : (playerClasses.classes || [])[0]?.id || "";
+    const populateAppearanceOptions = () => {
+        const race = (playerRaces.races || []).find(item => item.id === raceSelect.value);
+        const palette = race?.appearance || {};
+        const fill = (select, options, preferred) => {
+            const previous = select.value;
+            select.innerHTML = (options || []).map(option =>
+                '<option value="' + escapeHtml(option.id) + '">' + escapeHtml(option.name) + '</option>'
+            ).join("");
+            if ((options || []).some(option => option.id === previous)) select.value = previous;
+            else if ((options || []).some(option => option.id === preferred)) select.value = preferred;
+            else if (options?.length) select.value = options[0].id;
+        };
+        fill(skinToneSelect, palette.skinTones, palette.defaultSkinTone);
+        fill(hairColorSelect, palette.hairColors, palette.defaultHairColor);
+    };
     const updatePreview = () => {
         const race = (playerRaces.races || []).find(item => item.id === raceSelect.value);
         const role = (playerClasses.classes || []).find(item => item.id === classSelect.value);
         if (!race || !role) { preview.textContent = "Race and class definitions are required before creating a character."; return; }
         const mods = race.statModifiers || {};
         const traits = Array.isArray(race.traits) && race.traits.length ? race.traits.join(", ") : "No special traits";
+        const skin = (race.appearance?.skinTones || []).find(item => item.id === skinToneSelect.value);
+        const hair = (race.appearance?.hairColors || []).find(item => item.id === hairColorSelect.value);
+        const swatch = (item, label) => item
+            ? '<span class="appearance-swatch"><i style="background:' + escapeHtml(item.color) + '"></i>' + escapeHtml(label) + ': ' + escapeHtml(item.name) + '</span>'
+            : "";
         preview.innerHTML = '<strong>' + escapeHtml(race.name) + ' · ' + escapeHtml(role.name) + '</strong>' +
-            '<p>' + escapeHtml(race.description || "") + '</p><p>' + escapeHtml(role.description || "") + '</p>' +
+            '<p>' + escapeHtml(race.description || "") + '</p>' +
+            '<div class="appearance-swatches">' + swatch(skin, "Skin") + swatch(hair, "Hair") + '</div>' +
             '<p><b>Racial traits:</b> ' + escapeHtml(traits) + '</p>' +
             '<p><b>Attribute modifiers:</b> HP ' + Number(mods.maxHp || 0) + ' · Attack ' + Number(mods.attack || 0) +
             ' · Defense ' + Number(mods.defense || 0) + ' · Speed ' + Number(mods.speed || 0) + ' · Starting Mana ' + Number(mods.mana || 0) + '</p>' +
@@ -3748,24 +3848,27 @@ document.getElementById("menu-character")?.addEventListener("click", () => {
             '<p><b>Starting swarm:</b> ' + Number(role.startingQuantity || 0) + ' ' + escapeHtml(role.primaryMinionType || "Unassigned") +
             ' · Stage ' + escapeHtml(role.startingStage || "default") + '</p>';
     };
-    raceSelect?.addEventListener("change", updatePreview);
+    populateAppearanceOptions();
+    raceSelect?.addEventListener("change", () => { populateAppearanceOptions(); updatePreview(); });
     classSelect?.addEventListener("change", updatePreview);
+    skinToneSelect?.addEventListener("change", updatePreview);
+    hairColorSelect?.addEventListener("change", updatePreview);
     updatePreview();
     document.getElementById("creator-cancel")?.addEventListener("click", () => creatorWindow?.classList.add("hidden"));
     document.getElementById("creator-save")?.addEventListener("click", () => {
         const name = nameInput.value.trim();
         const race = (playerRaces.races || []).find(item => item.id === raceSelect.value);
         const role = (playerClasses.classes || []).find(item => item.id === classSelect.value);
-        if (!name) { error.textContent = "Enter a character name."; nameInput.focus(); return; }
+        if (!name) { error.textContent = "Enter a name."; nameInput.focus(); return; }
         if (!race || !role) { error.textContent = "Choose a valid race and class."; return; }
         const modifiers = race.statModifiers || {};
         const maxHp = Math.max(1, 100 + Number(modifiers.maxHp || 0));
-        const racialStartingMana = Math.max(0, Number(modifiers.mana || 0));
+        const startingMana = Math.max(0, Number(modifiers.mana || 0));
         const manaPerLevel = Math.max(0, Number(role.manaPerLevel || 0));
-        const startingMana = racialStartingMana;
         const character = {
             id: "player-" + (globalThis.crypto?.randomUUID?.() || Date.now().toString(36)),
             name, raceId: race.id, classId: role.id, level: 1, xp: 0, manaPerLevel,
+            appearance: { skinToneId: skinToneSelect.value, hairColorId: hairColorSelect.value },
             stats: {
                 maxHp, hp: maxHp,
                 attack: Math.max(0, 10 + Number(modifiers.attack || 0)),
@@ -3776,15 +3879,13 @@ document.getElementById("menu-character")?.addEventListener("click", () => {
             primaryMinionType: role.primaryMinionType || "bug",
             startingStage: role.startingStage || "",
             startingQuantity: Math.max(0, Number(role.startingQuantity) || 0),
-            secondaryMinions: [],
-            inventory: Array.from({ length: 10 }, () => null),
-            equipment: {},
+            secondaryMinions: [], inventory: Array.from({ length: 10 }, () => null), equipment: {},
             startingSkills: Array.isArray(role.startingSkills) ? [...role.startingSkills] : [],
             createdAt: new Date().toISOString()
         };
         try {
             localStorage.setItem("swarmlord2.playerCharacter", JSON.stringify(character));
-            error.textContent = "Character saved. Reloading the world with your new character…";
+            error.textContent = "Character saved. Reloading the world…";
             window.location.reload();
         } catch (saveError) {
             error.textContent = "Could not save this character in browser storage.";
@@ -4960,14 +5061,6 @@ async function initializeGame() {
             ? savedCharacter
             : (characterData.characters || []).find(character => character.id === characterData.activeCharacterId)
                 || (characterData.characters || [])[0] || null;
-
-        // This isolated equipment compatibility test deliberately runs the
-        // existing character on the newer SwarmLord Elf Male race model.
-        // The character's original saved race is not changed in source data.
-        if (activeCharacter) {
-            activeCharacter.raceId = "elf";
-            activeCharacter.genderId = "male";
-        }
 
         if (activeCharacter && !String(activeCharacter.id || "").startsWith("player-")) {
             try {

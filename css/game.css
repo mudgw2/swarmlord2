@@ -694,3 +694,9 @@ body.menu-open .help-hint { opacity:.25; }
 .inventory-slot button{max-width:100%;font-size:8px}
 .inventory-slot button:disabled{opacity:.4;cursor:default}
 @media(max-width:650px){.character-equipment{grid-template-columns:1fr 1fr}}
+
+
+/* Race-specific appearance palette preview */
+#character-creator-content .appearance-swatches{display:flex;flex-wrap:wrap;gap:12px;margin:10px 0}
+#character-creator-content .appearance-swatch{display:inline-flex;align-items:center;gap:7px;color:#c7cbbb;font-size:11px}
+#character-creator-content .appearance-swatch i{display:inline-block;width:18px;height:18px;border-radius:50%;background:#777;box-shadow:0 0 0 1px rgba(225,213,180,.35)}
