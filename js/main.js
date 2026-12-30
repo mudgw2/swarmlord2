@@ -2285,7 +2285,7 @@ async function loadPlayerModel() {
     const loader = new GLTFLoader();
     const selection = getPlayerModelSelection(activeCharacter);
     const equippedOutfit = getEquippedOutfitDefinition(activeCharacter);
-    if (equippedOutfit && selection.race === "human" && selection.gender === "male") {
+    if (equippedOutfit && selection.race === "elf" && selection.gender === "male") {
         selection.path = equippedOutfit.modelPath;
     }
     const modelUrl = new URL(selection.path, import.meta.url);
@@ -4476,8 +4476,8 @@ function equipInventoryItem(slotIndex) {
     if (!item || !item.equipmentSlot) return;
     if (item.id === "peasant_outfit_male") {
         const selection = getPlayerModelSelection(activeCharacter);
-        if (selection.race !== "human" || selection.gender !== "male") {
-            window.alert("The first Peasant outfit build currently supports Human Male characters only.");
+        if (selection.race !== "elf" || selection.gender !== "male") {
+            window.alert("The Peasant outfit compatibility test currently supports Elf Male characters only.");
             return;
         }
     }
@@ -4960,6 +4960,15 @@ async function initializeGame() {
             ? savedCharacter
             : (characterData.characters || []).find(character => character.id === characterData.activeCharacterId)
                 || (characterData.characters || [])[0] || null;
+
+        // This isolated equipment compatibility test deliberately runs the
+        // existing character on the newer SwarmLord Elf Male race model.
+        // The character's original saved race is not changed in source data.
+        if (activeCharacter) {
+            activeCharacter.raceId = "elf";
+            activeCharacter.genderId = "male";
+        }
+
         if (activeCharacter && !String(activeCharacter.id || "").startsWith("player-")) {
             try {
                 const progress = JSON.parse(localStorage.getItem("swarmlord2.characterProgress." + activeCharacter.id) || "null");
