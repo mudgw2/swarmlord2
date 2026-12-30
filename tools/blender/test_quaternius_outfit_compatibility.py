@@ -67,74 +67,195 @@ def hierarchy(armature):
     )
 
 
+def vector_values(vector, multiplier=1.0):
+    return [round(float(value * multiplier), 8) for value in vector]
+
+
+def transform_report(obj):
+    location, rotation, scale = obj.matrix_world.decompose()
+    return {
+        "object": obj.name,
+        "location": vector_values(location),
+        "rotation_euler_degrees": vector_values(
+            rotation.to_euler(), 57.29577951308232
+        ),
+        "rotation_quaternion_wxyz": [
+            round(float(rotation.w), 8),
+            round(float(rotation.x), 8),
+            round(float(rotation.y), 8),
+            round(float(rotation.z), 8)
+        ],
+        "scale": vector_values(scale),
+        "matrix_world": [
+            [round(float(obj.matrix_world[row][column]), 8) for column in range(4)]
+            for row in range(4)
+        ]
+    }
+
+
+def armature_world_bounds(armature):
+    points = []
+    for bone in armature.data.bones:
+        points.append(armature.matrix_world @ bone.head_local)
+        points.append(armature.matrix_world @ bone.tail_local)
+
+    if not points:
+        return None
+
+    return {
+        "minimum": vector_values([
+            min(point[index] for point in points) for index in range(3)
+        ]),
+        "maximum": vector_values([
+            max(point[index] for point in points) for index in range(3)
+        ])
+    }
+
+
+def armature_report(armature):
+    return {
+        "name": armature.name,
+        "object_transform": transform_report(armature),
+        "rest_bone_world_bounds": armature_world_bounds(armature),
+        "bone_count": len(armature.data.bones)
+    }
+
+
 def rest_pose_comparison(base, outfit):
-    """Compare bone rest transforms in world space, without changing either rig."""
+    """Separate armature object offsets from local and world bone differences."""
     base_names = set(base.data.bones.keys())
     outfit_names = set(outfit.data.bones.keys())
     common = sorted(base_names & outfit_names)
     per_bone = []
-    maxima = {
-        "translation_distance": 0.0,
-        "rotation_angle_degrees": 0.0,
-        "scale_component_delta": 0.0
-    }
 
     for name in common:
-        base_world = base.matrix_world @ base.data.bones[name].matrix_local
-        outfit_world = outfit.matrix_world @ outfit.data.bones[name].matrix_local
-        base_location, base_rotation, base_scale = base_world.decompose()
-        outfit_location, outfit_rotation, outfit_scale = outfit_world.decompose()
+        base_bone = base.data.bones[name]
+        outfit_bone = outfit.data.bones[name]
 
-        translation_delta = (base_location - outfit_location).length
-        rotation_delta = base_rotation.rotation_difference(outfit_rotation).angle
-        rotation_degrees = rotation_delta * 57.29577951308232
-        scale_delta = max(
-            abs(base_scale[index] - outfit_scale[index])
+        base_local = base_bone.matrix_local
+        outfit_local = outfit_bone.matrix_local
+        base_world = base.matrix_world @ base_local
+        outfit_world = outfit.matrix_world @ outfit_local
+
+        base_local_location, base_local_rotation, base_local_scale = base_local.decompose()
+        outfit_local_location, outfit_local_rotation, outfit_local_scale = outfit_local.decompose()
+        base_world_location, base_world_rotation, base_world_scale = base_world.decompose()
+        outfit_world_location, outfit_world_rotation, outfit_world_scale = outfit_world.decompose()
+
+        local_translation = (base_local_location - outfit_local_location).length
+        local_rotation = (
+            base_local_rotation.rotation_difference(outfit_local_rotation).angle
+            * 57.29577951308232
+        )
+        local_scale = max(
+            abs(base_local_scale[index] - outfit_local_scale[index])
             for index in range(3)
         )
 
-        maxima["translation_distance"] = max(
-            maxima["translation_distance"], translation_delta
+        world_translation = (base_world_location - outfit_world_location).length
+        world_rotation = (
+            base_world_rotation.rotation_difference(outfit_world_rotation).angle
+            * 57.29577951308232
         )
-        maxima["rotation_angle_degrees"] = max(
-            maxima["rotation_angle_degrees"], rotation_degrees
+        world_scale = max(
+            abs(base_world_scale[index] - outfit_world_scale[index])
+            for index in range(3)
         )
-        maxima["scale_component_delta"] = max(
-            maxima["scale_component_delta"], scale_delta
-        )
+
         per_bone.append({
             "bone": name,
-            "translation_distance": round(float(translation_delta), 8),
-            "rotation_angle_degrees": round(float(rotation_degrees), 8),
-            "scale_component_delta": round(float(scale_delta), 8)
+            "armature_space": {
+                "translation_distance": round(float(local_translation), 8),
+                "rotation_angle_degrees": round(float(local_rotation), 8),
+                "scale_component_delta": round(float(local_scale), 8)
+            },
+            "world_space": {
+                "translation_distance": round(float(world_translation), 8),
+                "rotation_angle_degrees": round(float(world_rotation), 8),
+                "scale_component_delta": round(float(world_scale), 8)
+            }
         })
 
-    same_names = base_names == outfit_names
+    def maxima_for(space):
+        return {
+            "translation_distance": round(max(
+                (entry[space]["translation_distance"] for entry in per_bone),
+                default=0.0
+            ), 8),
+            "rotation_angle_degrees": round(max(
+                (entry[space]["rotation_angle_degrees"] for entry in per_bone),
+                default=0.0
+            ), 8),
+            "scale_component_delta": round(max(
+                (entry[space]["scale_component_delta"] for entry in per_bone),
+                default=0.0
+            ), 8)
+        }
+
+    def ranked_mismatches(space):
+        # Rank by the largest tolerance-normalized component, not by a
+        # blended unit that would mix distances, degrees, and scale.
+        tolerances = {
+            "translation_distance": 1e-5,
+            "rotation_angle_degrees": 1e-4,
+            "scale_component_delta": 1e-5
+        }
+        ranked = sorted(
+            per_bone,
+            key=lambda entry: max(
+                entry[space][metric] / tolerance
+                for metric, tolerance in tolerances.items()
+            ),
+            reverse=True
+        )
+        return [
+            {
+                "bone": entry["bone"],
+                **entry[space],
+                "largest_tolerance_multiple": round(max(
+                    entry[space][metric] / tolerance
+                    for metric, tolerance in tolerances.items()
+                ), 2)
+            }
+            for entry in ranked[:5]
+        ]
+
+    base_names_equal = base_names == outfit_names
     same_hierarchy = hierarchy(base) == hierarchy(outfit)
-    tolerance_match = (
-        maxima["translation_distance"] <= 1e-5
-        and maxima["rotation_angle_degrees"] <= 1e-4
-        and maxima["scale_component_delta"] <= 1e-5
-    )
+    world_maxima = maxima_for("world_space")
+    local_maxima = maxima_for("armature_space")
 
     return {
-        "comparison_space": "world space (armature.matrix_world @ bone.matrix_local)",
-        "same_bone_names": same_names,
+        "comparison_method": (
+            "Local bone rest matrices are compared independently of armature "
+            "object transforms; world matrices include each armature.matrix_world."
+        ),
+        "same_bone_names": base_names_equal,
         "same_hierarchy": same_hierarchy,
         "shared_bones": len(base_names & outfit_names),
         "base_only_bones": sorted(base_names - outfit_names),
         "outfit_only_bones": sorted(outfit_names - base_names),
-        "maximum_differences": {
-            key: round(float(value), 8) for key, value in maxima.items()
+        "armature_object_transform_difference": {
+            "base": transform_report(base),
+            "outfit": transform_report(outfit)
         },
-        "rest_transforms_match_within_tolerance": tolerance_match,
+        "maximum_armature_space_bone_differences": local_maxima,
+        "maximum_world_space_bone_differences": world_maxima,
+        "top_five_armature_space_bone_mismatches": ranked_mismatches("armature_space"),
+        "top_five_world_space_bone_mismatches": ranked_mismatches("world_space"),
+        "rest_transforms_match_within_tolerance": (
+            world_maxima["translation_distance"] <= 1e-5
+            and world_maxima["rotation_angle_degrees"] <= 1e-4
+            and world_maxima["scale_component_delta"] <= 1e-5
+        ),
         "tolerances": {
             "translation_distance": 1e-5,
             "rotation_angle_degrees": 1e-4,
             "scale_component_delta": 1e-5
         },
-        "per_bone_world_transform_differences": per_bone
+        "per_bone_differences": per_bone
     }
+
 
 def mesh_report(objects, source_root):
     records = []
@@ -358,6 +479,12 @@ def main():
             "skeleton edits."
         ),
         "structural_and_rest_pose_comparison": structure,
+        "base_armature": armature_report(base_rig),
+        "outfit_armature": armature_report(outfit_rig),
+        "unweighted_mesh_objects": [
+            mesh for mesh in mesh_report(outfit_objects, outfit_path.parent)
+            if mesh["unweighted_vertices"] > 0
+        ],
         "base_meshes": mesh_report(base_objects, base_path.parent),
         "outfit_meshes": mesh_report(outfit_objects, outfit_path.parent),
         "scene_source_objects": {
