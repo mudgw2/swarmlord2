@@ -2451,6 +2451,21 @@ function updateMinionMatrices(delta = 1 / 60) {
     minionSimulationFrame++;
     for (const renderer of minionRenderers.values()) renderer.used = 0;
 
+    // Resolve shared swarm orders once per simulation frame, not once per
+    // minion. This removes thousands of identical command and player lookups.
+    const playerX = player.position.x;
+    const playerZ = player.position.z;
+    let liveAttackTarget = swarmCommand.mode === "attack" && swarmCommand.target?.animal?.health > 0
+        ? swarmCommand.target : null;
+    if (swarmCommand.mode === "attack" && !liveAttackTarget) {
+        swarmCommand = { mode: "follow", x: playerX, z: playerZ, target: null };
+    }
+    const commandX = liveAttackTarget
+        ? liveAttackTarget.chunk.group.position.x + liveAttackTarget.animal.x : swarmCommand.x;
+    const commandZ = liveAttackTarget
+        ? liveAttackTarget.chunk.group.position.z + liveAttackTarget.animal.z : swarmCommand.z;
+    const commandActive = swarmCommand.mode === "move" || swarmCommand.mode === "stay" || !!liveAttackTarget;
+
     for (let i = 0; i < currentMinionCount; i++) {
         const data = minionPositions[i];
         const minion = activeMinions[i] || null;
@@ -2479,8 +2494,8 @@ function updateMinionMatrices(delta = 1 / 60) {
                 default: return false;
             }
         };
-        let anchorX = player.position.x;
-        let anchorZ = player.position.z;
+        let anchorX = playerX;
+        let anchorZ = playerZ;
         // Guardians and devoted minions orbit their assigned leader instead
         // of the Master. Bodyguards retain the Master as their anchor.
         if ((hasTrait("guardian") || hasTrait("devoted")) && minion?.leaderId) {
@@ -2494,16 +2509,6 @@ function updateMinionMatrices(delta = 1 / 60) {
         const orbitAngle = data.angle + elapsedTime * 0.035;
         const formationScale = hasTrait("independent") ? 1.35 : 1;
         const formationRadius = data.radius * formationScale;
-        const liveAttackTarget = swarmCommand.mode === "attack" && swarmCommand.target?.animal?.health > 0
-            ? swarmCommand.target : null;
-        if (swarmCommand.mode === "attack" && !liveAttackTarget) {
-            swarmCommand = { mode: "follow", x: player.position.x, z: player.position.z, target: null };
-        }
-        const commandX = liveAttackTarget
-            ? liveAttackTarget.chunk.group.position.x + liveAttackTarget.animal.x : swarmCommand.x;
-        const commandZ = liveAttackTarget
-            ? liveAttackTarget.chunk.group.position.z + liveAttackTarget.animal.z : swarmCommand.z;
-        const commandActive = swarmCommand.mode === "move" || swarmCommand.mode === "stay" || !!liveAttackTarget;
         const targetX = commandActive
             ? commandX + Math.cos(orbitAngle) * (liveAttackTarget ? 4 + (i % 4) * 0.5 : formationRadius)
             : anchorX + Math.cos(orbitAngle) * formationRadius;
@@ -2609,7 +2614,8 @@ function updateMinionMatrices(delta = 1 / 60) {
 
         data.x = nextX;
         data.z = nextZ;
-        if (liveAttackTarget && Math.hypot(data.x - commandX, data.z - commandZ) < 5 &&
+        if (liveAttackTarget && liveAttackTarget.animal.health > 0 &&
+            Math.hypot(data.x - commandX, data.z - commandZ) < 5 &&
             elapsedTime >= (data.nextAttackTime || 0)) {
             const animal = liveAttackTarget.animal;
             animal.health = Math.max(0, animal.health - Math.max(0.15, (minion?.stats?.attack || 1) * 0.035));
@@ -2680,6 +2686,10 @@ function updateMinionMatrices(delta = 1 / 60) {
         matrixObject.rotation.x = 0;
         matrixObject.updateMatrix();
         renderer.mesh.setMatrixAt(slot, matrixObject.matrix);
+    }
+
+    if (liveAttackTarget && liveAttackTarget.animal.health <= 0) {
+        swarmCommand = { mode: "follow", x: player.position.x, z: player.position.z, target: null };
     }
 
     if (swarmCommand.mode === "move" &&
