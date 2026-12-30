@@ -68,37 +68,73 @@ def hierarchy(armature):
 
 
 def rest_pose_comparison(base, outfit):
+    """Compare bone rest transforms in world space, without changing either rig."""
     base_names = set(base.data.bones.keys())
     outfit_names = set(outfit.data.bones.keys())
     common = sorted(base_names & outfit_names)
     per_bone = []
-    max_delta = 0.0
+    maxima = {
+        "translation_distance": 0.0,
+        "rotation_angle_degrees": 0.0,
+        "scale_component_delta": 0.0
+    }
 
     for name in common:
-        a = base.data.bones[name].matrix_local
-        b = outfit.data.bones[name].matrix_local
-        delta = max(
-            abs(a[row][col] - b[row][col])
-            for row in range(4)
-            for col in range(4)
+        base_world = base.matrix_world @ base.data.bones[name].matrix_local
+        outfit_world = outfit.matrix_world @ outfit.data.bones[name].matrix_local
+        base_location, base_rotation, base_scale = base_world.decompose()
+        outfit_location, outfit_rotation, outfit_scale = outfit_world.decompose()
+
+        translation_delta = (base_location - outfit_location).length
+        rotation_delta = base_rotation.rotation_difference(outfit_rotation).angle
+        rotation_degrees = rotation_delta * 57.29577951308232
+        scale_delta = max(
+            abs(base_scale[index] - outfit_scale[index])
+            for index in range(3)
         )
-        max_delta = max(max_delta, delta)
+
+        maxima["translation_distance"] = max(
+            maxima["translation_distance"], translation_delta
+        )
+        maxima["rotation_angle_degrees"] = max(
+            maxima["rotation_angle_degrees"], rotation_degrees
+        )
+        maxima["scale_component_delta"] = max(
+            maxima["scale_component_delta"], scale_delta
+        )
         per_bone.append({
             "bone": name,
-            "max_matrix_delta": round(float(delta), 8)
+            "translation_distance": round(float(translation_delta), 8),
+            "rotation_angle_degrees": round(float(rotation_degrees), 8),
+            "scale_component_delta": round(float(scale_delta), 8)
         })
 
+    same_names = base_names == outfit_names
+    same_hierarchy = hierarchy(base) == hierarchy(outfit)
+    tolerance_match = (
+        maxima["translation_distance"] <= 1e-5
+        and maxima["rotation_angle_degrees"] <= 1e-4
+        and maxima["scale_component_delta"] <= 1e-5
+    )
+
     return {
-        "same_bone_names": base_names == outfit_names,
-        "same_hierarchy": hierarchy(base) == hierarchy(outfit),
+        "comparison_space": "world space (armature.matrix_world @ bone.matrix_local)",
+        "same_bone_names": same_names,
+        "same_hierarchy": same_hierarchy,
         "shared_bones": len(base_names & outfit_names),
         "base_only_bones": sorted(base_names - outfit_names),
         "outfit_only_bones": sorted(outfit_names - base_names),
-        "max_rest_matrix_delta": round(float(max_delta), 8),
-        "rest_matrices_match_within_1e-5": max_delta <= 1e-5,
-        "per_bone_rest_matrix_deltas": per_bone
+        "maximum_differences": {
+            key: round(float(value), 8) for key, value in maxima.items()
+        },
+        "rest_transforms_match_within_tolerance": tolerance_match,
+        "tolerances": {
+            "translation_distance": 1e-5,
+            "rotation_angle_degrees": 1e-4,
+            "scale_component_delta": 1e-5
+        },
+        "per_bone_world_transform_differences": per_bone
     }
-
 
 def mesh_report(objects, source_root):
     records = []
@@ -142,8 +178,31 @@ def mesh_report(objects, source_root):
                 "textures": textures
             })
 
+        world_location, world_rotation, world_scale = obj.matrix_world.decompose()
+        bounds = [
+            obj.matrix_world @ Vector(corner)
+            for corner in obj.bound_box
+        ]
+        bounds_min = [
+            min(point[index] for point in bounds) for index in range(3)
+        ]
+        bounds_max = [
+            max(point[index] for point in bounds) for index in range(3)
+        ]
+
         records.append({
             "object": obj.name,
+            "data_block": obj.data.name,
+            "parent": obj.parent.name if obj.parent else None,
+            "world_location": [round(float(value), 8) for value in world_location],
+            "world_rotation_euler_degrees": [
+                round(float(value * 57.29577951308232), 8)
+                for value in world_rotation.to_euler()
+            ],
+            "world_scale": [round(float(value), 8) for value in world_scale],
+            "world_bounds_min": [round(float(value), 8) for value in bounds_min],
+            "world_bounds_max": [round(float(value), 8) for value in bounds_max],
+            "dimensions": [round(float(value), 8) for value in obj.dimensions],
             "vertices": len(obj.data.vertices),
             "polygons": len(obj.data.polygons),
             "weighted_vertices": weighted_vertices,
@@ -324,9 +383,15 @@ def main():
         f"- Same bone names: **{structure['same_bone_names']}**",
         f"- Same hierarchy: **{structure['same_hierarchy']}**",
         f"- Shared bones: {structure['shared_bones']}",
-        f"- Maximum rest-matrix delta: {structure['max_rest_matrix_delta']}",
-        f"- Rest matrices within tolerance: "
-        f"**{structure['rest_matrices_match_within_1e-5']}**",
+        f"- Comparison space: {structure['comparison_space']}",
+        f"- Maximum world translation difference: "
+        f"{structure['maximum_differences']['translation_distance']}",
+        f"- Maximum world rotation difference (degrees): "
+        f"{structure['maximum_differences']['rotation_angle_degrees']}",
+        f"- Maximum world scale-component difference: "
+        f"{structure['maximum_differences']['scale_component_delta']}",
+        f"- World rest transforms within tolerance: "
+        f"**{structure['rest_transforms_match_within_tolerance']}**",
         "",
         "## Outfit meshes"
     ]
@@ -356,7 +421,7 @@ def main():
         json.dumps({
             key: value
             for key, value in structure.items()
-            if key != "per_bone_rest_matrix_deltas"
+            if key != "per_bone_world_transform_differences"
         }, indent=2)
     )
 
