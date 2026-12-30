@@ -152,13 +152,6 @@ camera.updateMatrixWorld(true);
 
 const renderPipeline = createRenderPipeline(renderer, scene, camera);
 let simulationLibraries = null;
-const depthOfFieldToggle = document.getElementById("dof-toggle");
-if (depthOfFieldToggle) {
-    depthOfFieldToggle.disabled = true;
-    depthOfFieldToggle.textContent = "CINEMATIC: UNAVAILABLE";
-    depthOfFieldToggle.title = "Depth of field is disabled until a camera-correct implementation is ready.";
-}
-
 const clock = new THREE.Clock();
 
 let elapsedTime = 0;
