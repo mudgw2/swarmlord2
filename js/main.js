@@ -1993,7 +1993,9 @@ function saveWorldChunkSnapshot(cx, cz, chunk) {
 
 async function loadWorldChunk(cx, cz) {
     const cached = await chunkDataCache.getChunk(cx, cz);
-    if (cached && cached.schema === 3) {
+    const cachedNatureModelsAvailable =
+        !cached?.natureBatches?.length || Boolean(natureAssets);
+    if (cached && cached.schema === 3 && cachedNatureModelsAvailable) {
         try {
             return createWorldChunkFromSnapshot(cx, cz, cached);
         } catch (error) {
