@@ -279,7 +279,11 @@ def render_preview(objects, output_file):
         light.data.size = size
         light.rotation_euler = (center - light.location).to_track_quat("-Z", "Y").to_euler()
     scene = bpy.context.scene
-    scene.render.engine = "BLENDER_EEVEE_NEXT"
+    available_engines = set(scene.render.bl_rna.properties["engine"].enum_items.keys())
+    preferred_engines = ("BLENDER_EEVEE_NEXT", "BLENDER_EEVEE", "BLENDER_WORKBENCH", "CYCLES")
+    scene.render.engine = next((engine for engine in preferred_engines if engine in available_engines), None)
+    if scene.render.engine is None:
+        raise RuntimeError("No supported Blender render engine is available: " + ", ".join(sorted(available_engines)))
     scene.render.resolution_x = 900
     scene.render.resolution_y = 1100
     scene.render.resolution_percentage = 100
