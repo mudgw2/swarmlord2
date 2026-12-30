@@ -2499,7 +2499,8 @@ function updateMinionMatrices(delta = 1 / 60) {
         const minion = activeMinions[i] || null;
         // Cache personality lookups per minion. At swarm scale, repeatedly
         // scanning each traits array every frame creates avoidable CPU work.
-        if (data.traitSource !== minion) {
+        if (data.traitSource !== minion ||
+            data.traitCount !== (minion?.personality?.traits?.length || 0)) {
             const traits = minion?.personality?.traits || [];
             data.traitFlags =
                 (traits.includes("guardian") ? 1 : 0) |
@@ -2507,7 +2508,10 @@ function updateMinionMatrices(delta = 1 / 60) {
                 (traits.includes("independent") ? 4 : 0) |
                 (traits.includes("fearless") ? 8 : 0) |
                 (traits.includes("cautious") ? 16 : 0) |
-                (traits.includes("playful") ? 32 : 0);
+                (traits.includes("playful") ? 32 : 0) |
+                (traits.includes("aggressive") ? 64 : 0) |
+                (traits.includes("predatory") ? 128 : 0);
+            data.traitCount = traits.length;
             data.intelligence = THREE.MathUtils.clamp(
                 Number(minion?.stats?.intelligence) || 5, 1, 10
             );
@@ -2521,6 +2525,8 @@ function updateMinionMatrices(delta = 1 / 60) {
         const isFearless = (traitFlags & 8) !== 0;
         const isCautious = (traitFlags & 16) !== 0;
         const isPlayful = (traitFlags & 32) !== 0;
+        const isAggressive = (traitFlags & 64) !== 0;
+        const isPredatory = (traitFlags & 128) !== 0;
         let anchorX = playerX;
         let anchorZ = playerZ;
         // Guardians and devoted minions orbit their assigned leader instead
@@ -2650,8 +2656,19 @@ function updateMinionMatrices(delta = 1 / 60) {
             attackDX * attackDX + attackDZ * attackDZ < 25 &&
             elapsedTime >= (data.nextAttackTime || 0)) {
             const animal = liveAttackTarget.animal;
-            animal.health = Math.max(0, animal.health - Math.max(0.15, (minion?.stats?.attack || 1) * 0.035));
-            data.nextAttackTime = elapsedTime + 0.85;
+            const targetHealthRatio = THREE.MathUtils.clamp(
+                animal.health / Math.max(1, animal.maxHealth || animal.health), 0, 1
+            );
+            // Aggressive minions commit to attacks more frequently. Predatory
+            // minions deal additional damage as their target becomes wounded.
+            const aggressionDamage = isAggressive ? 1.12 : 1;
+            const woundedDamage = isPredatory ? 1 + (1 - targetHealthRatio) * 0.45 : 1;
+            animal.health = Math.max(
+                0,
+                animal.health - Math.max(0.15, (minion?.stats?.attack || 1) * 0.035 *
+                    aggressionDamage * woundedDamage)
+            );
+            data.nextAttackTime = elapsedTime + (isAggressive ? 0.68 : 0.85);
         }
 
         const velocitySquared = data.vx * data.vx + data.vz * data.vz;
