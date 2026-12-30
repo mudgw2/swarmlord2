@@ -42,7 +42,7 @@ EAR_MIDPOINT_WIDTH_FACTOR = 0.50
 EAR_EDGE_WIDTH_FACTOR = 0.50
 EAR_PROFILE_POWER = 1.00
 EAR_VERTICAL_SCALE = 1.00
-EAR_OUTER_CAP_COMPRESSION = 0.00
+EAR_OUTER_CAP_COMPRESSION = 1.00
 EXPECTED_BONE_COUNT = 65
 
 CHARACTERS = {
@@ -253,10 +253,14 @@ def process_character(label, config):
             lateral_factor = 0.50
             original_outward = max(0.0, abs(original.x) - abs(anchor_x))
             target_x = anchor_x + side * original_outward * lateral_factor
-            # Preserve the base ear's full vertical shape. Only the outward
-            # projection is shortened; no tip vertices are deleted and no
-            # holes are introduced into the body mesh.
-            target_z = original.z
+            # Preserve the base ear's full vertical shape, but collapse the
+            # final outer 45 percent of the extension toward the ear centerline.
+            # This removes the long triangular point from the silhouette while
+            # retaining existing topology and avoiding holes in the body mesh.
+            cap_start = 0.55
+            cap_t = max(0.0, min(1.0, (outward_t - cap_start) / (1.0 - cap_start)))
+            cap_smooth = cap_t * cap_t * (3.0 - 2.0 * cap_t)
+            target_z = original_center_z + (original.z - original_center_z) * (1.0 - cap_smooth)
             displacement = Vector((
                 target_x - original.x,
                 0.0,
@@ -284,7 +288,7 @@ def process_character(label, config):
             "profile_power": EAR_PROFILE_POWER,
             "vertical_scale": EAR_VERTICAL_SCALE,
             "outer_cap_compression": EAR_OUTER_CAP_COMPRESSION,
-            "tip_profile": "Outward ear projection shortened uniformly by 50 percent from the skull-side anchor; base and vertical profile preserved.",
+            "tip_profile": "Outward projection shortened by 50 percent; final 45 percent of remaining extension collapses smoothly toward ear centerline to remove triangular tip.",
             "anchor_x": anchor_x,
             "center_z": original_center_z,
         })
@@ -373,7 +377,7 @@ def process_character(label, config):
         },
         "removed_horn_objects": removed_horn_names,
         "ear_edit": {
-            "method": "Uniform 50 percent reduction of outward ear projection from the skull-side anchor, applied consistently to Basis and every morph target. Ear base and vertical profile are preserved; topology is unchanged.",
+            "method": "Outward ear projection shortened by 50 percent, then final 45 percent of remaining extension smoothly collapses toward ear centerline to remove the elongated triangular point. Base preserved; topology unchanged.",
             "midpoint_lateral_factor": EAR_MIDPOINT_WIDTH_FACTOR,
             "top_bottom_lateral_factor": EAR_EDGE_WIDTH_FACTOR,
             "profile_power": EAR_PROFILE_POWER,
