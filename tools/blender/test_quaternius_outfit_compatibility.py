@@ -506,29 +506,56 @@ def main():
         "- Mannequin: **not imported or used**",
         "- Clothing and character geometry: **unmodified**",
         "",
-        "## Skeleton and rest pose",
+        "## Skeleton structure",
         f"- Same bone names: **{structure['same_bone_names']}**",
         f"- Same hierarchy: **{structure['same_hierarchy']}**",
         f"- Shared bones: {structure['shared_bones']}",
-        f"- Comparison space: {structure['comparison_space']}",
-        f"- Maximum world translation difference: "
-        f"{structure['maximum_differences']['translation_distance']}",
-        f"- Maximum world rotation difference (degrees): "
-        f"{structure['maximum_differences']['rotation_angle_degrees']}",
-        f"- Maximum world scale-component difference: "
-        f"{structure['maximum_differences']['scale_component_delta']}",
-        f"- World rest transforms within tolerance: "
-        f"**{structure['rest_transforms_match_within_tolerance']}**",
+        f"- Base-only bones: {len(structure['base_only_bones'])}",
+        f"- Outfit-only bones: {len(structure['outfit_only_bones'])}",
         "",
-        "## Outfit meshes"
+        "## Armature object transforms",
+        f"- Base armature: {structure['armature_object_transform_difference']['base']['object']}",
+        f"- Base location: {structure['armature_object_transform_difference']['base']['location']}",
+        f"- Base rotation (degrees): {structure['armature_object_transform_difference']['base']['rotation_euler_degrees']}",
+        f"- Base scale: {structure['armature_object_transform_difference']['base']['scale']}",
+        f"- Outfit armature: {structure['armature_object_transform_difference']['outfit']['object']}",
+        f"- Outfit location: {structure['armature_object_transform_difference']['outfit']['location']}",
+        f"- Outfit rotation (degrees): {structure['armature_object_transform_difference']['outfit']['rotation_euler_degrees']}",
+        f"- Outfit scale: {structure['armature_object_transform_difference']['outfit']['scale']}",
+        "",
+        "## Bone rest-transform differences",
+        f"- Maximum armature-space translation difference: {structure['maximum_armature_space_bone_differences']['translation_distance']}",
+        f"- Maximum armature-space rotation difference (degrees): {structure['maximum_armature_space_bone_differences']['rotation_angle_degrees']}",
+        f"- Maximum world-space translation difference: {structure['maximum_world_space_bone_differences']['translation_distance']}",
+        f"- Maximum world-space rotation difference (degrees): {structure['maximum_world_space_bone_differences']['rotation_angle_degrees']}",
+        f"- World rest transforms within tolerance: **{structure['rest_transforms_match_within_tolerance']}**",
+        "",
+        "## Five largest world-space bone mismatches",
     ]
+    for entry in structure["top_five_world_space_bone_mismatches"]:
+        lines.append(
+            f"- {entry['bone']}: translation {entry['translation_distance']}; "
+            f"rotation {entry['rotation_angle_degrees']} degrees; "
+            f"scale delta {entry['scale_component_delta']}"
+        )
 
+    lines.extend(["", "## Five largest armature-space bone mismatches"])
+    for entry in structure["top_five_armature_space_bone_mismatches"]:
+        lines.append(
+            f"- {entry['bone']}: translation {entry['translation_distance']}; "
+            f"rotation {entry['rotation_angle_degrees']} degrees; "
+            f"scale delta {entry['scale_component_delta']}"
+        )
+
+    lines.extend(["", "## Outfit meshes"])
     for mesh in report["outfit_meshes"]:
         lines.append(
             f"- {mesh['object']}: {mesh['vertices']} vertices; "
             f"{mesh['weighted_vertices']} weighted; "
             f"{mesh['unweighted_vertices']} unweighted; "
-            f"armature modifier: {mesh['has_armature_modifier']}"
+            f"armature modifier: {mesh['has_armature_modifier']}; "
+            f"world location: {mesh['world_location']}; "
+            f"world bounds: {mesh['world_bounds_min']} to {mesh['world_bounds_max']}"
         )
 
     md_path.write_text("\n".join(lines) + "\n", encoding="utf-8")
@@ -548,7 +575,7 @@ def main():
         json.dumps({
             key: value
             for key, value in structure.items()
-            if key != "per_bone_world_transform_differences"
+            if key != "per_bone_differences"
         }, indent=2)
     )
 
