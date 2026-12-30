@@ -14,6 +14,20 @@
       },
       "traits": [],
       "appearance": "human"
+    },
+    {
+      "id": "elf",
+      "name": "Elf",
+      "description": "An agile and perceptive race from the newer SwarmLord character model set.",
+      "statModifiers": {
+        "maxHp": 0,
+        "attack": 0,
+        "defense": 0,
+        "speed": 0,
+        "mana": 0
+      },
+      "traits": [],
+      "appearance": "elf"
     }
   ]
 }

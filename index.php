@@ -61,9 +61,10 @@ declare(strict_types=1);
                 <div class="character-sheet-identity" id="character-sheet-identity"></div>
                 <div class="character-sheet-content">
                     <section class="sheet-section"><h3>ATTRIBUTES</h3><div id="character-sheet-stats" class="character-stat-grid"></div></section>
+                    <section class="sheet-section"><h3>EQUIPMENT</h3><div id="character-equipment" class="character-equipment"></div></section>
                     <section class="sheet-section"><h3>INVENTORY <span>10 SLOTS</span></h3><div id="character-inventory" class="character-inventory">
                         <div class="inventory-slot" data-slot="0"><small>1</small><span class="slot-placeholder">EMPTY</span></div><div class="inventory-slot" data-slot="1"><small>2</small><span class="slot-placeholder">EMPTY</span></div><div class="inventory-slot" data-slot="2"><small>3</small><span class="slot-placeholder">EMPTY</span></div><div class="inventory-slot" data-slot="3"><small>4</small><span class="slot-placeholder">EMPTY</span></div><div class="inventory-slot" data-slot="4"><small>5</small><span class="slot-placeholder">EMPTY</span></div><div class="inventory-slot" data-slot="5"><small>6</small><span class="slot-placeholder">EMPTY</span></div><div class="inventory-slot" data-slot="6"><small>7</small><span class="slot-placeholder">EMPTY</span></div><div class="inventory-slot" data-slot="7"><small>8</small><span class="slot-placeholder">EMPTY</span></div><div class="inventory-slot" data-slot="8"><small>9</small><span class="slot-placeholder">EMPTY</span></div><div class="inventory-slot" data-slot="9"><small>10</small><span class="slot-placeholder">EMPTY</span></div>
-                    </div><p class="inventory-note">No bags equipped · 10 base inventory slots. Item and equipment support will be added later.</p></section>
+                    </div><p class="inventory-note">Select an item and equip it to the matching equipment slot.</p></section>
                 </div>
                 <footer class="character-sheet-footer">Press C or ESC to close</footer>
             </div>
