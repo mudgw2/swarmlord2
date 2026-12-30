@@ -117,7 +117,7 @@ def action_channels(action):
     names = set()
     records = []
     for curve, slot in action_channelbags(action):
-        match = re.search(r'pose\\.bones\\["([^"]+)"\\]', curve.data_path)
+        match = re.search(r'pose\.bones\["([^"]+)"\]', curve.data_path)
         if match:
             names.add(match.group(1))
         records.append({
