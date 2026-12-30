@@ -114,7 +114,7 @@ report = {
 reference = next((a for a in report["assets"] if a["label"] == "UAL1_Standard" and a.get("bones")), None)
 if reference:
     clear_scene()
-    bpy.ops.import_scene.gltf(filepath=os.path.join(ROOT, "backups/UAL1_Standard.glb"))
+    bpy.ops.import_scene.gltf(filepath=os.path.join(ROOT, reference["path"]))
     ref_armature = next(
         (obj for obj in bpy.context.scene.objects if obj.type == "ARMATURE"), None
     )
