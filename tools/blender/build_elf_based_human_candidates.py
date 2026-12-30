@@ -38,9 +38,10 @@ ROOT = os.path.abspath(arg_value(
 SOURCE_DIR = os.path.join(ROOT, "public", "assets", "models", "races")
 OUTPUT_DIR = os.path.join(ROOT, "public", "assets", "models", "races")
 REPORT_DIR = os.path.join(ROOT, "reports", "character_humanization", "candidates")
-EAR_MIDPOINT_WIDTH_FACTOR = 0.42
-EAR_EDGE_WIDTH_FACTOR = 0.10
-EAR_PROFILE_POWER = 0.75
+EAR_MIDPOINT_WIDTH_FACTOR = 0.30
+EAR_EDGE_WIDTH_FACTOR = 0.02
+EAR_PROFILE_POWER = 1.60
+EAR_VERTICAL_SCALE = 0.72
 EXPECTED_BONE_COUNT = 65
 
 CHARACTERS = {
@@ -227,10 +228,10 @@ def process_character(label, config):
         if original_length <= 0:
             raise RuntimeError("Invalid ear island extent; export aborted.")
 
-        # Reshape the pointed outer edge into an oval human-ear silhouette.
-        # Keep the ear's vertical span and attachment/root fixed. The lateral
-        # projection is widest at the vertical midpoint and tapers smoothly
-        # toward both ends, removing the single pointed outer tip.
+        # Rebuild the ear silhouette as a compact oval rather than merely
+        # narrowing the original pointed Elf outline. The ear root stays in
+        # place, while the upper/lower extent contracts around the original
+        # center and lateral projection tapers sharply at both ends.
         shape_keys = body.data.shape_keys
         if shape_keys is None or "Basis" not in shape_keys.key_blocks:
             raise RuntimeError(
@@ -255,10 +256,17 @@ def process_character(label, config):
             )
             original_outward = max(0.0, abs(original.x) - abs(anchor_x))
             target_x = anchor_x + side * original_outward * lateral_factor
-            displacement = Vector((target_x - original.x, 0.0, 0.0))
+            target_z = original_center_z + (
+                original.z - original_center_z
+            ) * EAR_VERTICAL_SCALE
+            displacement = Vector((
+                target_x - original.x,
+                0.0,
+                target_z - original.z,
+            ))
 
-            # Keep every morph target's relative shape while applying the same
-            # ear-only silhouette correction to its absolute coordinates.
+            # Apply identical absolute displacement to Basis and every morph
+            # target so GLB export cannot restore the original pointed ears.
             for key_block in shape_keys.key_blocks:
                 key_block.data[vertex_index].co += displacement
 
@@ -276,7 +284,8 @@ def process_character(label, config):
             "midpoint_lateral_factor": EAR_MIDPOINT_WIDTH_FACTOR,
             "top_bottom_lateral_factor": EAR_EDGE_WIDTH_FACTOR,
             "profile_power": EAR_PROFILE_POWER,
-            "tip_profile": "Oval lateral profile: maximum projection at vertical midpoint, smoothly tapering toward upper and lower ends; vertical span and root attachment retained.",
+            "vertical_scale": EAR_VERTICAL_SCALE,
+            "tip_profile": "Compact oval remap: lateral projection sharply tapers at upper/lower ends and vertical span contracts around the original ear center; root attachment remains fixed.",
             "anchor_x": anchor_x,
             "center_z": original_center_z,
         })
@@ -365,10 +374,11 @@ def process_character(label, config):
         },
         "removed_horn_objects": removed_horn_names,
         "ear_edit": {
-            "method": "Ear-only oval silhouette remap applied consistently to Basis and every morph target; vertical span and root attachment are retained.",
+            "method": "Compact oval ear remap applied consistently to Basis and every morph target; lateral projection tapers sharply and vertical span contracts around the original center while root attachment remains fixed.",
             "midpoint_lateral_factor": EAR_MIDPOINT_WIDTH_FACTOR,
             "top_bottom_lateral_factor": EAR_EDGE_WIDTH_FACTOR,
             "profile_power": EAR_PROFILE_POWER,
+            "vertical_scale": EAR_VERTICAL_SCALE,
             "edited_surface_islands": edited_components,
             "topology_guard": "Exactly two matching islands per side.",
         },
