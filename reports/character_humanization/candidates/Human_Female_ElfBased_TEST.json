@@ -1,0 +1,187 @@
+{
+  "status": "test_candidate_exported",
+  "gender": "female",
+  "source": "public/assets/models/races/Elf_Female.glb",
+  "output": "public/assets/models/races/Human_Female_ElfBased_TEST.glb",
+  "policy": {
+    "source_asset_modified": false,
+    "source_asset_overwritten": false,
+    "mannequin_imported": false,
+    "universal_animation_library_imported": false,
+    "skeleton_modified": false,
+    "vertex_weights_modified": false,
+    "vertex_groups_modified": false,
+    "materials_modified": false,
+    "non_ear_body_vertices_modified": false,
+    "hair_or_eyes_modified": false
+  },
+  "armature": {
+    "name": "Armature",
+    "bone_count": 65,
+    "hierarchy_preserved": true
+  },
+  "body": {
+    "object": "Elf_Female_Body",
+    "vertex_count": 5764,
+    "polygon_count": 9898,
+    "vertex_groups": [
+      "root",
+      "pelvis",
+      "spine_01",
+      "spine_02",
+      "spine_03",
+      "neck_01",
+      "Head",
+      "clavicle_l",
+      "upperarm_l",
+      "lowerarm_l",
+      "hand_l",
+      "index_01_l",
+      "index_02_l",
+      "index_03_l",
+      "index_04_leaf_l",
+      "middle_01_l",
+      "middle_02_l",
+      "middle_03_l",
+      "middle_04_leaf_l",
+      "pinky_01_l",
+      "pinky_02_l",
+      "pinky_03_l",
+      "pinky_04_leaf_l",
+      "ring_01_l",
+      "ring_02_l",
+      "ring_03_l",
+      "ring_04_leaf_l",
+      "thumb_01_l",
+      "thumb_02_l",
+      "thumb_03_l",
+      "thumb_04_leaf_l",
+      "clavicle_r",
+      "upperarm_r",
+      "lowerarm_r",
+      "hand_r",
+      "index_01_r",
+      "index_02_r",
+      "index_03_r",
+      "index_04_leaf_r",
+      "middle_01_r",
+      "middle_02_r",
+      "middle_03_r",
+      "middle_04_leaf_r",
+      "pinky_01_r",
+      "pinky_02_r",
+      "pinky_03_r",
+      "pinky_04_leaf_r",
+      "ring_01_r",
+      "ring_02_r",
+      "ring_03_r",
+      "ring_04_leaf_r",
+      "thumb_01_r",
+      "thumb_02_r",
+      "thumb_03_r",
+      "thumb_04_leaf_r",
+      "thigh_l",
+      "calf_l",
+      "foot_l",
+      "ball_l",
+      "ball_leaf_l",
+      "thigh_r",
+      "calf_r",
+      "foot_r",
+      "ball_r",
+      "ball_leaf_r"
+    ],
+    "materials": [
+      "MI_Elf_Female"
+    ]
+  },
+  "removed_horn_objects": [
+    "Elf_Male_Horns"
+  ],
+  "ear_edit": {
+    "method": "Conservative lateral shortening around the ear roots.",
+    "shortening_factor": 0.35,
+    "edited_surface_islands": [
+      {
+        "side": "right",
+        "vertex_count": 44,
+        "bounds_before": {
+          "min": [
+            0.061811767518520355,
+            0.03318343684077263,
+            1.5728691816329956
+          ],
+          "max": [
+            0.14048399031162262,
+            0.10279734432697296,
+            1.6445969343185425
+          ]
+        },
+        "shortening_factor": 0.35,
+        "anchor_x": 0.06
+      },
+      {
+        "side": "right",
+        "vertex_count": 76,
+        "bounds_before": {
+          "min": [
+            0.061811767518520355,
+            0.023111999034881592,
+            1.5715945959091187
+          ],
+          "max": [
+            0.14206840097904205,
+            0.10279734432697296,
+            1.6445969343185425
+          ]
+        },
+        "shortening_factor": 0.35,
+        "anchor_x": 0.06
+      },
+      {
+        "side": "left",
+        "vertex_count": 44,
+        "bounds_before": {
+          "min": [
+            -0.14048399031162262,
+            0.03318343684077263,
+            1.5728691816329956
+          ],
+          "max": [
+            -0.061811767518520355,
+            0.10279734432697296,
+            1.6445969343185425
+          ]
+        },
+        "shortening_factor": 0.35,
+        "anchor_x": -0.06
+      },
+      {
+        "side": "left",
+        "vertex_count": 76,
+        "bounds_before": {
+          "min": [
+            -0.14206840097904205,
+            0.023111999034881592,
+            1.5715945959091187
+          ],
+          "max": [
+            -0.061811767518520355,
+            0.10279734432697296,
+            1.6445969343185425
+          ]
+        },
+        "shortening_factor": 0.35,
+        "anchor_x": -0.06
+      }
+    ],
+    "topology_guard": "Exactly two matching islands per side."
+  },
+  "remaining_meshes": [
+    "Elf_Female_Body",
+    "Elf_Female_Eyes",
+    "Elf_Female_Hair",
+    "Icosphere",
+    "Icosphere.001"
+  ]
+}
