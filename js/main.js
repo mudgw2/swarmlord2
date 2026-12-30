@@ -3749,6 +3749,30 @@ function allocateCharacterAttribute(attribute) {
     updateHUD();
 }
 
+function chooseCharacterSpecialization(specializationId) {
+    if (!activeCharacter || Number(activeCharacter.level || 1) < 5 || activeCharacter.specializationId) return;
+    const role = (playerClasses.classes || []).find(item => item.id === activeCharacter.classId);
+    const specialization = role?.specializations?.find(item => item.id === specializationId);
+    if (!specialization) return;
+    const stats = activeCharacter.stats || (activeCharacter.stats = {});
+    const bonuses = specialization.bonuses || {};
+    for (const key of ["attack", "defense", "speed", "maxHp", "maxMana"]) {
+        const amount = Number(bonuses[key]) || 0;
+        if (amount) stats[key] = Math.max(0, Number(stats[key]) || 0) + amount;
+    }
+    for (const key of ["hp", "mana"]) {
+        const amount = Number(bonuses[key]) || 0;
+        if (amount) {
+            const maximum = key === "hp" ? Number(stats.maxHp) || 0 : Number(stats.maxMana) || 0;
+            stats[key] = Math.min(maximum, Math.max(0, Number(stats[key]) || 0) + amount);
+        }
+    }
+    activeCharacter.specializationId = specialization.id;
+    saveActivePlayerCharacter();
+    renderCharacterScreen();
+    updateHUD();
+}
+
 function characterXpForNextLevel(level) {
     return Math.max(100, Math.floor(100 * Math.pow(Math.max(1, Number(level) || 1), 1.5)));
 }
@@ -3835,8 +3859,24 @@ function renderCharacterScreen() {
         const attributeCards = Object.entries(CHARACTER_ATTRIBUTE_DEFINITIONS).map(([key,definition]) =>
             '<div class="character-attribute"><div><strong>'+escapeHtml(definition.label)+'</strong><span>'+escapeHtml(definition.description)+'</span></div><b>'+character.attributes[key]+'</b><button type="button" data-allocate-attribute="'+key+'" '+(character.attributePoints < 1 ? 'disabled' : '')+'>+</button></div>'
         ).join("");
+        const specializationOptions = Array.isArray(role?.specializations) ? role.specializations : [];
+        const selectedSpecialization = specializationOptions.find(item => item.id === character.specializationId);
+        let specializationPanel = '<div class="specialization-panel"><header><strong>CLASS SPECIALIZATION</strong><span>' + (Number(character.level || 1) >= 5 ? 'UNLOCKED' : 'UNLOCKS AT LEVEL 5') + '</span></header>';
+        if (selectedSpecialization) {
+            specializationPanel += '<div class="specialization-selected"><strong>' + escapeHtml(selectedSpecialization.name) + '</strong><p>' + escapeHtml(selectedSpecialization.description) + '</p><small>Permanent specialization · Cannot be changed</small></div>';
+        } else if (Number(character.level || 1) >= 5 && specializationOptions.length) {
+            specializationPanel += '<p>Choose one permanent path for your ' + escapeHtml(role?.name || 'class') + '. This choice cannot be changed.</p><div class="specialization-options">' +
+                specializationOptions.map(item => '<button type="button" class="specialization-option" data-specialization="' + escapeHtml(item.id) + '"><strong>' + escapeHtml(item.name) + '</strong><span>' + escapeHtml(item.description) + '</span><small>SELECT SPECIALIZATION</small></button>').join('') +
+                '</div>';
+        } else if (specializationOptions.length) {
+            specializationPanel += '<p>Reach level 5 to choose one of ' + specializationOptions.length + ' permanent class paths.</p>';
+        } else {
+            specializationPanel += '<p>No specialization paths are defined for this class yet.</p>';
+        }
+        specializationPanel += '</div>';
         statGrid.innerHTML = summary +
-            '<div class="attribute-allocation"><header><strong>ATTRIBUTE POINTS</strong><b>'+character.attributePoints+'</b></header><p>Gain 3 points each level. Spend them to permanently improve your character.</p>'+attributeCards+'</div>';
+            '<div class="attribute-allocation"><header><strong>ATTRIBUTE POINTS</strong><b>'+character.attributePoints+'</b></header><p>Gain 3 points each level. Spend them to permanently improve your character.</p>'+attributeCards+'</div>' +
+            specializationPanel;
     }
     if (inventory) {
         const slots = Array.isArray(character.inventory) ? character.inventory : [];
@@ -3858,8 +3898,13 @@ function toggleCharacterScreen(force) {
     }
 }
 document.getElementById("character-sheet-stats")?.addEventListener("click", event => {
-    const button = event.target.closest("[data-allocate-attribute]");
-    if (button) allocateCharacterAttribute(button.dataset.allocateAttribute);
+    const attributeButton = event.target.closest("[data-allocate-attribute]");
+    if (attributeButton) {
+        allocateCharacterAttribute(attributeButton.dataset.allocateAttribute);
+        return;
+    }
+    const specializationButton = event.target.closest("[data-specialization]");
+    if (specializationButton) chooseCharacterSpecialization(specializationButton.dataset.specialization);
 });
 document.getElementById("character-screen-close")?.addEventListener("click", () => toggleCharacterScreen(false));
 document.getElementById("character-screen")?.addEventListener("click", event => { if (event.target.id === "character-screen") toggleCharacterScreen(false); });
