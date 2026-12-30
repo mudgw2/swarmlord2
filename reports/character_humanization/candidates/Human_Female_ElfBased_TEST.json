@@ -99,8 +99,9 @@
     "Elf_Male_Horns"
   ],
   "ear_edit": {
-    "method": "Conservative lateral shortening around the ear roots.",
-    "shortening_factor": 0.35,
+    "method": "Aggressive lateral reduction with strong outer-tip rounding.",
+    "shortening_factor": 0.18,
+    "tip_vertical_compression": 0.82,
     "edited_surface_islands": [
       {
         "side": "right",
@@ -117,8 +118,23 @@
             1.6445969343185425
           ]
         },
-        "shortening_factor": 0.35,
-        "anchor_x": 0.06
+        "bounds_after": {
+          "min": [
+            0.060326118022203445,
+            0.03318343684077263,
+            1.5734387636184692
+          ],
+          "max": [
+            0.0744871199131012,
+            0.10279734432697296,
+            1.6263189315795898
+          ]
+        },
+        "lateral_shortening_factor": 0.18,
+        "tip_vertical_compression": 0.82,
+        "tip_profile": "Strong smoothstep vertical compression at the outer tip, producing a short rounded human-ear silhouette.",
+        "anchor_x": 0.06,
+        "center_z": 1.608733057975769
       },
       {
         "side": "right",
@@ -135,8 +151,23 @@
             1.6445969343185425
           ]
         },
-        "shortening_factor": 0.35,
-        "anchor_x": 0.06
+        "bounds_after": {
+          "min": [
+            0.060326118022203445,
+            0.023111999034881592,
+            1.572949767112732
+          ],
+          "max": [
+            0.07477231323719025,
+            0.10279734432697296,
+            1.6263222694396973
+          ]
+        },
+        "lateral_shortening_factor": 0.18,
+        "tip_vertical_compression": 0.82,
+        "tip_profile": "Strong smoothstep vertical compression at the outer tip, producing a short rounded human-ear silhouette.",
+        "anchor_x": 0.06,
+        "center_z": 1.6080957651138306
       },
       {
         "side": "left",
@@ -153,8 +184,23 @@
             1.6445969343185425
           ]
         },
-        "shortening_factor": 0.35,
-        "anchor_x": -0.06
+        "bounds_after": {
+          "min": [
+            -0.0744871199131012,
+            0.03318343684077263,
+            1.5734387636184692
+          ],
+          "max": [
+            -0.060326118022203445,
+            0.10279734432697296,
+            1.6263189315795898
+          ]
+        },
+        "lateral_shortening_factor": 0.18,
+        "tip_vertical_compression": 0.82,
+        "tip_profile": "Strong smoothstep vertical compression at the outer tip, producing a short rounded human-ear silhouette.",
+        "anchor_x": -0.06,
+        "center_z": 1.608733057975769
       },
       {
         "side": "left",
@@ -171,8 +217,23 @@
             1.6445969343185425
           ]
         },
-        "shortening_factor": 0.35,
-        "anchor_x": -0.06
+        "bounds_after": {
+          "min": [
+            -0.07477231323719025,
+            0.023111999034881592,
+            1.572949767112732
+          ],
+          "max": [
+            -0.060326118022203445,
+            0.10279734432697296,
+            1.6263222694396973
+          ]
+        },
+        "lateral_shortening_factor": 0.18,
+        "tip_vertical_compression": 0.82,
+        "tip_profile": "Strong smoothstep vertical compression at the outer tip, producing a short rounded human-ear silhouette.",
+        "anchor_x": -0.06,
+        "center_z": 1.6080957651138306
       }
     ],
     "topology_guard": "Exactly two matching islands per side."
