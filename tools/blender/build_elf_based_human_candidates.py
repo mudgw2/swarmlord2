@@ -38,10 +38,10 @@ ROOT = os.path.abspath(arg_value(
 SOURCE_DIR = os.path.join(ROOT, "public", "assets", "models", "races")
 OUTPUT_DIR = os.path.join(ROOT, "public", "assets", "models", "races")
 REPORT_DIR = os.path.join(ROOT, "reports", "character_humanization", "candidates")
-EAR_MIDPOINT_WIDTH_FACTOR = 0.30
-EAR_EDGE_WIDTH_FACTOR = 0.02
-EAR_PROFILE_POWER = 1.60
-EAR_VERTICAL_SCALE = 0.72
+EAR_MIDPOINT_WIDTH_FACTOR = 0.50
+EAR_EDGE_WIDTH_FACTOR = 0.12
+EAR_PROFILE_POWER = 1.00
+EAR_VERTICAL_SCALE = 0.86
 EXPECTED_BONE_COUNT = 65
 
 CHARACTERS = {
@@ -285,7 +285,7 @@ def process_character(label, config):
             "top_bottom_lateral_factor": EAR_EDGE_WIDTH_FACTOR,
             "profile_power": EAR_PROFILE_POWER,
             "vertical_scale": EAR_VERTICAL_SCALE,
-            "tip_profile": "Compact oval remap: lateral projection sharply tapers at upper/lower ends and vertical span contracts around the original ear center; root attachment remains fixed.",
+            "tip_profile": "Rounded human-ear remap: moderate lateral projection with a smooth oval taper and mildly reduced vertical span; root attachment remains fixed.",
             "anchor_x": anchor_x,
             "center_z": original_center_z,
         })
@@ -374,7 +374,7 @@ def process_character(label, config):
         },
         "removed_horn_objects": removed_horn_names,
         "ear_edit": {
-            "method": "Compact oval ear remap applied consistently to Basis and every morph target; lateral projection tapers sharply and vertical span contracts around the original center while root attachment remains fixed.",
+            "method": "Rounded human-ear remap applied consistently to Basis and every morph target; moderate lateral projection, smooth oval taper, and mildly reduced vertical span while root attachment remains fixed.",
             "midpoint_lateral_factor": EAR_MIDPOINT_WIDTH_FACTOR,
             "top_bottom_lateral_factor": EAR_EDGE_WIDTH_FACTOR,
             "profile_power": EAR_PROFILE_POWER,
