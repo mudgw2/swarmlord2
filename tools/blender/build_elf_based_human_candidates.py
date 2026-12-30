@@ -229,18 +229,40 @@ def process_character(label, config):
         # ear. The root remains anchored. The outer half is progressively
         # narrowed vertically so the lateral tip becomes a soft rounded cap
         # rather than retaining the original pointed wedge.
+        shape_keys = body.data.shape_keys
+        if shape_keys is None or "Basis" not in shape_keys.key_blocks:
+            raise RuntimeError(
+                "{} body is expected to contain a Basis shape key; "
+                "refusing to edit an unverified mesh.".format(label)
+            )
+
+        basis = shape_keys.key_blocks["Basis"]
+        # The imported Elf bodies contain Basis and Size shape keys. Editing
+        # mesh.vertices alone does not reliably update the exported morph
+        # targets. Apply the exact same ear-only displacement to every key
+        # block so the base silhouette changes while each morph's relative
+        # offsets remain intact.
         for vertex_index in component["indices"]:
-            vertex = body.data.vertices[vertex_index]
-            outward = max(0.0, (abs(vertex.co.x) - abs(anchor_x)) / original_length)
+            original = basis.data[vertex_index].co.copy()
+            outward = max(0.0, (abs(original.x) - abs(anchor_x)) / original_length)
             outward = min(1.0, outward)
             smooth_tip = outward * outward * (3.0 - 2.0 * outward)
-            vertex.co.x = anchor_x + side * (
-                (abs(vertex.co.x) - abs(anchor_x)) * EAR_SHORTEN_FACTOR
+
+            target_x = anchor_x + side * (
+                (abs(original.x) - abs(anchor_x)) * EAR_SHORTEN_FACTOR
             )
             vertical_rounding = 1.0 - (TIP_VERTICAL_COMPRESSION * smooth_tip)
-            vertex.co.z = original_center_z + (
-                (vertex.co.z - original_center_z) * vertical_rounding
+            target_z = original_center_z + (
+                (original.z - original_center_z) * vertical_rounding
             )
+            displacement = Vector((
+                target_x - original.x,
+                0.0,
+                target_z - original.z,
+            ))
+
+            for key_block in shape_keys.key_blocks:
+                key_block.data[vertex_index].co += displacement
 
         after_coords = [body.data.vertices[index].co for index in component["indices"]]
         after_min = [min(float(v[axis]) for v in after_coords) for axis in range(3)]
@@ -325,6 +347,8 @@ def process_character(label, config):
             "vertex_weights_modified": False,
             "vertex_groups_modified": False,
             "materials_modified": False,
+            "shape_key_relative_offsets_preserved": True,
+            "ear_displacement_applied_to_all_shape_keys": True,
             "non_ear_body_vertices_modified": False,
             "hair_or_eyes_modified": False,
         },
@@ -342,7 +366,7 @@ def process_character(label, config):
         },
         "removed_horn_objects": removed_horn_names,
         "ear_edit": {
-            "method": "Aggressive lateral reduction with strong outer-tip rounding.",
+            "method": "Ear-only displacement applied consistently to Basis and every morph target, with lateral reduction and vertical tip rounding.",
             "shortening_factor": EAR_SHORTEN_FACTOR,
             "tip_vertical_compression": TIP_VERTICAL_COMPRESSION,
             "edited_surface_islands": edited_components,
