@@ -81,7 +81,7 @@ let natureAssets = null;
 
 // Change this when procedural terrain/biome generation rules change. The
 // cache scope includes this version, world seed and chunk dimensions.
-const WORLD_GENERATOR_VERSION = 15;
+const WORLD_GENERATOR_VERSION = 16;
 // Vegetation controls affect completed chunk snapshots too. Include their
 // normalized values in the cache scope so changing World Settings cannot
 // silently restore trees generated with the previous settings.
@@ -1758,6 +1758,8 @@ async function buildWorldChunk(cx, cz) {
         trunks,
         rocks,
         natureBatches: [...treeBatches, ...rockBatches],
+        vegetationGroup: group.userData.natureVegetationGroup || null,
+        currentNatureLod: -1,
         outcrops,
         outcropGeometry,
         lakes,
@@ -1832,7 +1834,18 @@ function appendNaturePlacement(collection, modelId, matrix) {
     collection.get(modelId).push(matrix.clone());
 }
 
+function getNatureVegetationGroup(group) {
+    if (!group.userData.natureVegetationGroup) {
+        const vegetationGroup = new THREE.Group();
+        vegetationGroup.name = "NatureVegetation";
+        group.userData.natureVegetationGroup = vegetationGroup;
+        group.add(vegetationGroup);
+    }
+    return group.userData.natureVegetationGroup;
+}
+
 function createNatureModelBatches(placements, group, castShadow) {
+    const vegetationGroup = getNatureVegetationGroup(group);
     const batches = [];
     if (!natureAssets) return batches;
 
@@ -1856,11 +1869,11 @@ function createNatureModelBatches(placements, group, castShadow) {
             mesh.receiveShadow = false;
             mesh.frustumCulled = true;
             mesh.computeBoundingSphere();
-            group.add(mesh);
+            vegetationGroup.add(mesh);
             meshes.push(mesh);
         }
 
-        batches.push({ id: modelId, meshes });
+        batches.push({ id: modelId, meshes, lod: 0 });
     }
 
     return batches;
@@ -1869,12 +1882,14 @@ function createNatureModelBatches(placements, group, castShadow) {
 function snapshotNatureModelBatches(batches) {
     return (batches || []).map(batch => ({
         id: batch.id,
+        lod: batch.lod || 0,
         parts: batch.meshes.map(snapshotInstances)
     }));
 }
 
 function restoreNatureModelBatches(snapshots, group) {
     const batches = [];
+    const vegetationGroup = getNatureVegetationGroup(group);
     if (!natureAssets || !Array.isArray(snapshots)) return batches;
 
     for (const snapshot of snapshots) {
@@ -1890,11 +1905,11 @@ function restoreNatureModelBatches(snapshots, group) {
                 template.geometry,
                 template.material
             );
-            group.add(mesh);
+            vegetationGroup.add(mesh);
             meshes.push(mesh);
         }
 
-        if (meshes.length) batches.push({ id: snapshot.id, meshes });
+        if (meshes.length) batches.push({ id: snapshot.id, meshes, lod: 0 });
     }
 
     return batches;
@@ -1921,6 +1936,7 @@ function createWorldChunkFromSnapshot(cx, cz, snapshot) {
         ? restoreInstances(snapshot.rocks, worldRockGeometry, worldRockMaterial)
         : null;
     const natureBatches = restoreNatureModelBatches(snapshot.natureBatches, group);
+    const vegetationGroup = group.userData.natureVegetationGroup || null;
     const grass = restoreInstances(snapshot.grass, worldGrassGeometry, worldGrassMaterial);
     if (trees) group.add(trees);
     if (trunks) group.add(trunks);
@@ -1951,7 +1967,7 @@ function createWorldChunkFromSnapshot(cx, cz, snapshot) {
 
     const wildlife = createWildlifeChunk(group, cx, cz, WORLD.chunkSize, terrainHeight, getBiome);
     scene.add(group);
-    return { group, geometry, trees, trunks, rocks, natureBatches, outcrops, outcropGeometry,
+    return { group, geometry, trees, trunks, rocks, natureBatches, vegetationGroup, currentNatureLod: -1, outcrops, outcropGeometry,
         lakes, lakeGeometry, riverGeometry, grass, wildlife, obstacles };
 }
 
@@ -1967,7 +1983,7 @@ async function createWorldChunk(cx, cz) {
 function saveWorldChunkSnapshot(cx, cz, chunk) {
     const save = () => {
         const snapshot = {
-            schema: 3,
+            schema: 4,
             terrain: snapshotGeometry(chunk.geometry),
             trees: chunk.trees ? snapshotInstances(chunk.trees) : null,
             trunks: chunk.trunks ? snapshotInstances(chunk.trunks) : null,
@@ -1995,7 +2011,7 @@ async function loadWorldChunk(cx, cz) {
     const cached = await chunkDataCache.getChunk(cx, cz);
     const cachedNatureModelsAvailable =
         !cached?.natureBatches?.length || Boolean(natureAssets);
-    if (cached && cached.schema === 3 && cachedNatureModelsAvailable) {
+    if (cached && cached.schema === 4 && cachedNatureModelsAvailable) {
         try {
             return createWorldChunkFromSnapshot(cx, cz, cached);
         } catch (error) {
@@ -2055,7 +2071,43 @@ function getVisibleWorldBounds() {
     };
 }
 
+const NATURE_LOD_DISTANCES = [120, 300, 500];
+let nextNatureVisibilityUpdate = 0;
+
+function updateNatureChunkVisibility(now = performance.now()) {
+    if (now < nextNatureVisibilityUpdate) return;
+    nextNatureVisibilityUpdate = now + 350;
+    const playerX = player.position.x;
+    const playerZ = player.position.z;
+    for (const chunk of WORLD.chunks.values()) {
+        const dx = chunk.group.position.x - playerX;
+        const dz = chunk.group.position.z - playerZ;
+        const distance = Math.max(0, Math.hypot(dx, dz) - WORLD.chunkSize * 0.7072);
+        const visible = distance < NATURE_LOD_DISTANCES[2];
+        if (chunk.vegetationGroup) chunk.vegetationGroup.visible = visible;
+        if (chunk.grass) chunk.grass.visible = visible;
+        const lod = distance < NATURE_LOD_DISTANCES[0] ? 0
+            : distance < NATURE_LOD_DISTANCES[1] ? 1 : 2;
+        if (!visible || !natureAssets || lod === chunk.currentNatureLod) continue;
+        for (const batch of chunk.natureBatches || []) {
+            const templates = natureAssets.get(batch.id + (lod ? ":lod" + lod : ""));
+            if (!templates) continue;
+            for (let index = 0; index < batch.meshes.length; index++) {
+                const mesh = batch.meshes[index];
+                const template = templates[index];
+                if (!template) continue;
+                mesh.geometry = template.geometry;
+                mesh.material = template.material;
+                mesh.castShadow = lod === 0 && batch.id.toLowerCase().includes("tree");
+            }
+            batch.lod = lod;
+        }
+        chunk.currentNatureLod = lod;
+    }
+}
+
 function updateWorld(frameDelta = 0) {
+    updateNatureChunkVisibility();
     const bounds = getVisibleWorldBounds();
     if (!bounds) return;
     const size = WORLD.chunkSize;
