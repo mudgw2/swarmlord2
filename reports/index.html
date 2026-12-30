@@ -43,7 +43,7 @@ footer{max-width:1180px;margin:0 auto;padding:0 20px 40px;color:#829080;font-siz
  <p class="lede">A source-level review of the complete Git-tracked game repository: rendering, terrain generation, world streaming, minion simulation, wildlife, commands, UI, PHP administration, data, dependencies, security, performance and future architecture.</p>
  <div class="meta">
   <span class="pill">Repository: mudgw2/swarmlord2</span>
-  <span class="pill">Updated snapshot: 5777393</span>
+  <span class="pill">Code reviewed: 109e16d</span><span class="pill">Runtime capture review: 30 December 2026</span>
   <span class="pill">Backup branch created</span>
   <span class="pill">Static code review — runtime tests not performed</span>
  </div>
@@ -58,7 +58,7 @@ footer{max-width:1180px;margin:0 auto;padding:0 20px 40px;color:#829080;font-siz
  <a href="#rendering">Rendering & environment</a><a href="#ui">UI & interaction</a>
  <a href="#php">PHP admin & security</a><a href="#data">Data & persistence</a>
  <a href="#dependencies">Libraries & tooling</a><a href="#roadmap">Prioritized roadmap</a>
- <a href="#validation">Validation plan</a><a href="#limitations">Limitations</a>
+ <a href="#validation">Validation plan</a><a href="#runtime-performance-followup">Runtime performance follow-up</a><a href="#limitations">Limitations</a>
 </nav>
 <main>
 <section class="card" id="executive">
@@ -341,6 +341,54 @@ footer{max-width:1180px;margin:0 auto;padding:0 20px 40px;color:#829080;font-siz
  </ul>
 </section>
 
+
+<section class="card" id="runtime-performance-followup">
+ <h2>17. Runtime performance follow-up — 30 December 2026</h2>
+ <p>This follow-up reviews the current <code>main.js</code> animation loop and its connected world, wildlife, nature, minion, environment and render systems against the browser captures supplied on 30 December. It is a source-level diagnosis informed by user runtime measurements; no browser profiler trace or repeatable controlled benchmark was available. The code reviewed is commit <code>109e16d44a8de3df692d3ad95d569622927fc10e</code>.</p>
+
+ <h3>Runtime evidence</h3>
+ <table>
+  <thead><tr><th>Capture</th><th>FPS</th><th>Loaded chunks</th><th>Nature chunks marked visible</th><th>Nature instances counted</th><th>Scene estimate</th></tr></thead>
+  <tbody>
+   <tr><td>Open terrain · 04:13:43Z</td><td>144</td><td>15</td><td>15</td><td>1,460</td><td>2.49M estimated triangles</td></tr>
+   <tr><td>Dense forest · 04:14:31Z</td><td>73</td><td>169</td><td>39</td><td>104,799</td><td>302.67M estimated triangles</td></tr>
+   <tr><td>Open terrain · 04:16:38Z</td><td>144</td><td>35</td><td>35</td><td>5,670</td><td>9.17M estimated triangles</td></tr>
+  </tbody>
+ </table>
+ <p>The forest scene coincided with a drop from 144 to 73 FPS while the loaded world and vegetation population increased substantially. The captures also show 65 minions in all three cases and a reported minion update time of 0–0.1ms. That makes minion simulation an unlikely explanation for this particular 65-minion comparison. It does not establish how the game will scale at thousands of minions.</p>
+ <div class="callout warn"><strong>Important correction to the earlier interpretation:</strong> the capture code does not measure actual visible/rendered nature instances or triangles. Nature batch totals are summed across every loaded chunk, including chunks whose vegetation group is hidden. The scene traversal checks each object's own <code>visible</code> flag but does not account for invisible ancestors or camera-frustum culling. The reported 104,799 forest instances and 302.67M triangles are therefore scene-population estimates, not counts of what the GPU rendered. The ratio between those totals must not be treated as an 18.5× increase in actual on-screen geometry.</div>
+
+ <h3>Chrome long-task warning</h3>
+ <p>The browser reported <code>[Violation] 'requestAnimationFrame' handler took 92ms</code> at <code>main.js:4762</code>. This identifies a long execution of the animation callback, not a continuously slow frame rate. At 144 FPS the nominal frame budget is 6.94ms; a 92ms callback is about 13.2 frame budgets. The displayed FPS is averaged over roughly half a second, so it can remain high while a single long frame occurs. The earlier 208ms forced-reflow warning is a separate browser layout warning and has not been traced to a specific call site.</p>
+
+ <h3>Highest-priority source findings</h3>
+ <ol>
+  <li><strong>Wildlife simulation runs for every loaded chunk every frame — high confidence CPU waste.</strong> The main loop iterates all <code>WORLD.chunks</code> and calls <code>updateWildlifeChunk</code> whenever a chunk has wildlife. It does not filter by camera visibility, distance from the player, or an active simulation radius. Every generated/restored chunk creates up to three deer and five rabbits. The wildlife updater animates neck, tail, four leg pivots and body rig transforms for every living animal during its animation cadence, then performs movement/avoidance work on its slower cadence. In the 169-chunk forest capture this means the update path can process wildlife belonging to many chunks outside the 39 chunks whose vegetation groups are marked visible. This is the clearest unconditional per-frame scaling issue found in the loop.</li>
+  <li><strong>World-map redraw is a concentrated synchronous workload — high confidence conditional spike.</strong> When the map panel is open, <code>updateWorldMap()</code> redraws at a one-second interval. Its 160×160 pixel loop evaluates biome, terrain height, east-neighbour height and south-neighbour height for every pixel, then writes the full image with <code>putImageData</code>. That is 25,600 pixels and up to 76,800 terrain-height evaluations per refresh, plus their procedural noise work. A refresh can plausibly produce an isolated long animation callback. It is inactive while the map panel is hidden.</li>
+  <li><strong>Nature visibility/LOD transitions perform batched scene mutations — likely intermittent spike.</strong> Every 250ms the updater scans all loaded chunks. When a chunk crosses an LOD band, it walks every nature batch and mesh, swaps geometry/material references and changes shadow-casting flags. The forest capture has 169 loaded chunks and 671 batches. A camera move or zoom that changes many chunk LODs together can create a burst of CPU work and renderer-side resource/state changes. The exact cost needs timing data.</li>
+  <li><strong>Chunk restore/build still creates substantial Three.js objects on the main thread — likely streaming hitch source.</strong> Terrain sampling is delegated to a Web Worker when available, and completed snapshots are cached in IndexedDB. However, snapshot restoration still reconstructs Three.js geometries, instanced meshes, nature batches, obstacles and wildlife on the main thread. Cache misses also run <code>buildWorldChunk()</code>; only the terrain height/color sampling is worker-backed. The one-chunk scheduling interval reduces frequency but does not bound the time spent restoring or building an individual chunk.</li>
+  <li><strong>HUD work runs every animation frame — lower-priority cleanup.</strong> <code>updateHUD()</code> repeatedly queries DOM nodes and rewrites text, title/ARIA attributes and CSS dimensions even when values have not changed. This is unlikely to explain the forest-specific gap by itself, but unnecessary DOM writes can contribute to style recalculation and should be changed only after the primary CPU paths are measured.</li>
+ </ol>
+
+ <h3>Rendering and diagnostic limitations</h3>
+ <ul>
+  <li>The renderer uses an <code>EffectComposer</code> with a scene render pass and bloom; SSAO and outline are disabled. Bloom adds post-processing work, but the current captures do not separate CPU submission cost from GPU execution time.</li>
+  <li>The capture reads <code>renderer.info.render</code> when the user clicks the button, outside the render operation. Its repeated values of one draw call and one triangle are not credible for the reported scene and must not be used. Capture counters from inside the completed render pipeline. With multiple composer passes, set <code>renderer.info.autoReset = false</code>, reset once at the start of the frame, and snapshot after all passes.</li>
+  <li><code>displayedFPS</code> is a half-second average, not frame-time history. <code>minionUpdateMs</code> measures only minion matrix/simulation work; it is not total JavaScript or render time.</li>
+  <li>The current scene traversal includes off-frustum objects and descendants of hidden parent groups. Its triangle and shadow totals are estimates of allocated/active scene content, not GPU draw statistics.</li>
+ </ul>
+
+ <h3>Recommended next implementation sequence</h3>
+ <ol>
+  <li>Add low-overhead rolling timings for movement, camera, world/chunk scheduling, nature visibility/LOD, wildlife, environment, minions, HUD, world map and the render pipeline. Keep last, maximum and rolling percentile frame times; do not log every frame.</li>
+  <li>Correct renderer counter sampling inside the render pipeline so draw calls and triangles are meaningful across composer passes.</li>
+  <li>Give wildlife an explicit simulation/animation relevance policy: full updates near the player, reduced cadence at medium distance, and no pose/movement updates outside the active simulation radius. Preserve deterministic chunk state and wake animals cleanly when the player approaches. This should be designed and measured before changing animal counts or visuals.</li>
+  <li>Move world-map terrain shading to a worker or incremental tiles, or reduce refresh work. The map should never monopolize the animation callback for a full-frame interval.</li>
+  <li>Apply LOD transitions in a bounded queue rather than changing every affected chunk in one callback. Measure chunk restore/build duration separately and consider staged object creation if individual restores exceed the frame budget.</li>
+ </ol>
+ <div class="callout good"><strong>Current conclusion:</strong> the forest scenario is the confirmed performance-sensitive case, but the existing capture cannot yet identify the exact percentage spent on vegetation rendering versus JavaScript simulation. The first implementation should be instrumentation, followed by wildlife distance/cadence control and map/LOD spike mitigation based on measured timings. Do not reduce tree density, tree quality, shadow quality or minion simulation speculatively.</div>
+</section>
+
 <section class="card" id="limitations">
  <h2>16. Audit scope and limitations</h2>
  <p>The original full static audit was based on commit <code>36a368821e566ae19b3d6efd5058b9e2c817af36</code>. This update reflects source changes through commit <code>9f5a4559e411c23dcaee214a939e2c8df71574b1</code>, including stable roster identity/render-slot mapping, character-driven minion species/stage spawning, preservation of existing minion profiles during population changes, admin configuration loading/validation, and the wildlife health-bar alignment, and reproducible npm dependency installation. The review covered the PHP entry points, HTML, CSS, JavaScript modules, JSON definitions, package manifest, install script, local Three.js vendor file and tracked backups. The latest chunk lifecycle fix is included through commit <code>caec49a6790e346ea1371dc4dbaacdd6eeb8cc03</code>, with cache implementation in <code>e44779041f63b125b20aa754795b3e8e5942e728</code> (sample cap tuning follows in the current cache module). The world cache now uses idb for persistent, seed-scoped completed-chunk snapshots and lru-cache for bounded in-memory retention. Snapshots include terrain geometry, vegetation/rock/grass instance transforms and colors, outcrop/lake/river geometry, and obstacle placement. Cache retrieval and persistence use asynchronous IndexedDB operations; a cache miss still falls back to procedural generation on the main thread, so first-time unexplored chunks can still hitch. Runtime minion terrain probes bypass sample caching. Chunk requests are throttled and restored chunks recreate dynamic wildlife separately. A dedicated Web Worker now computes terrain heights and biome vertex colors using transferable typed arrays. Grass rendering has also been simplified from 24-blade 3D tufts to two crossed alpha-tested texture cards (4 triangles per tuft), preserving instancing, per-instance tint and wind animation; cached geometry restoration reuses stored normals and typed arrays to avoid redundant main-thread work. The remaining environmental placement (trees, rocks, grass, formations, lakes and wildlife) and Three.js object/GPU creation still run on the main thread. Workbox static-asset caching and full worker-side chunk generation are not yet implemented. Browser regression and performance testing remain outstanding. Runtime terrain probes for moving minions now share the same in-memory seed-scoped sample cache, with height probes snapped to a 1.5 m grid. Missing chunks are queued nearest-first and only one is built per animation frame to reduce streaming spikes. All modules now import the same Three.js package entry point. Normal ground move orders regroup after all minions arrive and wait ten seconds; Shift-click is a persistent hold-position order.</p>
@@ -369,6 +417,6 @@ footer{max-width:1180px;margin:0 auto;padding:0 20px 40px;color:#829080;font-siz
 <section class="card" id="player-hud-character-sheet"><h2>Player HUD and character sheet foundation</h2><p>The bottom-center player HUD now has red Health and blue Mana orbs, with fill levels and numeric current/maximum values driven by the active character stats. It reserves a central experience track and eight numbered hotbar slots as visual placeholders for future progression and abilities. Pressing <code>C</code> opens the character sheet; <code>C</code>, <code>ESC</code>, the close button or clicking the backdrop closes it. The sheet displays race, class, level, experience, Health, Mana, Attack, Defense, Speed and mana gained per level. A ten-slot empty inventory is initialized for newly created characters and shown as placeholder slots; item definitions, equipment and bag expansion are intentionally deferred. Character progression now has a central XP award hook: each level consumes the level threshold, increments the character level, and increases maximum and current Mana by the selected class's mana-per-level value. The XP HUD displays progress to the next level. Player-created characters and admin test-character progression are saved in browser localStorage. Combat and quest systems do not award XP yet, so the hook is ready for those systems but is not currently triggered by gameplay. Mana spending/regeneration, stamina, hotbar actions and item interactions remain future work.</p></section>
 </main>
 </div>
-<footer>SwarmLord II engineering review · Updated through character mana progression foundation · 29 December 2026 · Internal project report</footer>
+<footer>SwarmLord II engineering review · Runtime performance follow-up · 30 December 2026 · Internal project report</footer>
 </body>
 </html>
