@@ -11,10 +11,12 @@ export function createCameraRelativeMovement({
     worldUp,
     moveVector,
     getMoveSpeed,
+    beforeMovement,
     updateVerticalMovement
 }) {
     if (!camera || !player || !cameraForward || !cameraRight || !worldUp || !moveVector
-        || typeof getMoveSpeed !== "function" || typeof updateVerticalMovement !== "function") {
+        || typeof getMoveSpeed !== "function" || typeof beforeMovement !== "function"
+        || typeof updateVerticalMovement !== "function") {
         throw new TypeError("PlayerMovement requires camera, player, vectors, speed and vertical movement dependencies.");
     }
 
@@ -34,6 +36,7 @@ export function createCameraRelativeMovement({
         if (keys.has("a") || keys.has("arrowleft")) sideways -= 1;
 
         const isMoving = forward !== 0 || sideways !== 0;
+        beforeMovement(delta, isMoving);
         if (isMoving) {
             camera.getWorldDirection(cameraForward);
             cameraForward.y = 0;
