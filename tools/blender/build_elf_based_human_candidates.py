@@ -1,5 +1,6 @@
 import bpy
 import json
+import math
 import os
 import sys
 from collections import deque
@@ -37,8 +38,9 @@ ROOT = os.path.abspath(arg_value(
 SOURCE_DIR = os.path.join(ROOT, "public", "assets", "models", "races")
 OUTPUT_DIR = os.path.join(ROOT, "public", "assets", "models", "races")
 REPORT_DIR = os.path.join(ROOT, "reports", "character_humanization", "candidates")
-EAR_SHORTEN_FACTOR = 0.18
-TIP_VERTICAL_COMPRESSION = 0.82
+EAR_MIDPOINT_WIDTH_FACTOR = 0.42
+EAR_EDGE_WIDTH_FACTOR = 0.10
+EAR_PROFILE_POWER = 0.75
 EXPECTED_BONE_COUNT = 65
 
 CHARACTERS = {
@@ -225,10 +227,10 @@ def process_character(label, config):
         if original_length <= 0:
             raise RuntimeError("Invalid ear island extent; export aborted.")
 
-        # Convert the pointed elf silhouette into a shorter, rounder human
-        # ear. The root remains anchored. The outer half is progressively
-        # narrowed vertically so the lateral tip becomes a soft rounded cap
-        # rather than retaining the original pointed wedge.
+        # Reshape the pointed outer edge into an oval human-ear silhouette.
+        # Keep the ear's vertical span and attachment/root fixed. The lateral
+        # projection is widest at the vertical midpoint and tapers smoothly
+        # toward both ends, removing the single pointed outer tip.
         shape_keys = body.data.shape_keys
         if shape_keys is None or "Basis" not in shape_keys.key_blocks:
             raise RuntimeError(
@@ -237,36 +239,32 @@ def process_character(label, config):
             )
 
         basis = shape_keys.key_blocks["Basis"]
-        # The imported Elf bodies contain Basis and Size shape keys. Editing
-        # mesh.vertices alone does not reliably update the exported morph
-        # targets. Apply the exact same ear-only displacement to every key
-        # block so the base silhouette changes while each morph's relative
-        # offsets remain intact.
+        z_min = component["bounds_min"][2]
+        z_max = component["bounds_max"][2]
+        z_span = z_max - z_min
+        if z_span <= 1e-6:
+            raise RuntimeError("Invalid ear vertical span; export aborted.")
+
         for vertex_index in component["indices"]:
             original = basis.data[vertex_index].co.copy()
-            outward = max(0.0, (abs(original.x) - abs(anchor_x)) / original_length)
-            outward = min(1.0, outward)
-            smooth_tip = outward * outward * (3.0 - 2.0 * outward)
-
-            target_x = anchor_x + side * (
-                (abs(original.x) - abs(anchor_x)) * EAR_SHORTEN_FACTOR
+            vertical_t = max(0.0, min(1.0, (original.z - z_min) / z_span))
+            oval_profile = max(0.0, math.sin(math.pi * vertical_t)) ** EAR_PROFILE_POWER
+            lateral_factor = (
+                EAR_EDGE_WIDTH_FACTOR
+                + (EAR_MIDPOINT_WIDTH_FACTOR - EAR_EDGE_WIDTH_FACTOR) * oval_profile
             )
-            vertical_rounding = 1.0 - (TIP_VERTICAL_COMPRESSION * smooth_tip)
-            target_z = original_center_z + (
-                (original.z - original_center_z) * vertical_rounding
-            )
-            displacement = Vector((
-                target_x - original.x,
-                0.0,
-                target_z - original.z,
-            ))
+            original_outward = max(0.0, abs(original.x) - abs(anchor_x))
+            target_x = anchor_x + side * original_outward * lateral_factor
+            displacement = Vector((target_x - original.x, 0.0, 0.0))
 
+            # Keep every morph target's relative shape while applying the same
+            # ear-only silhouette correction to its absolute coordinates.
             for key_block in shape_keys.key_blocks:
                 key_block.data[vertex_index].co += displacement
 
-        after_coords = [body.data.vertices[index].co for index in component["indices"]]
-        after_min = [min(float(v[axis]) for v in after_coords) for axis in range(3)]
-        after_max = [max(float(v[axis]) for v in after_coords) for axis in range(3)]
+        basis_coords = [basis.data[index].co for index in component["indices"]]
+        after_min = [min(float(v[axis]) for v in basis_coords) for axis in range(3)]
+        after_max = [max(float(v[axis]) for v in basis_coords) for axis in range(3)]
         edited_components.append({
             "side": "right" if side > 0 else "left",
             "vertex_count": component["vertex_count"],
@@ -275,9 +273,10 @@ def process_character(label, config):
                 "max": component["bounds_max"],
             },
             "bounds_after": {"min": after_min, "max": after_max},
-            "lateral_shortening_factor": EAR_SHORTEN_FACTOR,
-            "tip_vertical_compression": TIP_VERTICAL_COMPRESSION,
-            "tip_profile": "Strong smoothstep vertical compression at the outer tip, producing a short rounded human-ear silhouette.",
+            "midpoint_lateral_factor": EAR_MIDPOINT_WIDTH_FACTOR,
+            "top_bottom_lateral_factor": EAR_EDGE_WIDTH_FACTOR,
+            "profile_power": EAR_PROFILE_POWER,
+            "tip_profile": "Oval lateral profile: maximum projection at vertical midpoint, smoothly tapering toward upper and lower ends; vertical span and root attachment retained.",
             "anchor_x": anchor_x,
             "center_z": original_center_z,
         })
@@ -366,9 +365,10 @@ def process_character(label, config):
         },
         "removed_horn_objects": removed_horn_names,
         "ear_edit": {
-            "method": "Ear-only displacement applied consistently to Basis and every morph target, with lateral reduction and vertical tip rounding.",
-            "shortening_factor": EAR_SHORTEN_FACTOR,
-            "tip_vertical_compression": TIP_VERTICAL_COMPRESSION,
+            "method": "Ear-only oval silhouette remap applied consistently to Basis and every morph target; vertical span and root attachment are retained.",
+            "midpoint_lateral_factor": EAR_MIDPOINT_WIDTH_FACTOR,
+            "top_bottom_lateral_factor": EAR_EDGE_WIDTH_FACTOR,
+            "profile_power": EAR_PROFILE_POWER,
             "edited_surface_islands": edited_components,
             "topology_guard": "Exactly two matching islands per side.",
         },
