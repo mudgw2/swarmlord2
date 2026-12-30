@@ -3763,7 +3763,9 @@ function saveActivePlayerCharacter() {
             localStorage.setItem("swarmlord2.characterProgress." + activeCharacter.id, JSON.stringify({
                 level: activeCharacter.level,
                 xp: activeCharacter.xp,
-                stats: { maxMana: stats.maxMana, mana: stats.mana }
+                attributes: activeCharacter.attributes || {},
+                attributePoints: activeCharacter.attributePoints || 0,
+                stats: { maxMana: stats.maxMana, mana: stats.mana, maxHp: stats.maxHp, hp: stats.hp, attack: stats.attack, defense: stats.defense, speed: stats.speed }
             }));
         }
     } catch (error) {
@@ -4084,6 +4086,18 @@ async function initializeGame() {
                     activeCharacter.level = Math.max(1, Number(progress.level) || 1);
                     activeCharacter.xp = Math.max(0, Number(progress.xp) || 0);
                     activeCharacter.stats ||= {};
+                    if (progress.attributes && typeof progress.attributes === "object") {
+                        activeCharacter.attributes = { ...progress.attributes };
+                    }
+                    if (Number.isFinite(Number(progress.attributePoints))) {
+                        activeCharacter.attributePoints = Math.max(0, Math.floor(Number(progress.attributePoints)));
+                    }
+                    for (const key of ["maxHp", "hp", "attack", "defense", "speed"]) {
+                        const value = progress.stats?.[key];
+                        if (value !== null && value !== undefined && value !== "" && Number.isFinite(Number(value))) {
+                            activeCharacter.stats[key] = Number(value);
+                        }
+                    }
 
                     // Admin character data is authoritative when its maximum mana
                     // has changed. This prevents stale browser progress (often 0)
