@@ -633,3 +633,20 @@ body.menu-open .help-hint { opacity:.25; }
 .character-attribute>b{color:#f0d99e;text-align:center;font-size:16px}
 .character-attribute button{width:30px;height:28px;padding:0;color:#f0d99e;background:rgba(153,119,54,.22);font-size:18px}
 .character-attribute button:disabled{opacity:.25;cursor:not-allowed}
+
+
+/* CLASS SPECIALIZATION */
+.specialization-panel{grid-column:1/-1;margin-top:8px;padding:13px 0;background:rgba(255,255,255,.025)}
+.specialization-panel>header{display:flex;justify-content:space-between;align-items:center;color:#e5ca91;font-size:11px;letter-spacing:.12em}
+.specialization-panel>header span{font-size:9px;color:#9eaa9a}
+.specialization-panel>p{margin:7px 0 10px;color:#9ea89c;font-size:10px}
+.specialization-options{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:9px}
+.specialization-option{display:flex;flex-direction:column;align-items:flex-start;gap:7px;min-height:105px;padding:11px;text-align:left;background:rgba(153,119,54,.10);color:#e8e2d2}
+.specialization-option strong{font-size:12px;color:#f0d99e}
+.specialization-option span{font-size:10px;line-height:1.45;color:#aeb7a8}
+.specialization-option small{margin-top:auto;font-size:8px;letter-spacing:.1em;color:#c5a96d}
+.specialization-option:hover{background:rgba(153,119,54,.22)}
+.specialization-selected{padding:12px 0}
+.specialization-selected strong{color:#f0d99e;font-size:14px}
+.specialization-selected p{margin:5px 0;color:#c4cbbd;font-size:11px}
+.specialization-selected small{color:#8f9a8b;font-size:9px}
