@@ -4076,6 +4076,7 @@ const updateCameraRelativeMovement = createCameraRelativeMovement({
     worldUp,
     moveVector,
     getMoveSpeed: () => currentPlayerMoveSpeed,
+    beforeMovement: (delta, moving) => updatePlayerStamina(delta, moving),
     updateVerticalMovement: updatePlayerVerticalMovement
 });
 
@@ -4090,7 +4091,6 @@ function updateMovement(delta) {
 
     const movement = updateCameraRelativeMovement(delta, keys);
     playerIsMoving = movement.isMoving;
-    updatePlayerStamina(delta, playerIsMoving);
 }
 /* =========================================================
    WORLD MAP
