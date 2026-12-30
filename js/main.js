@@ -2062,7 +2062,6 @@ let playerAnimationActions = new Map();
 let activePlayerAction = null;
 let playerModelLoaded = false;
 let playerVisualRoot = null;
-let playerVisualBaseScale = 1;
 
 const PLAYER_MODEL_PATHS = {
     human: {
@@ -2153,6 +2152,17 @@ async function loadPlayerModel() {
         playerFallback.visible = false;
 
         playerAnimationMixer = new THREE.AnimationMixer(model);
+        playerAnimationMixer.addEventListener("finished", event => {
+            if (event.action === playerAnimationActions.get("Jump_Start") && playerJumpAnimationPhase === "start") {
+                playerJumpAnimationPhase = "air";
+            } else if (event.action === playerAnimationActions.get("Jump_Land") && playerJumpAnimationPhase === "land") {
+                playerJumpAnimationPhase = "";
+            } else if (event.action === playerAnimationActions.get("Crouch_Enter")) {
+                playerCrouchAnimationTransition = "";
+            } else if (event.action === playerAnimationActions.get("Crouch_Exit")) {
+                playerCrouchAnimationTransition = "";
+            }
+        });
         playerAnimationActions.clear();
         for (const clip of animationAsset.animations) {
             playerAnimationActions.set(clip.name, playerAnimationMixer.clipAction(clip));
@@ -2183,28 +2193,89 @@ async function loadPlayerModel() {
     }
 }
 
+let playerJumpAnimationPhase = "";
+let playerCrouchAnimationTransition = "";
+
+function playPlayerAnimation(name, options = {}) {
+    const action = playerAnimationActions.get(name);
+    if (!action) return false;
+    if (action === activePlayerAction && !options.restart) return true;
+
+    action.reset();
+    action.enabled = true;
+    action.setEffectiveTimeScale(1);
+    action.setEffectiveWeight(1);
+    if (options.once) {
+        action.setLoop(THREE.LoopOnce, 1);
+        action.clampWhenFinished = true;
+    } else {
+        action.setLoop(THREE.LoopRepeat, Infinity);
+        action.clampWhenFinished = false;
+    }
+    action.fadeIn(options.fade ?? 0.16).play();
+    activePlayerAction?.fadeOut(options.fade ?? 0.16);
+    activePlayerAction = action;
+    return true;
+}
+
 function updatePlayerAnimation(delta) {
     if (!playerAnimationMixer || !playerModelLoaded) return;
 
     const walkAction = playerAnimationActions.get("Walk_Loop");
     const jogAction = playerAnimationActions.get("Jog_Fwd_Loop");
+    const sprintAction = playerAnimationActions.get("Sprint_Loop");
     const idleAction = playerAnimationActions.get("Idle_Loop");
-    const useJog = playerIsSprinting && Boolean(jogAction);
-    const nextAction = playerIsMoving
-        ? (useJog ? jogAction : (walkAction || jogAction))
-        : idleAction;
+    const crouchIdle = playerAnimationActions.get("Crouch_Idle_Loop");
+    const crouchWalk = playerAnimationActions.get("Crouch_Fwd_Loop");
 
-    if (nextAction && nextAction !== activePlayerAction) {
-        nextAction.reset().setEffectiveTimeScale(1).setEffectiveWeight(1).fadeIn(0.2).play();
-        activePlayerAction?.fadeOut(0.2);
-        activePlayerAction = nextAction;
+    let desiredName;
+    let oneShot = false;
+
+    if (playerJumpAnimationPhase === "start") {
+        desiredName = playerAnimationActions.has("Jump_Start") ? "Jump_Start" : "Jump_Loop";
+        oneShot = desiredName === "Jump_Start";
+    } else if (playerJumpAnimationPhase === "air") {
+        desiredName = "Jump_Loop";
+    } else if (playerJumpAnimationPhase === "land") {
+        desiredName = "Jump_Land";
+        oneShot = true;
+    } else if (playerIsCrouching) {
+        desiredName = playerIsMoving
+            ? (playerAnimationActions.has("Crouch_Fwd_Loop") ? "Crouch_Fwd_Loop" : "Crouch_Idle_Loop")
+            : "Crouch_Idle_Loop";
+    } else if (playerIsMoving && playerIsSprinting) {
+        desiredName = sprintAction ? "Sprint_Loop" : (jogAction ? "Jog_Fwd_Loop" : "Walk_Loop");
+    } else if (playerIsMoving) {
+        desiredName = walkAction ? "Walk_Loop" : "Jog_Fwd_Loop";
+    } else {
+        desiredName = "Idle_Loop";
     }
 
-    if (activePlayerAction && playerIsMoving) {
-        const baseSpeed = activePlayerAction === jogAction ? 6.5 : 3.5;
-        activePlayerAction.timeScale = THREE.MathUtils.clamp(currentPlayerMoveSpeed / baseSpeed, 0.65, 1.8);
-    } else if (activePlayerAction) {
-        activePlayerAction.timeScale = 1;
+    // If a specific optional clip is absent, fall back to the closest available
+    // animation rather than reverting to a procedural pose or model scaling.
+    if (!playerAnimationActions.has(desiredName)) {
+        desiredName = playerIsCrouching
+            ? (crouchIdle ? "Crouch_Idle_Loop" : "Idle_Loop")
+            : (playerIsMoving ? (walkAction ? "Walk_Loop" : "Idle_Loop") : "Idle_Loop");
+        oneShot = false;
+    }
+
+    const nextAction = playerAnimationActions.get(desiredName);
+    if (nextAction && nextAction !== activePlayerAction) {
+        playPlayerAnimation(desiredName, { once: oneShot, fade: 0.14 });
+    }
+
+    if (activePlayerAction) {
+        const isSprint = activePlayerAction === sprintAction || activePlayerAction === jogAction;
+        const baseSpeed = activePlayerAction === sprintAction ? 8.5
+            : activePlayerAction === jogAction ? 6.5
+            : activePlayerAction === walkAction ? 3.5
+            : activePlayerAction === crouchWalk ? 2.0 : 1;
+        if (!oneShot && playerIsMoving) {
+            activePlayerAction.timeScale = THREE.MathUtils.clamp(currentPlayerMoveSpeed / baseSpeed, 0.65, 1.8);
+        } else if (!oneShot) {
+            activePlayerAction.timeScale = 1;
+        }
     }
 
     playerAnimationMixer.update(delta);
@@ -3574,6 +3645,7 @@ function tryPlayerJump() {
     playerStamina = Math.max(0, playerStamina - JUMP_STAMINA_COST);
     playerVerticalVelocity = PLAYER_JUMP_SPEED;
     playerIsGrounded = false;
+    playerJumpAnimationPhase = "start";
 }
 
 function updatePlayerVerticalMovement(delta) {
@@ -3584,6 +3656,9 @@ function updatePlayerVerticalMovement(delta) {
             playerJumpHeight = 0;
             playerVerticalVelocity = 0;
             playerIsGrounded = true;
+            playerJumpAnimationPhase = playerAnimationActions.has("Jump_Land") ? "land" : "";
+        } else if (playerJumpAnimationPhase === "start" && !playerAnimationActions.has("Jump_Start")) {
+            playerJumpAnimationPhase = "air";
         }
     }
 
@@ -3603,10 +3678,6 @@ function updatePlayerStamina(delta, moving) {
     currentPlayerMoveSpeed = CONFIG.playerSpeed
         * (playerIsCrouching ? 0.45 : (playerIsSprinting ? 1.65 : 1));
 
-    // Compress the visual model vertically while crouched, keeping its feet grounded.
-    if (playerVisualRoot) {
-        playerVisualRoot.scale.y = playerVisualBaseScale * (playerIsCrouching ? 0.62 : 1);
-    }
 }
 
 function isFormElementFocused() {
@@ -3678,7 +3749,14 @@ window.addEventListener("keydown", event => {
 
     if (event.code === "ControlLeft" || event.code === "ControlRight") {
         event.preventDefault();
-        if (!event.repeat) playerIsCrouching = !playerIsCrouching;
+        if (!event.repeat) {
+            playerIsCrouching = !playerIsCrouching;
+            const transition = playerIsCrouching ? "Crouch_Enter" : "Crouch_Exit";
+            playerCrouchAnimationTransition = playerAnimationActions.has(transition) ? transition : "";
+            if (playerCrouchAnimationTransition) {
+                playPlayerAnimation(playerCrouchAnimationTransition, { once: true, restart: true, fade: 0.1 });
+            }
+        }
     }
 
     if (event.code === "Space") {
