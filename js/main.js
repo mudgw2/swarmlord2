@@ -4535,7 +4535,17 @@ async function applyEquippedOutfit() {
 
     try {
         if (!peasantOutfitLoadPromise) {
-            const modelUrl = new URL("../public/assets/models/outfits/Human_Male_Peasant_TEST.glb", import.meta.url);
+            const outfitModels = {
+                human: "Human_Male_Peasant_TEST.glb",
+                elf: "Elf_Male_Peasant_TEST.glb",
+                darkelf: "DarkElf_Male_Peasant_TEST.glb",
+                orc: "Orc_Male_Peasant_TEST.glb"
+            };
+            const outfitFile = outfitModels[selection.race];
+            if (!outfitFile) {
+                throw new Error("No Peasant Outfit asset is configured for " + selection.race + ".");
+            }
+            const modelUrl = new URL("../public/assets/models/outfits/" + outfitFile, import.meta.url);
             peasantOutfitLoadPromise = new GLTFLoader().loadAsync(modelUrl.href);
         }
         const outfitAsset = await peasantOutfitLoadPromise;
@@ -4569,34 +4579,9 @@ async function applyEquippedOutfit() {
             relativeMatrix.decompose(mesh.position, mesh.quaternion, mesh.scale);
             mesh.updateMatrix();
 
-            // The race models share the same male body rig and proportions,
-            // but the original body surface can sit fractionally outside the
-            // clothing surface. Give the clothing a small depth bias so the
-            // underlying skin does not visibly win the depth test at seams.
-            // Clone materials so this equipment-only render adjustment never
-            // changes the cached GLB materials or any other character asset.
-            const sourceMaterials = Array.isArray(sourceMesh.material)
-                ? sourceMesh.material
-                : [sourceMesh.material];
-            const outfitMaterials = sourceMaterials.map(sourceMaterial => {
-                const material = sourceMaterial.clone();
-                material.polygonOffset = true;
-                material.polygonOffsetFactor = -2;
-                material.polygonOffsetUnits = -2;
-                material.depthTest = true;
-                material.depthWrite = true;
-                material.side = THREE.DoubleSide;
-                material.needsUpdate = true;
-                return material;
-            });
-            mesh.material = Array.isArray(sourceMesh.material)
-                ? outfitMaterials
-                : outfitMaterials[0];
-
             mesh.castShadow = true;
             mesh.receiveShadow = true;
             mesh.frustumCulled = false;
-            mesh.renderOrder = 1;
             mesh.userData.swarmlordEquippedOutfit = true;
             mesh.userData.swarmlordOutfitRace = selection.race;
             additions.push(mesh);
