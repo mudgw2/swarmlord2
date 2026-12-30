@@ -101,12 +101,12 @@
     "Elf_Male_Horns"
   ],
   "ear_edit": {
-    "method": "Uniform 50 percent reduction of outward ear projection from the skull-side anchor, applied consistently to Basis and every morph target. Ear base and vertical profile are preserved; topology is unchanged.",
+    "method": "Outward ear projection shortened by 50 percent, then final 45 percent of remaining extension smoothly collapses toward ear centerline to remove the elongated triangular point. Base preserved; topology unchanged.",
     "midpoint_lateral_factor": 0.5,
     "top_bottom_lateral_factor": 0.5,
     "profile_power": 1.0,
     "vertical_scale": 1.0,
-    "outer_cap_compression": 0.0,
+    "outer_cap_compression": 1.0,
     "edited_surface_islands": [
       {
         "side": "right",
@@ -132,15 +132,15 @@
           "max": [
             0.1002419963479042,
             0.10279734432697296,
-            1.6445969343185425
+            1.631413459777832
           ]
         },
         "midpoint_lateral_factor": 0.5,
         "top_bottom_lateral_factor": 0.5,
         "profile_power": 1.0,
         "vertical_scale": 1.0,
-        "outer_cap_compression": 0.0,
-        "tip_profile": "Outward ear projection shortened uniformly by 50 percent from the skull-side anchor; base and vertical profile preserved.",
+        "outer_cap_compression": 1.0,
+        "tip_profile": "Outward projection shortened by 50 percent; final 45 percent of remaining extension collapses smoothly toward ear centerline to remove triangular tip.",
         "anchor_x": 0.06,
         "center_z": 1.608733057975769
       },
@@ -168,15 +168,15 @@
           "max": [
             0.10103420168161392,
             0.10279734432697296,
-            1.6445969343185425
+            1.6325147151947021
           ]
         },
         "midpoint_lateral_factor": 0.5,
         "top_bottom_lateral_factor": 0.5,
         "profile_power": 1.0,
         "vertical_scale": 1.0,
-        "outer_cap_compression": 0.0,
-        "tip_profile": "Outward ear projection shortened uniformly by 50 percent from the skull-side anchor; base and vertical profile preserved.",
+        "outer_cap_compression": 1.0,
+        "tip_profile": "Outward projection shortened by 50 percent; final 45 percent of remaining extension collapses smoothly toward ear centerline to remove triangular tip.",
         "anchor_x": 0.06,
         "center_z": 1.6080957651138306
       },
@@ -204,15 +204,15 @@
           "max": [
             -0.06090588495135307,
             0.10279734432697296,
-            1.6445969343185425
+            1.631413459777832
           ]
         },
         "midpoint_lateral_factor": 0.5,
         "top_bottom_lateral_factor": 0.5,
         "profile_power": 1.0,
         "vertical_scale": 1.0,
-        "outer_cap_compression": 0.0,
-        "tip_profile": "Outward ear projection shortened uniformly by 50 percent from the skull-side anchor; base and vertical profile preserved.",
+        "outer_cap_compression": 1.0,
+        "tip_profile": "Outward projection shortened by 50 percent; final 45 percent of remaining extension collapses smoothly toward ear centerline to remove triangular tip.",
         "anchor_x": -0.06,
         "center_z": 1.608733057975769
       },
@@ -240,15 +240,15 @@
           "max": [
             -0.06090588495135307,
             0.10279734432697296,
-            1.6445969343185425
+            1.6325147151947021
           ]
         },
         "midpoint_lateral_factor": 0.5,
         "top_bottom_lateral_factor": 0.5,
         "profile_power": 1.0,
         "vertical_scale": 1.0,
-        "outer_cap_compression": 0.0,
-        "tip_profile": "Outward ear projection shortened uniformly by 50 percent from the skull-side anchor; base and vertical profile preserved.",
+        "outer_cap_compression": 1.0,
+        "tip_profile": "Outward projection shortened by 50 percent; final 45 percent of remaining extension collapses smoothly toward ear centerline to remove triangular tip.",
         "anchor_x": -0.06,
         "center_z": 1.6080957651138306
       }
