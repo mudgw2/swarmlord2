@@ -680,23 +680,41 @@ function getBiomeColor(x, z) {
 
 const OBSTACLE_CELL_SIZE = 16;
 
-function obstacleCellKey(x, z) {
-    return Math.floor(x / OBSTACLE_CELL_SIZE) + ',' + Math.floor(z / OBSTACLE_CELL_SIZE);
+// Two-level numeric grid avoids building coordinate strings in the hot path.
+function obstacleGridBucket(gx, gz, create = false) {
+    let column = WORLD.obstacleGrid.get(gx);
+    if (!column && create) {
+        column = new Map();
+        WORLD.obstacleGrid.set(gx, column);
+    }
+    if (!column) return null;
+
+    let bucket = column.get(gz);
+    if (!bucket && create) {
+        bucket = new Set();
+        column.set(gz, bucket);
+    }
+    return bucket || null;
 }
 
 function registerWorldObstacle(obstacle) {
     WORLD.obstacles.add(obstacle);
-    const key = obstacleCellKey(obstacle.x, obstacle.z);
-    if (!WORLD.obstacleGrid.has(key)) WORLD.obstacleGrid.set(key, new Set());
-    WORLD.obstacleGrid.get(key).add(obstacle);
+    const gx = Math.floor(obstacle.x / OBSTACLE_CELL_SIZE);
+    const gz = Math.floor(obstacle.z / OBSTACLE_CELL_SIZE);
+    obstacleGridBucket(gx, gz, true).add(obstacle);
 }
 
 function unregisterWorldObstacle(obstacle) {
     WORLD.obstacles.delete(obstacle);
-    const bucket = WORLD.obstacleGrid.get(obstacleCellKey(obstacle.x, obstacle.z));
+    const gx = Math.floor(obstacle.x / OBSTACLE_CELL_SIZE);
+    const gz = Math.floor(obstacle.z / OBSTACLE_CELL_SIZE);
+    const column = WORLD.obstacleGrid.get(gx);
+    if (!column) return;
+    const bucket = column.get(gz);
     if (!bucket) return;
     bucket.delete(obstacle);
-    if (bucket.size === 0) WORLD.obstacleGrid.delete(obstacleCellKey(obstacle.x, obstacle.z));
+    if (bucket.size === 0) column.delete(gz);
+    if (column.size === 0) WORLD.obstacleGrid.delete(gx);
 }
 
 function nearbyWorldObstacles(x, z, range) {
@@ -706,8 +724,10 @@ function nearbyWorldObstacles(x, z, range) {
     const minZ = Math.floor((z - range) / OBSTACLE_CELL_SIZE);
     const maxZ = Math.floor((z + range) / OBSTACLE_CELL_SIZE);
     for (let gx = minX; gx <= maxX; gx++) {
+        const column = WORLD.obstacleGrid.get(gx);
+        if (!column) continue;
         for (let gz = minZ; gz <= maxZ; gz++) {
-            const bucket = WORLD.obstacleGrid.get(gx + ',' + gz);
+            const bucket = column.get(gz);
             if (bucket) found.push(...bucket);
         }
     }
@@ -2197,8 +2217,10 @@ function minionIsBlocked(x, z, radius = MINION_AWARENESS.bodyRadius) {
     const maxZ = Math.floor((z + range) / OBSTACLE_CELL_SIZE);
 
     for (let gx = minX; gx <= maxX; gx++) {
+        const column = WORLD.obstacleGrid.get(gx);
+        if (!column) continue;
         for (let gz = minZ; gz <= maxZ; gz++) {
-            const bucket = WORLD.obstacleGrid.get(gx + ',' + gz);
+            const bucket = column.get(gz);
             if (!bucket) continue;
 
             for (const obstacle of bucket) {
