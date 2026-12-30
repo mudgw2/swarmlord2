@@ -14,7 +14,7 @@ declare(strict_types=1);
 
         <header class="topbar">
             <div class="brand">SWARMLORD <span>II</span></div>
-            <div class="topbar-tools"><div class="prototype-label">ISOMETRIC PROTOTYPE</div></div>
+            <div class="topbar-tools"><div class="prototype-label">ISOMETRIC PROTOTYPE</div><button type="button" id="scene-capture-button" class="effect-toggle scene-capture-button" title="Download scene performance diagnostics">CAPTURE SCENE</button></div>
         </header>
 
         <section class="hud-panel status-panel">
