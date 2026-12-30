@@ -2,6 +2,10 @@
  * PlayerMovement
  * Applies camera-relative horizontal movement and updates player facing.
  * Keyboard mapping is deliberately kept in input/KeyboardManager.js.
+ *
+ * The camera's world direction points from the camera toward the player.
+ * Player movement uses the opposite ground-plane basis so W moves away from
+ * the camera and D moves toward screen-right.
  */
 export function createCameraRelativeMovement({
     camera,
@@ -41,6 +45,10 @@ export function createCameraRelativeMovement({
             camera.getWorldDirection(cameraForward);
             cameraForward.y = 0;
             cameraForward.normalize();
+
+            // Invert the camera-facing basis as a whole. This reverses both
+            // horizontal axes together, keeping W/S and A/D consistently paired.
+            cameraForward.negate();
             cameraRight.crossVectors(cameraForward, worldUp).normalize();
 
             moveVector.set(0, 0, 0);
