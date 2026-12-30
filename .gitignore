@@ -1,6 +1,0 @@
-# Dependencies are installed locally from package.json/package-lock.json.
-node_modules/
-
-# Ignore screenshots anywhere in the working tree.
-*Screenshot*
-*screenshot*
