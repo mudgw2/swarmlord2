@@ -2299,22 +2299,58 @@ function getCharacterAppearance(character, raceId) {
 
 function applyCharacterAppearance(model, character, raceId) {
     const appearance = getCharacterAppearance(character, raceId);
-    const tintMesh = (mesh, color) => {
+    const isDarkElf = String(raceId || "").toLowerCase() === "darkelf";
+
+    const tintMesh = (mesh, color, neutralizeTexture = false) => {
         if (!color || !mesh.material) return;
         const sources = Array.isArray(mesh.material) ? mesh.material : [mesh.material];
         const materials = sources.map(source => {
             const material = source.clone();
             if (material.color) material.color.set(color);
+
+            // Dark Elf source textures contain warm/orange baked colors.
+            // Convert only the sampled base-color contribution to luminance
+            // in the shader, then let the selected palette color tint it.
+            // This preserves texture shading/detail and leaves normal,
+            // roughness, AO and alpha maps untouched.
+            if (neutralizeTexture && material.map && !material.userData.darkElfNeutralized) {
+                material.onBeforeCompile = shader => {
+                    const mapChunk = "#include <map_fragment>";
+                    const neutralMapChunk = `
+                        vec3 swarmlordBaseTint = diffuseColor.rgb;
+                        ${mapChunk}
+                        vec3 swarmlordTextureColor = diffuseColor.rgb /
+                            max(swarmlordBaseTint, vec3(0.0001));
+                        float swarmlordTextureLuma = dot(
+                            swarmlordTextureColor,
+                            vec3(0.2126, 0.7152, 0.0722)
+                        );
+                        diffuseColor.rgb = swarmlordBaseTint *
+                            vec3(swarmlordTextureLuma);
+                    `;
+                    shader.fragmentShader = shader.fragmentShader.replace(
+                        mapChunk,
+                        neutralMapChunk
+                    );
+                };
+                material.customProgramCacheKey = () => "swarmlord-darkelf-neutral-basecolor-v1";
+                material.userData.darkElfNeutralized = true;
+            }
+
             material.needsUpdate = true;
             return material;
         });
         mesh.material = Array.isArray(mesh.material) ? materials : materials[0];
     };
+
     model.traverse(object => {
         if (!object.isMesh) return;
         const name = String(object.name || "").toLowerCase();
-        if (name.includes("body")) tintMesh(object, appearance.skinTone?.color);
-        else if (name.includes("hair")) tintMesh(object, appearance.hairColor?.color);
+        if (name.includes("body")) {
+            tintMesh(object, appearance.skinTone?.color, isDarkElf);
+        } else if (name.includes("hair")) {
+            tintMesh(object, appearance.hairColor?.color, isDarkElf);
+        }
     });
 }
 
