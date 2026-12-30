@@ -3,11 +3,11 @@
         {
             "id": "peasant_outfit_male",
             "name": "Peasant Outfit",
-            "description": "A complete modular Peasant outfit built for the SwarmLord Human Male character rig.",
+            "description": "A complete modular Peasant outfit being tested against the newer SwarmLord Elf Male character rig.",
             "category": "outfit",
             "equipmentSlot": "chest",
-            "modelPath": "../public/assets/models/outfits/Human_Male_Peasant_TEST.glb",
-            "race": "human",
+            "modelPath": "../public/assets/models/outfits/Elf_Male_Peasant_TEST.glb",
+            "race": "elf",
             "gender": "male",
             "icon": null,
             "stackable": false
