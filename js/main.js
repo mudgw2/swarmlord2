@@ -566,8 +566,11 @@ function riverDistanceAt(x, z) {
 }
 
 function waterSurfaceAt(x, z) {
-    const pondDistance = Math.hypot(x - WATER_BASIN_X, z - WATER_BASIN_Z);
-    if (pondDistance <= 8.8) return WATER_BASIN_LEVEL;
+    // The pond test runs for every minion ground sample. A squared-distance
+    // comparison avoids a square root for the overwhelmingly common case.
+    const pondDX = x - WATER_BASIN_X;
+    const pondDZ = z - WATER_BASIN_Z;
+    if (pondDX * pondDX + pondDZ * pondDZ <= 77.44) return WATER_BASIN_LEVEL;
     if (riverDistanceAt(x, z) <= 4.9) {
         return baseTerrainHeight(riverCenterX(z), z) - 1.05;
     }
