@@ -5,7 +5,7 @@ Quaternius Universal Base Character outfit compatibility audit.
 Run with Blender 5.x:
   blender -b --python tools/blender/test_quaternius_outfit_compatibility.py -- \
     --base public/assets/models/races/Human_Male.glb \
-    --outfit "backups/Exports/glTF (Godot-Unreal)/Outfits/Male_Peasant.gltf"
+    --outfit "model_samples/quaternius/Exports/glTF (Godot-Unreal)/Outfits/Male_Peasant.gltf"
 
 The script is read-only with respect to source assets. Reports and renders are
 written under reports/quaternius_compatibility/.
@@ -23,7 +23,7 @@ def arguments():
     argv = sys.argv[sys.argv.index("--") + 1:] if "--" in sys.argv else []
     parser = argparse.ArgumentParser()
     parser.add_argument("--base", required=True, help="Existing Universal Base Character GLB/FBX")
-    parser.add_argument("--outfit", default="backups/Exports/glTF (Godot-Unreal)/Outfits/Male_Peasant.gltf")
+    parser.add_argument("--outfit", default="model_samples/quaternius/Exports/glTF (Godot-Unreal)/Outfits/Male_Peasant.gltf")
     parser.add_argument("--output", default="reports/quaternius_compatibility")
     parser.add_argument("--render", action="store_true", help="Render a combined preview PNG")
     return parser.parse_args(argv)
