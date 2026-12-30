@@ -79,11 +79,17 @@ def import_body(path, label):
     body.name = label + "_BODY_VALIDATION"
     return body, info
 
+def mesh_coordinates(mesh):
+    keys = mesh.shape_keys.key_blocks if mesh.shape_keys else None
+    if keys and "Basis" in keys:
+        return keys["Basis"].data
+    return mesh.vertices
+
 def vertex_bounds(mesh, indices):
-    coords = [mesh.vertices[i].co for i in indices]
+    coords = mesh_coordinates(mesh)
     return {
-        "min": [min(float(v[a]) for v in coords) for a in range(3)],
-        "max": [max(float(v[a]) for v in coords) for a in range(3)],
+        "min": [min(float(coords[i].co[a]) for i in indices) for a in range(3)],
+        "max": [max(float(coords[i].co[a]) for i in indices) for a in range(3)],
     }
 
 def find_components(mesh):
@@ -117,47 +123,54 @@ def find_components(mesh):
     return result
 
 def compare_meshes(source, candidate):
-    src = source.data
-    dst = candidate.data
-    if len(src.vertices) != len(dst.vertices):
+    src = mesh_coordinates(source.data)
+    dst = mesh_coordinates(candidate.data)
+    if len(src) != len(dst):
         return {
             "vertex_count_match": False,
-            "source_vertices": len(src.vertices),
-            "candidate_vertices": len(dst.vertices),
+            "source_vertices": len(src),
+            "candidate_vertices": len(dst),
         }
+
+    source_islands = find_components(source.data)
+    ear_indices = sorted({index for component in source_islands for index in component})
     deltas = []
     changed = []
-    for index, (a, b) in enumerate(zip(src.vertices, dst.vertices)):
+    ear_changed = []
+    for index, (a, b) in enumerate(zip(src, dst)):
         delta = (a.co - b.co).length
         deltas.append(float(delta))
-        if delta > 1e-7:
+        if delta > 1e-5:
             changed.append((index, delta))
-    source_islands = find_components(src)
-    candidate_islands = find_components(dst)
+            if index in ear_indices:
+                ear_changed.append((index, delta))
+
     source_components = []
-    for indices in source_islands:
-        source_components.append({
-            "vertex_count": len(indices),
-            "bounds": vertex_bounds(src, indices),
-        })
     candidate_components = []
-    for indices in candidate_islands:
-        candidate_components.append({
+    for component_number, indices in enumerate(source_islands, start=1):
+        source_components.append({
+            "component": component_number,
             "vertex_count": len(indices),
-            "bounds": vertex_bounds(dst, indices),
+            "bounds_basis": vertex_bounds(source.data, indices),
         })
+        candidate_components.append({
+            "component": component_number,
+            "vertex_count": len(indices),
+            "bounds_basis": vertex_bounds(candidate.data, indices),
+        })
+
     return {
         "vertex_count_match": True,
-        "source_vertices": len(src.vertices),
-        "candidate_vertices": len(dst.vertices),
-        "changed_vertex_count": len(changed),
+        "source_vertices": len(src),
+        "candidate_vertices": len(dst),
+        "changed_vertex_count_threshold_1e-5": len(changed),
+        "ear_vertex_count": len(ear_indices),
+        "ear_changed_vertex_count_threshold_1e-5": len(ear_changed),
         "max_vertex_delta": max(deltas) if deltas else 0.0,
         "mean_vertex_delta": sum(deltas) / len(deltas) if deltas else 0.0,
-        "changed_vertex_index_sample": [
-            {"index": index, "delta": delta} for index, delta in changed[:30]
-        ],
-        "source_ear_like_components": source_components,
-        "candidate_ear_like_components": candidate_components,
+        "max_ear_vertex_delta": max((delta for _, delta in ear_changed), default=0.0),
+        "source_ear_components": source_components,
+        "candidate_ear_components_same_source_indices": candidate_components,
     }
 
 def make_render(gender, source, candidate):
@@ -222,7 +235,7 @@ report_path = os.path.join(REPORT_DIR, "export_validation.json")
 with open(report_path, "w", encoding="utf-8") as handle:
     json.dump({
         "status": "complete",
-        "purpose": "Verify that ear-related body vertex changes survive GLB export/import.",
+        "purpose": Verify exported Basis-shape-key ear geometry using source ear vertex indices, with coordinate bounds measured from Basis data.",
         "source_assets_modified": False,
         "candidate_assets_modified": False,
         "mannequin_imported": False,
