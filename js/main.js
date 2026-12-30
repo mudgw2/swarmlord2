@@ -4106,12 +4106,13 @@ function updateMovement(delta) {
         cameraForward.y = 0;
         cameraForward.normalize();
 
-        // W moves away from the camera, opposite its viewing direction.
-        // D remains aligned with the camera's screen-right axis.
+        // The camera looks from its elevated offset toward the player.
+        // Its ground-plane view direction is the correct W direction;
+        // the cross product produces the matching screen-right D direction.
         cameraRight.crossVectors(cameraForward, worldUp).normalize();
 
         moveVector.set(0, 0, 0);
-        moveVector.addScaledVector(cameraForward, -forward);
+        moveVector.addScaledVector(cameraForward, forward);
         moveVector.addScaledVector(cameraRight, sideways);
 
         // Normalize to prevent diagonal movement being faster.
