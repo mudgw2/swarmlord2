@@ -105,6 +105,9 @@ def main():
 
     base_bones = set(base_rig.data.bones.keys())
     outfit_bones = set(outfit_rig.data.bones.keys())
+    base_hierarchy = hierarchy(base_rig)
+    outfit_hierarchy = hierarchy(outfit_rig)
+    same_hierarchy = base_hierarchy == outfit_hierarchy
     missing_groups = set()
     records = []
 
@@ -177,7 +180,7 @@ def main():
         "base_bone_count": len(base_bones),
         "outfit_bone_count": len(outfit_bones),
         "same_bone_names": base_bones == outfit_bones,
-        "same_hierarchy": hierarchy(base_rig) == hierarchy(outfit_rig),
+        "same_hierarchy": same_hierarchy,
         "base_only_bones": sorted(base_bones - outfit_bones),
         "outfit_only_bones": sorted(outfit_bones - base_bones),
         "armature_object_transform_delta": round(float(rig_transform_delta), 8),
@@ -196,7 +199,7 @@ def main():
     print("Base bones:", len(base_bones))
     print("Outfit meshes:", len(outfit_meshes))
     print("Same bone names:", base_bones == outfit_bones)
-    print("Same hierarchy:", hierarchy(base_rig) == hierarchy(outfit_rig))
+    print("Same hierarchy:", same_hierarchy)
     print("Armature transform delta:", f"{rig_transform_delta:.8f}")
 
 
