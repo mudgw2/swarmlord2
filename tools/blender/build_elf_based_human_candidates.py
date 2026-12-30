@@ -37,7 +37,8 @@ ROOT = os.path.abspath(arg_value(
 SOURCE_DIR = os.path.join(ROOT, "public", "assets", "models", "races")
 OUTPUT_DIR = os.path.join(ROOT, "public", "assets", "models", "races")
 REPORT_DIR = os.path.join(ROOT, "reports", "character_humanization", "candidates")
-EAR_SHORTEN_FACTOR = 0.35
+EAR_SHORTEN_FACTOR = 0.18
+TIP_VERTICAL_COMPRESSION = 0.82
 EXPECTED_BONE_COUNT = 65
 
 CHARACTERS = {
@@ -236,11 +237,14 @@ def process_character(label, config):
             vertex.co.x = anchor_x + side * (
                 (abs(vertex.co.x) - abs(anchor_x)) * EAR_SHORTEN_FACTOR
             )
-            vertical_rounding = 1.0 - (0.42 * smooth_tip)
+            vertical_rounding = 1.0 - (TIP_VERTICAL_COMPRESSION * smooth_tip)
             vertex.co.z = original_center_z + (
                 (vertex.co.z - original_center_z) * vertical_rounding
             )
 
+        after_coords = [body.data.vertices[index].co for index in component["indices"]]
+        after_min = [min(float(v[axis]) for v in after_coords) for axis in range(3)]
+        after_max = [max(float(v[axis]) for v in after_coords) for axis in range(3)]
         edited_components.append({
             "side": "right" if side > 0 else "left",
             "vertex_count": component["vertex_count"],
@@ -248,9 +252,10 @@ def process_character(label, config):
                 "min": component["bounds_min"],
                 "max": component["bounds_max"],
             },
+            "bounds_after": {"min": after_min, "max": after_max},
             "lateral_shortening_factor": EAR_SHORTEN_FACTOR,
-            "tip_vertical_compression": 0.42,
-            "tip_profile": "Smoothstep compression toward the outer tip to blunt the pointed elf silhouette.",
+            "tip_vertical_compression": TIP_VERTICAL_COMPRESSION,
+            "tip_profile": "Strong smoothstep vertical compression at the outer tip, producing a short rounded human-ear silhouette.",
             "anchor_x": anchor_x,
             "center_z": original_center_z,
         })
@@ -337,8 +342,9 @@ def process_character(label, config):
         },
         "removed_horn_objects": removed_horn_names,
         "ear_edit": {
-            "method": "Conservative lateral shortening around the ear roots.",
+            "method": "Aggressive lateral reduction with strong outer-tip rounding.",
             "shortening_factor": EAR_SHORTEN_FACTOR,
+            "tip_vertical_compression": TIP_VERTICAL_COMPRESSION,
             "edited_surface_islands": edited_components,
             "topology_guard": "Exactly two matching islands per side.",
         },
