@@ -2692,7 +2692,9 @@ function updateMinionMatrices(delta = 1 / 60) {
         renderer.pickIndices[slot] = i;
 
         const stageColor = getMinionStageColor(minion, renderer);
-        const stageColorKey = stageColor.getHexString();
+        // Numeric color keys avoid creating thousands of short-lived strings
+        // while checking whether an instance's stage color has changed.
+        const stageColorKey = stageColor.getHex();
         if (renderer.colorKeys[slot] !== stageColorKey) {
             renderer.mesh.setColorAt(slot, stageColor);
             renderer.colorKeys[slot] = stageColorKey;
