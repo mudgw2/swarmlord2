@@ -3718,6 +3718,37 @@ if (clearButton) {
     });
 }
 
+const CHARACTER_ATTRIBUTE_DEFINITIONS = {
+    strength: { label: "Strength", description: "+2 Attack", effect: stats => { stats.attack = Math.max(0, Number(stats.attack) || 10) + 2; } },
+    agility: { label: "Agility", description: "+0.25 Movement Speed", effect: stats => { stats.speed = Math.max(1, Number(stats.speed) || 9) + 0.25; } },
+    vitality: { label: "Vitality", description: "+5 Maximum Health", effect: stats => { stats.maxHp = Math.max(1, Number(stats.maxHp) || 100) + 5; stats.hp = Math.min(stats.maxHp, Math.max(0, Number(stats.hp) || 0) + 5); } },
+    intellect: { label: "Intellect", description: "+5 Maximum Mana", effect: stats => { stats.maxMana = Math.max(0, Number(stats.maxMana) || 0) + 5; stats.mana = Math.min(stats.maxMana, Math.max(0, Number(stats.mana) || 0) + 5); } },
+    willpower: { label: "Willpower", description: "+1 Defense", effect: stats => { stats.defense = Math.max(0, Number(stats.defense) || 5) + 1; } }
+};
+
+function normalizeCharacterAttributes(character) {
+    if (!character) return;
+    character.attributes ||= {};
+    for (const key of Object.keys(CHARACTER_ATTRIBUTE_DEFINITIONS)) {
+        const value = Number(character.attributes[key]);
+        character.attributes[key] = Number.isFinite(value) ? Math.max(0, Math.floor(value)) : 5;
+    }
+    character.attributePoints = Math.max(0, Math.floor(Number(character.attributePoints) || 0));
+}
+
+function allocateCharacterAttribute(attribute) {
+    if (!activeCharacter || !CHARACTER_ATTRIBUTE_DEFINITIONS[attribute]) return;
+    normalizeCharacterAttributes(activeCharacter);
+    if (activeCharacter.attributePoints < 1) return;
+    const stats = activeCharacter.stats || (activeCharacter.stats = {});
+    CHARACTER_ATTRIBUTE_DEFINITIONS[attribute].effect(stats);
+    activeCharacter.attributes[attribute] += 1;
+    activeCharacter.attributePoints -= 1;
+    saveActivePlayerCharacter();
+    renderCharacterScreen();
+    updateHUD();
+}
+
 function characterXpForNextLevel(level) {
     return Math.max(100, Math.floor(100 * Math.pow(Math.max(1, Number(level) || 1), 1.5)));
 }
@@ -3757,6 +3788,8 @@ function awardCharacterExperience(amount) {
         activeCharacter.xp -= xpNeeded;
         activeCharacter.level += 1;
         levelsGained += 1;
+        normalizeCharacterAttributes(activeCharacter);
+        activeCharacter.attributePoints += 3;
         const stats = activeCharacter.stats || (activeCharacter.stats = {});
         const manaGain = manaPerLevel;
         stats.maxMana = Math.max(0, Number(stats.maxMana) || 0) + manaGain;
@@ -3793,8 +3826,16 @@ function renderCharacterScreen() {
     const title = document.getElementById("character-screen-title");
     if (title) title.textContent = character.name || "Character";
     if (identity) identity.innerHTML = '<strong>' + escapeHtml(character.name || "Unnamed") + '</strong><span>' + escapeHtml(race?.name || "Unknown Race") + ' · ' + escapeHtml(role?.name || "Unknown Class") + '</span><span>Level ' + Number(character.level || 1) + '</span>';
-    const values = [["Level",character.level??1],["Experience",character.xp??0],["Health",(stats.hp??stats.maxHp??100)+" / "+(stats.maxHp??100)],["Mana",(stats.mana??stats.maxMana??0)+" / "+(stats.maxMana??0)],["Attack",stats.attack??10],["Defense",stats.defense??5],["Speed",stats.speed??9],["Mana / Level",character.manaPerLevel??role?.manaPerLevel??0]];
-    if (statGrid) statGrid.innerHTML = values.map(([label,value]) => '<div class="character-stat"><span>'+escapeHtml(label)+'</span><strong>'+escapeHtml(String(value))+'</strong></div>').join("");
+    normalizeCharacterAttributes(character);
+    const values = [["Level",character.level??1],["Experience",character.xp??0],["Health",(stats.hp??stats.maxHp??100)+" / "+(stats.maxHp??100)],["Mana",(stats.mana??stats.maxMana??0)+" / "+(stats.maxMana??0)],["Attack",stats.attack??10],["Defense",stats.defense??5],["Speed",Number(stats.speed??9).toFixed(2)],["Mana / Level",character.manaPerLevel??role?.manaPerLevel??0]];
+    if (statGrid) {
+        const summary = values.map(([label,value]) => '<div class="character-stat"><span>'+escapeHtml(label)+'</span><strong>'+escapeHtml(String(value))+'</strong></div>').join("");
+        const attributeCards = Object.entries(CHARACTER_ATTRIBUTE_DEFINITIONS).map(([key,definition]) =>
+            '<div class="character-attribute"><div><strong>'+escapeHtml(definition.label)+'</strong><span>'+escapeHtml(definition.description)+'</span></div><b>'+character.attributes[key]+'</b><button type="button" data-allocate-attribute="'+key+'" '+(character.attributePoints < 1 ? 'disabled' : '')+'>+</button></div>'
+        ).join("");
+        statGrid.innerHTML = summary +
+            '<div class="attribute-allocation"><header><strong>ATTRIBUTE POINTS</strong><b>'+character.attributePoints+'</b></header><p>Gain 3 points each level. Spend them to permanently improve your character.</p>'+attributeCards+'</div>';
+    }
     if (inventory) {
         const slots = Array.isArray(character.inventory) ? character.inventory : [];
         inventory.innerHTML = Array.from({length:10},(_,i) => '<div class="inventory-slot" data-slot="'+i+'"><small>'+(i+1)+'</small>'+(slots[i]?'<span>'+escapeHtml(slots[i].name||"Item")+'</span>':'<span class="slot-placeholder">EMPTY</span>')+'</div>').join("");
@@ -3814,6 +3855,10 @@ function toggleCharacterScreen(force) {
         keys.clear();
     }
 }
+document.getElementById("character-sheet-stats")?.addEventListener("click", event => {
+    const button = event.target.closest("[data-allocate-attribute]");
+    if (button) allocateCharacterAttribute(button.dataset.allocateAttribute);
+});
 document.getElementById("character-screen-close")?.addEventListener("click", () => toggleCharacterScreen(false));
 document.getElementById("character-screen")?.addEventListener("click", event => { if (event.target.id === "character-screen") toggleCharacterScreen(false); });
 
@@ -4080,6 +4125,7 @@ async function initializeGame() {
         activeCharacter.xp = Math.max(0, Number(activeCharacter.xp) || 0);
         activeCharacter.manaPerLevel = Math.max(0, Number(classDefinition?.manaPerLevel ?? activeCharacter.manaPerLevel) || 0);
         activeCharacter.stats ||= {};
+        normalizeCharacterAttributes(activeCharacter);
 
         // Character data is authoritative. Race and class values are only
         // used to create defaults when the character has no valid saved value.
