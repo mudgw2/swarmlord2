@@ -294,7 +294,6 @@ def main():
         "base_only_bones": sorted(base_bones - outfit_bones),
         "outfit_only_bones": sorted(outfit_bones - base_bones),
         "base_armature_world_matrix": matrix_rows(base_rig.matrix_world),
-        "outfit_armature_world_matrix": matrix_rows(outfit_rig.matrix_world),
         "outfit_to_base_world_conversion": matrix_rows(outfit_to_base),
         "base_mesh_count": len(retained_base_meshes),
         "outfit_mesh_count": len(retained_outfit_meshes),
