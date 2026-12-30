@@ -4522,12 +4522,12 @@ function updateHUD(delta) {
    SCENE PERFORMANCE CAPTURE
    ========================================================= */
 
-function captureScenePerformance() {
+async function captureScenePerformance() {
     const visibleObjects = { meshes: 0, instancedMeshes: 0, points: 0, lines: 0 };
     const geometryTotals = { triangles: 0, vertices: 0, instances: 0 };
     const materials = new Set();
     const shadow = { casters: 0, receivers: 0 };
-    const geometryTypes = {};
+
     scene.traverse(object => {
         if (!object.visible) return;
         if (object.isMesh) {
@@ -4539,15 +4539,13 @@ function captureScenePerformance() {
             const geometry = object.geometry;
             if (geometry) {
                 const position = geometry.getAttribute("position");
-                const index = geometry.index;
-                const elements = index ? index.count : (position?.count || 0);
+                const elements = geometry.index ? geometry.index.count : (position?.count || 0);
                 const triangles = geometry.groups?.length
                     ? geometry.groups.reduce((sum, group) => sum + Math.floor(group.count / 3), 0)
                     : Math.floor(elements / 3);
-                geometryTotals.triangles += triangles * (object.isInstancedMesh ? object.count : 1);
-                geometryTotals.vertices += (position?.count || 0) * (object.isInstancedMesh ? object.count : 1);
-                const type = geometry.type || geometry.constructor?.name || "BufferGeometry";
-                geometryTypes[type] = (geometryTypes[type] || 0) + 1;
+                const multiplier = object.isInstancedMesh ? object.count : 1;
+                geometryTotals.triangles += triangles * multiplier;
+                geometryTotals.vertices += (position?.count || 0) * multiplier;
             }
             for (const material of (Array.isArray(object.material) ? object.material : [object.material])) {
                 if (material) materials.add(material.uuid);
@@ -4585,36 +4583,32 @@ function captureScenePerformance() {
         capturedAt: new Date().toISOString(),
         game: "SwarmLord II",
         performance: {
-            displayedFPS,
-            minionUpdateMs: Number(minionUpdateMs.toFixed(3)),
-            rendererDrawCallsLastFrame: info.render.calls,
-            rendererTrianglesLastFrame: info.render.triangles,
-            rendererPointsLastFrame: info.render.points,
-            rendererLinesLastFrame: info.render.lines,
-            rendererGeometries: info.memory.geometries,
-            rendererTextures: info.memory.textures,
-            rendererPrograms: info.programs?.length ?? null
+            fps: displayedFPS,
+            minionUpdateMs: Number(minionUpdateMs.toFixed(2)),
+            drawCalls: info.render.calls,
+            renderedTriangles: info.render.triangles,
+            renderedPoints: info.render.points,
+            renderedLines: info.render.lines,
+            geometries: info.memory.geometries,
+            textures: info.memory.textures,
+            programs: info.programs?.length ?? null
         },
         viewport: {
             width: gameViewport.clientWidth,
             height: gameViewport.clientHeight,
             devicePixelRatio: window.devicePixelRatio,
             rendererPixelRatio: renderer.getPixelRatio(),
-            antialias: true,
             shadowsEnabled: renderer.shadowMap.enabled,
             shadowMapSize: [sunlight.shadow.mapSize.x, sunlight.shadow.mapSize.y]
         },
         camera: {
-            zoom: Number(camera.zoom.toFixed(4)),
-            position: camera.position.toArray().map(value => Number(value.toFixed(2))),
-            playerPosition: player.position.toArray().map(value => Number(value.toFixed(2)))
+            zoom: Number(camera.zoom.toFixed(2)),
+            position: player.position.toArray().map(value => Number(value.toFixed(1)))
         },
         world: {
             loadedChunks: WORLD.chunks.size,
             chunkSize: WORLD.chunkSize,
-            loadRadius: WORLD.loadRadius,
-            minions: currentMinionCount,
-            vegetationSettings: GAME_SETTINGS.vegetation
+            minions: currentMinionCount
         },
         nature,
         natureLodBatchCounts: lodCounts,
@@ -4625,28 +4619,55 @@ function captureScenePerformance() {
             instancedObjectCount: geometryTotals.instances,
             uniqueMaterials: materials.size,
             shadowCasters: shadow.casters,
-            shadowReceivers: shadow.receivers,
-            geometryTypes
-        },
-        userAgent: navigator.userAgent
+            shadowReceivers: shadow.receivers
+        }
     };
 
-    const json = JSON.stringify(report, null, 2);
-    const blob = new Blob([json], { type: "application/json" });
-    const url = URL.createObjectURL(blob);
-    const link = document.createElement("a");
-    link.href = url;
-    link.download = "swarmlord-scene-" + new Date().toISOString().replace(/[:.]/g, "-") + ".json";
-    document.body.appendChild(link);
-    link.click();
-    link.remove();
-    setTimeout(() => URL.revokeObjectURL(url), 1500);
-    console.info("SwarmLord II scene performance capture", report);
+    // Keep the clipboard payload compact enough to paste into a chat reliably.
+    let json = JSON.stringify(report);
+    if (json.length > 3000) {
+        delete report.visibleScene.estimatedVerticesIncludingInstances;
+        delete report.visibleScene.shadowReceivers;
+        delete report.natureLodBatchCounts.unknown;
+        json = JSON.stringify(report);
+    }
+
     const button = document.getElementById("scene-capture-button");
-    if (button) {
-        const original = "CAPTURE SCENE";
-        button.textContent = "CAPTURED ✓";
-        setTimeout(() => { button.textContent = original; }, 1800);
+    try {
+        if (navigator.clipboard?.writeText && window.isSecureContext) {
+            await navigator.clipboard.writeText(json);
+        } else {
+            const textarea = document.createElement("textarea");
+            textarea.value = json;
+            textarea.setAttribute("readonly", "");
+            textarea.style.position = "fixed";
+            textarea.style.opacity = "0";
+            document.body.appendChild(textarea);
+            textarea.select();
+            const copied = document.execCommand("copy");
+            textarea.remove();
+            if (!copied) throw new Error("Clipboard copy was denied by the browser.");
+        }
+
+        console.info("SwarmLord II compact scene performance capture copied to clipboard.", report);
+        if (button) {
+            button.textContent = "COPIED ✓";
+            button.title = "Performance report copied (" + json.length + " characters)";
+            setTimeout(() => {
+                button.textContent = "CAPTURE SCENE";
+                button.title = "Copy compact scene performance diagnostics";
+            }, 1800);
+        }
+    } catch (error) {
+        console.warn("Could not copy scene performance report.", error);
+        if (button) {
+            button.textContent = "COPY FAILED";
+            button.title = "Clipboard access failed. Check browser permissions.";
+            setTimeout(() => {
+                button.textContent = "CAPTURE SCENE";
+                button.title = "Copy compact scene performance diagnostics";
+            }, 2500);
+        }
     }
     return report;
 }
