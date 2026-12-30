@@ -2248,8 +2248,10 @@ function minionAvoidance(data, desiredX, desiredZ, intelligence = 5) {
             weight = 0.72;
         }
 
-        for (let step = 1; step <= 5; step++) {
-            const distance = look * step / 5;
+        // Three evenly spaced samples retain near/mid/far obstacle
+        // awareness while reducing spatial-grid queries by 40 percent.
+        for (let step = 1; step <= 3; step++) {
+            const distance = look * step / 3;
             const sx = data.x + feelerX * distance;
             const sz = data.z + feelerZ * distance;
 
