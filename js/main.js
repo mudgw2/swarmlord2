@@ -2452,8 +2452,31 @@ function updateMinionMatrices(delta = 1 / 60) {
     for (let i = 0; i < currentMinionCount; i++) {
         const data = minionPositions[i];
         const minion = activeMinions[i] || null;
-        const traits = minion?.personality?.traits || [];
-        const hasTrait = traitId => traits.includes(traitId);
+        // Cache personality lookups per minion. At swarm scale, repeatedly
+        // scanning each traits array every frame creates avoidable CPU work.
+        if (data.traitSource !== minion) {
+            const traits = minion?.personality?.traits || [];
+            data.traitFlags =
+                (traits.includes("guardian") ? 1 : 0) |
+                (traits.includes("devoted") ? 2 : 0) |
+                (traits.includes("independent") ? 4 : 0) |
+                (traits.includes("fearless") ? 8 : 0) |
+                (traits.includes("cautious") ? 16 : 0) |
+                (traits.includes("playful") ? 32 : 0);
+            data.traitSource = minion;
+        }
+        const traitFlags = data.traitFlags || 0;
+        const hasTrait = traitId => {
+            switch (traitId) {
+                case "guardian": return (traitFlags & 1) !== 0;
+                case "devoted": return (traitFlags & 2) !== 0;
+                case "independent": return (traitFlags & 4) !== 0;
+                case "fearless": return (traitFlags & 8) !== 0;
+                case "cautious": return (traitFlags & 16) !== 0;
+                case "playful": return (traitFlags & 32) !== 0;
+                default: return false;
+            }
+        };
         let anchorX = player.position.x;
         let anchorZ = player.position.z;
         // Guardians and devoted minions orbit their assigned leader instead
@@ -2498,7 +2521,7 @@ function updateMinionMatrices(delta = 1 / 60) {
         if (targetDistance > 0.25) {
             // Each minion refreshes its obstacle sensors every third frame,
             // with a different phase, spreading the work across the frame.
-            if (!data.hasSteering || (minionSimulationFrame + i) % 3 === 0) {
+            if (!data.hasSteering || (minionSimulationFrame + i) % 4 === 0) {
                 minionAvoidance(data, toTargetX, toTargetZ, minion?.stats?.intelligence ?? 5);
             }
             // A short committed sidestep prevents repeated head-on retries.
@@ -2602,7 +2625,7 @@ function updateMinionMatrices(delta = 1 / 60) {
         // movement instead of evaluating several noise fields every frame.
         const heightDX = data.x - data.groundSampleX;
         const heightDZ = data.z - data.groundSampleZ;
-        if (!data.hasGroundSample || heightDX * heightDX + heightDZ * heightDZ >= 0.5625) {
+        if (!data.hasGroundSample || heightDX * heightDX + heightDZ * heightDZ >= 1.0) {
             const terrainY = terrainHeight(data.x, data.z);
             const waterY = waterSurfaceAt(data.x, data.z);
             data.groundY = waterY === null ? terrainY : Math.max(terrainY, waterY - 0.42);
@@ -2611,7 +2634,7 @@ function updateMinionMatrices(delta = 1 / 60) {
             data.hasGroundSample = true;
         }
 
-        if ((minionSimulationFrame + i) % 8 === 0 &&
+        if ((minionSimulationFrame + i) % 12 === 0 &&
             minionSimulationFrame - data.lastWaterRippleFrame >= 20 &&
             elapsedTime >= nextMinionWaterRippleTime &&
             Math.hypot(data.vx, data.vz) > 1.0 &&
