@@ -2483,22 +2483,17 @@ function updateMinionMatrices(delta = 1 / 60) {
             data.traitSource = minion;
         }
         const traitFlags = data.traitFlags || 0;
-        const hasTrait = traitId => {
-            switch (traitId) {
-                case "guardian": return (traitFlags & 1) !== 0;
-                case "devoted": return (traitFlags & 2) !== 0;
-                case "independent": return (traitFlags & 4) !== 0;
-                case "fearless": return (traitFlags & 8) !== 0;
-                case "cautious": return (traitFlags & 16) !== 0;
-                case "playful": return (traitFlags & 32) !== 0;
-                default: return false;
-            }
-        };
+        const isGuardian = (traitFlags & 1) !== 0;
+        const isDevoted = (traitFlags & 2) !== 0;
+        const isIndependent = (traitFlags & 4) !== 0;
+        const isFearless = (traitFlags & 8) !== 0;
+        const isCautious = (traitFlags & 16) !== 0;
+        const isPlayful = (traitFlags & 32) !== 0;
         let anchorX = playerX;
         let anchorZ = playerZ;
         // Guardians and devoted minions orbit their assigned leader instead
         // of the Master. Bodyguards retain the Master as their anchor.
-        if ((hasTrait("guardian") || hasTrait("devoted")) && minion?.leaderId) {
+        if ((isGuardian || isDevoted) && minion?.leaderId) {
             const leaderIndex = minionSlotById.get(minion.leaderId);
             const leaderPosition = leaderIndex === undefined ? null : minionPositions[leaderIndex];
             if (leaderPosition && leaderIndex >= 0 && leaderIndex < currentMinionCount) {
@@ -2507,7 +2502,7 @@ function updateMinionMatrices(delta = 1 / 60) {
             }
         }
         const orbitAngle = data.angle + elapsedTime * 0.035;
-        const formationScale = hasTrait("independent") ? 1.35 : 1;
+        const formationScale = isIndependent ? 1.35 : 1;
         const formationRadius = data.radius * formationScale;
         const targetX = commandActive
             ? commandX + Math.cos(orbitAngle) * (liveAttackTarget ? 4 + (i % 4) * 0.5 : formationRadius)
@@ -2544,8 +2539,8 @@ function updateMinionMatrices(delta = 1 / 60) {
             data.hasSteering = true;
         }
 
-        const personalitySpeed = (hasTrait("fearless") ? 1.08 : 1) *
-            (hasTrait("cautious") ? 0.88 : 1);
+        const personalitySpeed = (isFearless ? 1.08 : 1) *
+            (isCautious ? 0.88 : 1);
         const desiredSpeed = Math.min(
             MINION_AWARENESS.speed * personalitySpeed,
             targetDistance * 2.8
@@ -2652,8 +2647,8 @@ function updateMinionMatrices(delta = 1 / 60) {
             nextMinionWaterRippleTime = elapsedTime + 0.075;
         }
 
-        const bobAmount = hasTrait("playful") ? 0.075 : 0.035;
-        const bobRate = hasTrait("playful") ? 3.2 : 2;
+        const bobAmount = isPlayful ? 0.075 : 0.035;
+        const bobRate = isPlayful ? 3.2 : 2;
         const bob = Math.sin(elapsedTime * bobRate + data.phase) * bobAmount;
         matrixObject.position.set(
             data.x,
