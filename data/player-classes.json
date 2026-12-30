@@ -12,7 +12,34 @@
       "unlockedMinionTypes": [
         "bug"
       ],
-      "manaPerLevel": 0
+      "manaPerLevel": 0,
+      "specializations": [
+        {
+          "id": "formation-captain",
+          "name": "Formation Captain",
+          "description": "+3 Defense · Harden your coordinated ranks.",
+          "bonuses": {
+            "defense": 3
+          }
+        },
+        {
+          "id": "tactical-commander",
+          "name": "Tactical Commander",
+          "description": "+4 Attack · Direct your swarm with precision.",
+          "bonuses": {
+            "attack": 4
+          }
+        },
+        {
+          "id": "iron-legion",
+          "name": "Iron Legion",
+          "description": "+15 Maximum Health · Become a durable command anchor.",
+          "bonuses": {
+            "maxHp": 15,
+            "hp": 15
+          }
+        }
+      ]
     },
     {
       "id": "beast-master",
@@ -25,7 +52,35 @@
       "unlockedMinionTypes": [
         "wolf"
       ],
-      "manaPerLevel": 0
+      "manaPerLevel": 0,
+      "specializations": [
+        {
+          "id": "alpha-predator",
+          "name": "Alpha Predator",
+          "description": "+5 Attack · Lead from the front.",
+          "bonuses": {
+            "attack": 5
+          }
+        },
+        {
+          "id": "swift-pack",
+          "name": "Swift Pack",
+          "description": "+0.5 Movement Speed · Keep pace with your beasts.",
+          "bonuses": {
+            "speed": 0.5
+          }
+        },
+        {
+          "id": "pack-guardian",
+          "name": "Pack Guardian",
+          "description": "+2 Defense and +10 Maximum Health.",
+          "bonuses": {
+            "defense": 2,
+            "maxHp": 10,
+            "hp": 10
+          }
+        }
+      ]
     },
     {
       "id": "brood-mother",
@@ -39,7 +94,34 @@
         "bug",
         "spider"
       ],
-      "manaPerLevel": 0
+      "manaPerLevel": 0,
+      "specializations": [
+        {
+          "id": "rapid-brood",
+          "name": "Rapid Brood",
+          "description": "+15 Maximum Health · Endure while your brood expands.",
+          "bonuses": {
+            "maxHp": 15,
+            "hp": 15
+          }
+        },
+        {
+          "id": "venom-matriarch",
+          "name": "Venom Matriarch",
+          "description": "+4 Attack · Make every strike more dangerous.",
+          "bonuses": {
+            "attack": 4
+          }
+        },
+        {
+          "id": "hardened-carapace",
+          "name": "Hardened Carapace",
+          "description": "+3 Defense · Become difficult to bring down.",
+          "bonuses": {
+            "defense": 3
+          }
+        }
+      ]
     },
     {
       "id": "overlord",
@@ -52,7 +134,35 @@
       "unlockedMinionTypes": [
         "bug"
       ],
-      "manaPerLevel": 0
+      "manaPerLevel": 0,
+      "specializations": [
+        {
+          "id": "fortress-lord",
+          "name": "Fortress Lord",
+          "description": "+4 Defense and +15 Maximum Health.",
+          "bonuses": {
+            "defense": 4,
+            "maxHp": 15,
+            "hp": 15
+          }
+        },
+        {
+          "id": "conqueror",
+          "name": "Conqueror",
+          "description": "+4 Attack · Crush resistance.",
+          "bonuses": {
+            "attack": 4
+          }
+        },
+        {
+          "id": "war-march",
+          "name": "War March",
+          "description": "+0.5 Movement Speed · Advance relentlessly.",
+          "bonuses": {
+            "speed": 0.5
+          }
+        }
+      ]
     },
     {
       "id": "hive-mind",
@@ -66,7 +176,37 @@
         "crow",
         "bug"
       ],
-      "manaPerLevel": 0
+      "manaPerLevel": 0,
+      "specializations": [
+        {
+          "id": "expanded-synapse",
+          "name": "Expanded Synapse",
+          "description": "+15 Maximum Mana · Expand your mental reserves.",
+          "bonuses": {
+            "maxMana": 15,
+            "mana": 15
+          }
+        },
+        {
+          "id": "shared-awareness",
+          "name": "Shared Awareness",
+          "description": "+2 Attack and +2 Defense.",
+          "bonuses": {
+            "attack": 2,
+            "defense": 2
+          }
+        },
+        {
+          "id": "far-sight",
+          "name": "Far-Sight",
+          "description": "+0.5 Movement Speed and +5 Maximum Mana.",
+          "bonuses": {
+            "speed": 0.5,
+            "maxMana": 5,
+            "mana": 5
+          }
+        }
+      ]
     }
   ]
 }
