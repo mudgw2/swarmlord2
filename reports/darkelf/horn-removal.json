@@ -1,0 +1,47 @@
+{
+  "operation": "remove_separate_horn_meshes",
+  "models": [
+    {
+      "source": "public/assets/models/races/DarkElf_Male.glb",
+      "output": "public/assets/models/races/DarkElf_Male.glb",
+      "removed_horn_objects": [
+        {
+          "object": "Elf_Male_Horns",
+          "mesh": "Elf_Male_Horns",
+          "vertices": 416,
+          "polygons": 610
+        }
+      ],
+      "retained_mesh_objects": [
+        "Elf_Male_Body",
+        "Elf_Male_Eyes",
+        "Elf_Male_Hair",
+        "Icosphere"
+      ],
+      "status": "exported"
+    },
+    {
+      "source": "public/assets/models/races/DarkElf_Female.glb",
+      "output": "public/assets/models/races/DarkElf_Female.glb",
+      "removed_horn_objects": [
+        {
+          "object": "Elf_Male_Horns",
+          "mesh": "Elf_Male_Horns.001",
+          "vertices": 416,
+          "polygons": 610
+        }
+      ],
+      "retained_mesh_objects": [
+        "Elf_Female_Body",
+        "Elf_Female_Eyes",
+        "Elf_Female_Hair",
+        "Icosphere",
+        "Icosphere.001"
+      ],
+      "status": "exported"
+    }
+  ],
+  "source_elf_models_modified": false,
+  "skeleton_or_weights_modified": false,
+  "status": "success"
+}
