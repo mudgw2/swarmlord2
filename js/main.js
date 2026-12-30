@@ -2187,7 +2187,7 @@ function updatePlayerAnimation(delta) {
     const walkAction = playerAnimationActions.get("Walk_Loop");
     const jogAction = playerAnimationActions.get("Jog_Fwd_Loop");
     const idleAction = playerAnimationActions.get("Idle_Loop");
-    const useJog = CONFIG.playerSpeed >= 7.5 && Boolean(jogAction);
+    const useJog = playerIsSprinting && Boolean(jogAction);
     const nextAction = playerIsMoving
         ? (useJog ? jogAction : (walkAction || jogAction))
         : idleAction;
@@ -2200,7 +2200,7 @@ function updatePlayerAnimation(delta) {
 
     if (activePlayerAction && playerIsMoving) {
         const baseSpeed = activePlayerAction === jogAction ? 6.5 : 3.5;
-        activePlayerAction.timeScale = THREE.MathUtils.clamp(CONFIG.playerSpeed / baseSpeed, 0.75, 1.65);
+        activePlayerAction.timeScale = THREE.MathUtils.clamp(currentPlayerMoveSpeed / baseSpeed, 0.65, 1.8);
     } else if (activePlayerAction) {
         activePlayerAction.timeScale = 1;
     }
@@ -3527,7 +3527,7 @@ document.getElementById("menu-settings")?.addEventListener("click", () => {
 });
 document.getElementById("menu-keybindings")?.addEventListener("click", () => {
     const panel = document.getElementById("menu-subpanel");
-    panel.innerHTML = "<strong>Key Bindings</strong><div>W / A / S / D or Arrow Keys — Move</div><div>M — Toggle World Map</div><div>ESC — Toggle Game Menu</div><div>Click ground — Move swarm; regroup after arrival</div><div>Shift + Click ground — Hold position</div><div>Mouse Wheel — Camera Zoom</div>";
+    panel.innerHTML = "<strong>Key Bindings</strong><div>W / A / S / D or Arrow Keys — Move</div><div>Space — Jump (uses stamina)</div><div>Hold Shift — Sprint (drains stamina)</div><div>Ctrl — Toggle crouch</div><div>M — Toggle World Map</div><div>ESC — Toggle Game Menu</div><div>Click ground — Move swarm; regroup after arrival</div><div>Shift + Click ground — Hold position</div><div>Mouse Wheel — Camera Zoom</div>";
     panel.classList.remove("hidden");
 });
 document.getElementById("menu-exit")?.addEventListener("click", () => {
@@ -3545,6 +3545,62 @@ const movementKeys = new Set([
     "arrowup", "arrowdown",
     "arrowleft", "arrowright"
 ]);
+
+// Player movement resources and traversal state.
+const MAX_PLAYER_STAMINA = 100;
+const SPRINT_STAMINA_DRAIN = 24;
+const STAMINA_REGEN_RATE = 18;
+const JUMP_STAMINA_COST = 15;
+const PLAYER_JUMP_SPEED = 8.5;
+const PLAYER_GRAVITY = 24;
+let playerStamina = MAX_PLAYER_STAMINA;
+let playerIsSprinting = false;
+let playerIsCrouching = false;
+let playerVerticalVelocity = 0;
+let playerJumpHeight = 0;
+let playerIsGrounded = true;
+let currentPlayerMoveSpeed = CONFIG.playerSpeed;
+
+function playerGroundHeight(x, z) {
+    const terrainY = terrainHeight(x, z);
+    const waterY = waterSurfaceAt(x, z);
+    return waterY === null ? terrainY : Math.max(terrainY, waterY - 0.18);
+}
+
+function tryPlayerJump() {
+    if (!playerIsGrounded || playerStamina < JUMP_STAMINA_COST) return;
+    playerStamina = Math.max(0, playerStamina - JUMP_STAMINA_COST);
+    playerVerticalVelocity = PLAYER_JUMP_SPEED;
+    playerIsGrounded = false;
+}
+
+function updatePlayerVerticalMovement(delta) {
+    if (!playerIsGrounded) {
+        playerVerticalVelocity -= PLAYER_GRAVITY * delta;
+        playerJumpHeight = Math.max(0, playerJumpHeight + playerVerticalVelocity * delta);
+        if (playerJumpHeight <= 0) {
+            playerJumpHeight = 0;
+            playerVerticalVelocity = 0;
+            playerIsGrounded = true;
+        }
+    }
+
+    player.position.y = playerGroundHeight(player.position.x, player.position.z) + playerJumpHeight;
+}
+
+function updatePlayerStamina(delta, moving) {
+    const wantsToSprint = keys.has("shift") && !playerIsCrouching && moving;
+    playerIsSprinting = wantsToSprint && playerStamina > 0;
+    if (playerIsSprinting) {
+        playerStamina = Math.max(0, playerStamina - SPRINT_STAMINA_DRAIN * delta);
+        if (playerStamina <= 0) playerIsSprinting = false;
+    } else {
+        playerStamina = Math.min(MAX_PLAYER_STAMINA, playerStamina + STAMINA_REGEN_RATE * delta);
+    }
+
+    currentPlayerMoveSpeed = CONFIG.playerSpeed
+        * (playerIsCrouching ? 0.45 : (playerIsSprinting ? 1.65 : 1));
+}
 
 function isFormElementFocused() {
     const active = document.activeElement;
@@ -3601,15 +3657,32 @@ window.addEventListener("keydown", event => {
         return;
     }
 
+    if (!escapeMenu?.classList.contains("hidden") || !document.getElementById("character-screen")?.classList.contains("hidden")) return;
+
     const key = event.key.toLowerCase();
     if (movementKeys.has(key)) {
         event.preventDefault();
         keys.add(key);
     }
+
+    if (event.code === "ShiftLeft" || event.code === "ShiftRight") {
+        keys.add("shift");
+    }
+
+    if (event.code === "ControlLeft" || event.code === "ControlRight") {
+        event.preventDefault();
+        if (!event.repeat) playerIsCrouching = !playerIsCrouching;
+    }
+
+    if (event.code === "Space") {
+        event.preventDefault();
+        if (!event.repeat) tryPlayerJump();
+    }
 });
 
 window.addEventListener("keyup", event => {
     keys.delete(event.key.toLowerCase());
+    if (event.code === "ShiftLeft" || event.code === "ShiftRight") keys.delete("shift");
 });
 
 window.addEventListener("blur", () => {
@@ -3626,7 +3699,13 @@ let playerWaterRippleTimer = 0;
 
 function updateMovement(delta) {
     playerIsMoving = false;
-    if (escapeMenu && !escapeMenu.classList.contains("hidden")) return;
+    if (escapeMenu && !escapeMenu.classList.contains("hidden")) {
+        playerIsSprinting = false;
+        updatePlayerVerticalMovement(delta);
+        updatePlayerStamina(delta, false);
+        return;
+    }
+
     let forward = 0;
     let sideways = 0;
 
@@ -3635,42 +3714,31 @@ function updateMovement(delta) {
     if (keys.has("d") || keys.has("arrowright")) sideways += 1;
     if (keys.has("a") || keys.has("arrowleft")) sideways -= 1;
 
-    if (forward === 0 && sideways === 0) return;
-    playerIsMoving = true;
+    playerIsMoving = forward !== 0 || sideways !== 0;
+    updatePlayerStamina(delta, playerIsMoving);
 
     // Derive horizontal forward from the actual camera direction.
-    camera.getWorldDirection(cameraForward);
-    cameraForward.y = 0;
-    cameraForward.normalize();
+    if (playerIsMoving) {
+        camera.getWorldDirection(cameraForward);
+        cameraForward.y = 0;
+        cameraForward.normalize();
 
-    // Screen-right is perpendicular to camera-forward on the ground.
-    cameraRight.crossVectors(cameraForward, worldUp).normalize();
+        // Screen-right is perpendicular to camera-forward on the ground.
+        cameraRight.crossVectors(cameraForward, worldUp).normalize();
 
-    moveVector.set(0, 0, 0);
-    moveVector.addScaledVector(cameraForward, forward);
-    moveVector.addScaledVector(cameraRight, sideways);
+        moveVector.set(0, 0, 0);
+        moveVector.addScaledVector(cameraForward, forward);
+        moveVector.addScaledVector(cameraRight, sideways);
 
-    // Normalize to prevent diagonal movement being faster.
-    if (moveVector.lengthSq() > 0) {
-        moveVector.normalize();
-
-        player.position.addScaledVector(
-            moveVector,
-            CONFIG.playerSpeed * delta
-        );
-
-
-        player.rotation.y = Math.atan2(
-            moveVector.x,
-            moveVector.z
-        );
+        // Normalize to prevent diagonal movement being faster.
+        if (moveVector.lengthSq() > 0) {
+            moveVector.normalize();
+            player.position.addScaledVector(moveVector, currentPlayerMoveSpeed * delta);
+            player.rotation.y = Math.atan2(moveVector.x, moveVector.z);
+        }
     }
 
-    const playerTerrainY = terrainHeight(player.position.x, player.position.z);
-    const playerWaterY = waterSurfaceAt(player.position.x, player.position.z);
-    player.position.y = playerWaterY === null
-        ? playerTerrainY
-        : Math.max(playerTerrainY, playerWaterY - 0.18);
+    updatePlayerVerticalMovement(delta);
 }
 
 /* =========================================================
