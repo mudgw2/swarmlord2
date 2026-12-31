@@ -4586,24 +4586,44 @@ async function applyEquippedOutfit() {
 
         removeEquippedOutfit();
 
-        // Keep the Elf's authored modular rig and its separate head/horns.
-        // Hide only the Elf body; the original Peasant GLB supplies the
-        // clothed torso, arms, legs and feet with its own authored skinning.
-        const hiddenMeshes = [];
-        playerModelRoot.traverse(object => {
-            if (!object.isSkinnedMesh) return;
-            const name = String(object.name || "").toLowerCase();
-            if (name.includes("body") && !name.includes("head") && !name.includes("horn") && !name.includes("arm")) {
-                hiddenMeshes.push({ mesh: object, visible: object.visible });
-                object.visible = false;
-            }
-        });
-
+        // Attach the outfit in its authored state. Never hide the Elf torso
+        // unless the loaded outfit actually contains a visible, skinned torso
+        // mesh; this prevents a missing/incomplete outfit export from leaving
+        // the character with a hole through the chest.
         const outfitScene = outfitAsset.scene;
         outfitScene.name = "Equipped_Male_Peasant_Master";
         outfitScene.userData.swarmlordEquippedOutfit = true;
         targetRoot.add(outfitScene);
         outfitScene.updateMatrixWorld(true);
+
+        const outfitTorsoMeshes = [];
+        outfitScene.traverse(object => {
+            if (!object.isSkinnedMesh || !object.visible) return;
+            const name = String(object.name || "").toLowerCase();
+            if ((name.includes("body") || name.includes("torso") || name.includes("chest")) &&
+                !name.includes("head") && !name.includes("arm") && !name.includes("leg")) {
+                outfitTorsoMeshes.push(object);
+            }
+        });
+
+        const hiddenMeshes = [];
+        if (outfitTorsoMeshes.length > 0) {
+            playerModelRoot.traverse(object => {
+                if (!object.isSkinnedMesh) return;
+                const name = String(object.name || "").toLowerCase();
+                if ((name.includes("body") || name.includes("torso") || name.includes("chest")) &&
+                    !name.includes("head") && !name.includes("horn") && !name.includes("arm") &&
+                    !name.includes("leg")) {
+                    hiddenMeshes.push({ mesh: object, visible: object.visible });
+                    object.visible = false;
+                }
+            });
+        } else {
+            console.error(
+                "Peasant outfit has no visible skinned torso mesh; keeping the Elf torso visible to prevent a missing chest.",
+                outfitScene.children.map(object => object.name)
+            );
+        }
 
         equippedOutfitMeshes = [outfitScene];
         equippedOutfitHiddenMeshes = hiddenMeshes;
