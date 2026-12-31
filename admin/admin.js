@@ -119,6 +119,7 @@ function renderCharacter(item={}){
  const addField=(key,label,value,type='text')=>{const w=input(label,value,type);w.querySelector('input').dataset.key=key;grid.append(w);};
  addField('id','Character ID',item.id||'new-character');addField('name','Character name',item.name||'New Character');
  const raceField=select('Character race',item.raceId||races[0]?.id||'',races.map(r=>({value:r.id,label:r.name||r.id})));raceField.querySelector('select').dataset.key='raceId';grid.append(raceField);
+ const genderField=select('3D model gender',item.genderId||item.gender||'male',[{value:'male',label:'Male'},{value:'female',label:'Female'}]);genderField.querySelector('select').dataset.key='genderId';grid.append(genderField);
  const classField=select('Player class',item.classId||playerClasses[0]?.id||'',playerClasses.map(c=>({value:c.id,label:c.name||c.id})));const classSelect=classField.querySelector('select');classSelect.dataset.key='classId';grid.append(classField);
  addField('level','Level',item.level??1,'number');addField('xp','Experience',item.xp??0,'number');
  const stats=item.stats||{};addField('maxHp','Maximum health',stats.maxHp??100,'number');addField('hp','Current health',stats.hp??stats.maxHp??100,'number');addField('attack','Attack',stats.attack??10,'number');addField('defense','Defense',stats.defense??5,'number');addField('speed','Movement speed',stats.speed??9,'number');addField('maxMana','Maximum mana',stats.maxMana??stats.mana??0,'number');addField('mana','Current mana',stats.mana??stats.maxMana??0,'number');
