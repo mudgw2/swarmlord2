@@ -38,7 +38,7 @@ footer{max-width:1180px;margin:0 auto;padding:0 20px 40px;color:#829080;font-siz
 </head>
 <body>
 <header>
- <div class="eyebrow">Engineering review · 29 December 2026</div>
+ <div class="eyebrow">Engineering review · 31 December 2026</div>
  <h1>SwarmLord II<br>Code Audit & Improvement Report</h1>
  <p class="lede">A source-level review of the complete Git-tracked game repository: rendering, terrain generation, world streaming, minion simulation, wildlife, commands, UI, PHP administration, data, dependencies, security, performance and future architecture.</p>
  <div class="meta">
@@ -367,8 +367,25 @@ footer{max-width:1180px;margin:0 auto;padding:0 20px 40px;color:#829080;font-siz
 </section>
 
 <section class="card" id="player-hud-character-sheet"><h2>Player HUD and character sheet foundation</h2><p>The bottom-center player HUD now has red Health and blue Mana orbs, with fill levels and numeric current/maximum values driven by the active character stats. It reserves a central experience track and eight numbered hotbar slots as visual placeholders for future progression and abilities. Pressing <code>C</code> opens the character sheet; <code>C</code>, <code>ESC</code>, the close button or clicking the backdrop closes it. The sheet displays race, class, level, experience, Health, Mana, Attack, Defense, Speed and mana gained per level. A ten-slot empty inventory is initialized for newly created characters and shown as placeholder slots; item definitions, equipment and bag expansion are intentionally deferred. Character progression now has a central XP award hook: each level consumes the level threshold, increments the character level, and increases maximum and current Mana by the selected class's mana-per-level value. The XP HUD displays progress to the next level. Player-created characters and admin test-character progression are saved in browser localStorage. Combat and quest systems do not award XP yet, so the hook is ready for those systems but is not currently triggered by gameplay. Mana spending/regeneration, stamina, hotbar actions and item interactions remain future work.</p></section>
+
+<section class="card" id="admin-items-recovery">
+ <h2>Admin catalog recovery and current roadmap — 31 December 2026</h2>
+ <p>The Admin → Items catalog is operational again. The visible empty-catalog symptom was traced to the server-side PHP process being unable to read <code>data/items.json</code>; the file's records had not been deleted. The repository's tracked catalog contains <strong>111 item records</strong>. Correcting the server file ownership and permissions restored PHP read access, and the user confirmed that the items reappeared in the admin interface.</p>
+ <ul>
+  <li><strong>Completed:</strong> restored PHP read access to <code>/var/www/html/swarmlord2/data/items.json</code>; confirmed the Admin → Items list displays its records again.</li>
+  <li><strong>Completed:</strong> retained explicit server-side catalog diagnostics in <code>admin/index.php</code> so missing, unreadable or invalid catalog data is reported rather than silently appearing as an empty list.</li>
+  <li><strong>Preserve:</strong> keep the 111 existing item definitions and their master-source references. Do not replace the catalog with an empty fallback or overwrite protected source outfit assets.</li>
+  <li><strong>Next:</strong> continue the per-item editing workflow. Each item should save from within its own collapsible item card; do not restore a global “Save Items” control or the global master-source notice.</li>
+  <li><strong>Next:</strong> verify an individual item edit/save/reload round trip and confirm unrelated item records remain unchanged.</li>
+  <li><strong>Next:</strong> validate runtime model references independently from master source paths. Runtime GLBs belong under <code>public/assets/models/</code>; <code>model_samples/</code> remains staging/reference only.</li>
+  <li><strong>Next:</strong> continue outfit integration without modifying supplied master geometry, rig, transforms, bind matrices or skin weights. Keep the source masters protected and use working copies only where derivatives are explicitly required.</li>
+ </ul>
+ <div class="callout good"><strong>Recovery result:</strong> catalog data was intact; this was a server file-permission issue, not a data-loss event. The user confirmed the catalog is visible again.</div>
+ <p class="muted">Repository checkpoint: <code>170f483001eedf403fd3b8389a59378a6a712221</code> — “Report Admin Items catalog file loading errors”. A Git backup branch, <code>backup/pre-items-catalog-recovery-2026-12-31</code>, was created from that checkpoint before this report update.</p>
+</section>
+
 </main>
 </div>
-<footer>SwarmLord II engineering review · Updated through character mana progression foundation · 29 December 2026 · Internal project report</footer>
+<footer>SwarmLord II engineering review · Updated through Admin Items catalog recovery · 31 December 2026 · Internal project report</footer>
 </body>
 </html>
