@@ -88,6 +88,31 @@ def classify(stem):
     return "gear", "Miscellaneous"
 
 
+def item_tags(stem, category, subcategory):
+    """Assign conservative searchable tags from the source filename and category."""
+    value = stem.lower()
+    tags = {category, subcategory.lower().replace(" and ", "-").replace(" ", "-")}
+
+    token_groups = {
+        "armor": ("armor", "helmet", "helm", "shield", "mail", "plate"),
+        "weapon": ("axe", "bow", "dagger", "dart", "hammer", "sword", "arrow"),
+        "magic": ("crystal", "potion", "magic", "rune", "staff"),
+        "container": ("chest", "bag", "backpack", "pouch", "box"),
+        "document": ("book", "scroll", "parchment", "paper"),
+        "currency": ("coin", "gold", "ingot"),
+        "material": ("bone", "fishbone", "mineral", "skull"),
+        "jewelry": ("necklace", "ring", "crown", "chalice"),
+        "consumable": ("potion", "food", "chickenleg", "fish"),
+        "tool": ("key", "padlock"),
+    }
+    for tag, tokens in token_groups.items():
+        if any(token in value for token in tokens):
+            tags.add(tag)
+
+    # Preserve stable, readable tags without inferring gameplay statistics.
+    return sorted(tag for tag in tags if tag)
+
+
 def import_fbx(source_path):
     clear_scene()
     bpy.ops.import_scene.fbx(
@@ -161,6 +186,7 @@ def export_one(source_path):
         "category": category,
         "subcategory": subcategory,
         "description": "Quaternius Ultimate RPG Items Pack master model.",
+        "tags": item_tags(source_path.stem, category, subcategory),
         "masterSource": model_path,
         "runtimeModel": "",
         "active": True,
@@ -199,6 +225,7 @@ def update_catalog(records):
                 "category": record["category"],
                 "subcategory": record["subcategory"],
                 "description": record["description"],
+                "tags": record["tags"],
                 "masterSource": record["masterSource"],
             })
             current.setdefault("runtimeModel", "")
