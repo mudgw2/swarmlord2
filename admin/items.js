@@ -162,8 +162,14 @@ if(form){
  const tagFilter=$('select');tagFilter.id='item-tag-filter';
  tagFilterLabel.append(tagFilter);
  document.querySelector('.items-toolbar')?.append(tagFilterLabel);
- let items=Array.isArray(read('items-data').items)?read('items-data').items:[];
+ const itemPayload=read('items-data');
+ let items=Array.isArray(itemPayload.items)?itemPayload.items.filter(item=>item&&typeof item==='object'):[];
  const categories=[['outfit','Outfit'],['weapon','Weapon'],['armor','Armor'],['accessory','Accessory'],['gear','Other Gear']];
+ // Do not let browser-restored form values silently hide the entire catalog
+ // on first load. Filters are applied only after the user changes them.
+ if(search)search.value='';
+ if(category)category.value='';
+ tagFilter.value='';
  const field=(label,key,value,type='text',options=null)=>{
   const wrap=$('label','field',label); let input;
   if(options){input=$('select');options.forEach(([v,t])=>{const o=$('option','',t);o.value=v;input.append(o);});}
@@ -184,13 +190,19 @@ if(form){
  function render(){
   list.querySelectorAll('.item-preview').forEach(host=>{previewObserver.unobserve(host);disposePreview(host);});
   list.replaceChildren();
-  const term=search.value.trim().toLowerCase(), filter=category.value, selectedTag=tagFilter.value;
+  const term=(search?.value||'').trim().toLowerCase();
+  const filter=(category?.value||'').trim().toLowerCase();
+  const previousTag=(tagFilter.value||'').trim().toLowerCase();
   const allTags=[...new Set(items.flatMap(item=>Array.isArray(item.tags)?item.tags:[]).map(tag=>String(tag).trim().toLowerCase()).filter(Boolean))].sort();
-  const previousTag=tagFilter.value;
   tagFilter.replaceChildren($('option','','All Tags'));
   allTags.forEach(tag=>{const option=$('option','',tag);option.value=tag;tagFilter.append(option);});
   tagFilter.value=allTags.includes(previousTag)?previousTag:'';
-  const visible=items.map((item,index)=>({item,index})).filter(({item})=>(!filter||item.category===filter)&&(!tagFilter.value||(Array.isArray(item.tags)&&item.tags.some(tag=>String(tag).toLowerCase()===tagFilter.value)))&&(!term||[item.name,item.category,item.subcategory,item.gender,item.description,item.masterSource,(Array.isArray(item.tags)?item.tags.join(' '):'')].join(' ').toLowerCase().includes(term)));
+  const selectedTag=tagFilter.value;
+  const visible=items.map((item,index)=>({item,index})).filter(({item})=>
+   (!filter||String(item.category||'').trim().toLowerCase()===filter)&&
+   (!selectedTag||(Array.isArray(item.tags)&&item.tags.some(tag=>String(tag).trim().toLowerCase()===selectedTag)))&&
+   (!term||[item.name,item.category,item.subcategory,item.gender,item.description,item.masterSource,(Array.isArray(item.tags)?item.tags.join(' '):'')].join(' ').toLowerCase().includes(term))
+  );
   if(!visible.length){list.append($('div','item-empty','No items match this filter.'));return;}
   visible.forEach(({item,index})=>{
    const card=$('details','item-card'),preview=$('div','item-preview'),content=$('div','item-content'),head=$('summary','item-card-head'),title=$('div','item-card-title');
