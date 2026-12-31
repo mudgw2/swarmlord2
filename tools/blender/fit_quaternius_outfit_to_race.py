@@ -377,7 +377,9 @@ def main():
         },
         "notes": [
             "The output contains the fitted outfit and target skeleton, not a duplicate body mesh.",
-            "The fit is performed in target armature-local rest-pose space.",\n            "Penetration classification uses three-ray majority parity against the target body BVH.",\n            "No cross-vertex displacement smoothing is applied; unresolved contacts are reported per mesh.",
+            "The fit is performed in target armature-local rest-pose space.",
+            "Penetration classification uses three-ray majority parity against the target body BVH.",
+            "No cross-vertex displacement smoothing is applied; unresolved contacts are reported per mesh.",
             "Review the generated GLB in neutral pose and representative animations before production use.",
             "The source and target assets are never overwritten.",
         ],
