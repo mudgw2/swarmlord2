@@ -2215,6 +2215,8 @@ let equippedOutfitAnimationMixer = null;
 let equippedOutfitAnimationActions = new Map();
 let activeEquippedOutfitAction = null;
 let peasantOutfitLoadPromise = null;
+let outfitCatalogLoadPromise = null;
+let equippedOutfitBodyMeshes = [];
 
 const PLAYER_MODEL_PATHS = {
     human: {
@@ -4560,6 +4562,137 @@ function ensurePeasantOutfitInventory(character) {
     return true;
 }
 
+async function getOutfitCatalogDefinition(outfit, selection) {
+    if (!outfitCatalogLoadPromise) {
+        const catalogUrl = new URL("../data/items.json", import.meta.url);
+        outfitCatalogLoadPromise = fetch(catalogUrl.href, { cache: "no-cache" })
+            .then(response => {
+                if (!response.ok) throw new Error("Could not load the outfit item catalog: HTTP " + response.status);
+                return response.json();
+            })
+            .catch(error => {
+                outfitCatalogLoadPromise = null;
+                throw error;
+            });
+    }
+
+    const catalog = await outfitCatalogLoadPromise;
+    const items = Array.isArray(catalog?.items) ? catalog.items : [];
+    const outfitId = typeof outfit === "object" ? String(outfit.id || "") : "";
+    if (outfitId) {
+        const exact = items.find(item => String(item.id || "") === outfitId);
+        if (exact) return exact;
+    }
+
+    const normalize = value => String(value || "").toLowerCase().replace(/[_-]+/g, " ").replace(/\\s+/g, " ").trim();
+    const name = normalize(getInventoryItemName(outfit));
+    const matches = items.filter(item =>
+        item.category === "outfit" && normalize(item.name) === name
+    );
+    return matches.find(item => normalize(item.gender) === selection.gender) || matches[0] || null;
+}
+
+function createUpperBodyOnlyMesh(sourceMesh) {
+    const sourceGeometry = sourceMesh.geometry;
+    const skinIndices = sourceGeometry.getAttribute("skinIndex");
+    const skinWeights = sourceGeometry.getAttribute("skinWeight");
+    const skeleton = sourceMesh.skeleton;
+
+    if (!sourceMesh.isSkinnedMesh || !skinIndices || !skinWeights || !skeleton?.bones?.length) {
+        throw new Error("The character body cannot be separated: its skinned geometry or skeleton is missing.");
+    }
+
+    const legBoneIndices = new Set();
+    skeleton.bones.forEach((bone, index) => {
+        const name = String(bone.name || "").toLowerCase();
+        if (/^(thigh|calf|foot|ball|shin|ankle|toe)(_|$)/.test(name)) {
+            legBoneIndices.add(index);
+        }
+    });
+    if (!legBoneIndices.size) {
+        throw new Error("The character skeleton has no recognized leg bones; refusing to hide the original body.");
+    }
+
+    const legInfluence = vertexIndex => {
+        let total = 0;
+        for (let slot = 0; slot < 4; slot++) {
+            const boneIndex = skinIndices.getComponent(vertexIndex, slot);
+            if (legBoneIndices.has(boneIndex)) {
+                total += skinWeights.getComponent(vertexIndex, slot);
+            }
+        }
+        return total;
+    };
+
+    const sourceIndex = sourceGeometry.index;
+    const vertexCount = sourceGeometry.getAttribute("position")?.count || 0;
+    const triangleCount = Math.floor((sourceIndex ? sourceIndex.count : vertexCount) / 3);
+    const outputIndices = [];
+    const outputGroups = [];
+    let activeGroup = null;
+
+    const sourceGroups = sourceGeometry.groups || [];
+    const materialForOffset = offset => {
+        const group = sourceGroups.find(entry => offset >= entry.start && offset < entry.start + entry.count);
+        return group ? group.materialIndex : 0;
+    };
+
+    for (let triangle = 0; triangle < triangleCount; triangle++) {
+        const offset = triangle * 3;
+        const a = sourceIndex ? sourceIndex.getX(offset) : offset;
+        const b = sourceIndex ? sourceIndex.getX(offset + 1) : offset + 1;
+        const c = sourceIndex ? sourceIndex.getX(offset + 2) : offset + 2;
+        const influences = [legInfluence(a), legInfluence(b), legInfluence(c)];
+        const average = (influences[0] + influences[1] + influences[2]) / 3;
+        const isLegTriangle = influences.every(value => value >= 0.40) || average >= 0.68;
+        if (isLegTriangle) continue;
+
+        const materialIndex = materialForOffset(offset);
+        const outputStart = outputIndices.length;
+        outputIndices.push(a, b, c);
+        if (activeGroup && activeGroup.materialIndex === materialIndex &&
+            activeGroup.start + activeGroup.count === outputStart) {
+            activeGroup.count += 3;
+        } else {
+            activeGroup = { start: outputStart, count: 3, materialIndex };
+            outputGroups.push(activeGroup);
+        }
+    }
+
+    if (!outputIndices.length) {
+        throw new Error("Upper-body separation produced no triangles; the original character body was left visible.");
+    }
+
+    const geometry = sourceGeometry.clone();
+    geometry.setIndex(outputIndices);
+    geometry.clearGroups();
+    outputGroups.forEach(group => geometry.addGroup(group.start, group.count, group.materialIndex));
+
+    const upperBody = new THREE.SkinnedMesh(geometry, sourceMesh.material);
+    upperBody.name = "Elf_Male_Body_UpperBody";
+    upperBody.userData.swarmlordDerivedBodyGeometry = true;
+    upperBody.bindMode = sourceMesh.bindMode;
+    upperBody.bind(skeleton, sourceMesh.bindMatrix);
+    upperBody.bindMatrixInverse.copy(sourceMesh.bindMatrixInverse);
+    upperBody.position.copy(sourceMesh.position);
+    upperBody.quaternion.copy(sourceMesh.quaternion);
+    upperBody.scale.copy(sourceMesh.scale);
+    upperBody.matrix.copy(sourceMesh.matrix);
+    upperBody.matrixAutoUpdate = sourceMesh.matrixAutoUpdate;
+    upperBody.castShadow = sourceMesh.castShadow;
+    upperBody.receiveShadow = sourceMesh.receiveShadow;
+    upperBody.frustumCulled = sourceMesh.frustumCulled;
+    upperBody.renderOrder = sourceMesh.renderOrder;
+    upperBody.morphTargetDictionary = sourceMesh.morphTargetDictionary
+        ? { ...sourceMesh.morphTargetDictionary }
+        : undefined;
+    upperBody.morphTargetInfluences = sourceMesh.morphTargetInfluences
+        ? sourceMesh.morphTargetInfluences.slice()
+        : undefined;
+
+    return upperBody;
+}
+
 async function applyEquippedOutfit() {
     const outfit = activeCharacter?.equipment?.outfit;
     if (!outfit || getOutfitModelKey(outfit) !== "peasant-outfit" || !playerModelRoot || !playerVisualRoot) return;
@@ -4571,6 +4704,7 @@ async function applyEquippedOutfit() {
     }
 
     try {
+        const definition = await getOutfitCatalogDefinition(outfit, selection);
         if (!peasantOutfitLoadPromise) {
             const modelUrl = new URL(
                 "../public/assets/models/outfits/Elf_Male_Peasant_Master.glb",
@@ -4586,51 +4720,33 @@ async function applyEquippedOutfit() {
 
         removeEquippedOutfit();
 
-        // Attach the outfit in its authored state. Never hide the Elf torso
-        // unless the loaded outfit actually contains a visible, skinned torso
-        // mesh; this prevents a missing/incomplete outfit export from leaving
-        // the character with a hole through the chest.
-        const outfitScene = outfitAsset.scene;
+        const outfitScene = outfitAsset.scene.clone(true);
         outfitScene.name = "Equipped_Male_Peasant_Master";
         outfitScene.userData.swarmlordEquippedOutfit = true;
         targetRoot.add(outfitScene);
-        outfitScene.updateMatrixWorld(true);
-
-        const outfitTorsoMeshes = [];
-        outfitScene.traverse(object => {
-            if (!object.isSkinnedMesh || !object.visible) return;
-            const name = String(object.name || "").toLowerCase();
-            if ((name.includes("body") || name.includes("torso") || name.includes("chest")) &&
-                !name.includes("head") && !name.includes("arm") && !name.includes("leg")) {
-                outfitTorsoMeshes.push(object);
-            }
-        });
 
         const hiddenMeshes = [];
-        if (outfitTorsoMeshes.length > 0) {
+        const bodyMeshes = [];
+        if (definition?.showUpperBodyOnly === true) {
             playerModelRoot.traverse(object => {
-                if (!object.isSkinnedMesh) return;
-                const name = String(object.name || "").toLowerCase();
-                if ((name.includes("body") || name.includes("torso") || name.includes("chest")) &&
-                    !name.includes("head") && !name.includes("horn") && !name.includes("arm") &&
-                    !name.includes("leg")) {
-                    hiddenMeshes.push({ mesh: object, visible: object.visible });
-                    object.visible = false;
-                }
+                if (object.isSkinnedMesh && object.name === "Elf_Male_Body") bodyMeshes.push(object);
             });
-        } else {
-            console.error(
-                "Peasant outfit has no visible skinned torso mesh; keeping the Elf torso visible to prevent a missing chest.",
-                outfitScene.children.map(object => object.name)
-            );
+            if (bodyMeshes.length !== 1) {
+                throw new Error("Upper-body-only is enabled, but exactly one Elf_Male_Body mesh was not found.");
+            }
+
+            const sourceBody = bodyMeshes[0];
+            const upperBody = createUpperBodyOnlyMesh(sourceBody);
+            sourceBody.parent.add(upperBody);
+            hiddenMeshes.push({ mesh: sourceBody, visible: sourceBody.visible });
+            sourceBody.visible = false;
+            equippedOutfitBodyMeshes = [upperBody];
         }
 
         equippedOutfitMeshes = [outfitScene];
         equippedOutfitHiddenMeshes = hiddenMeshes;
 
-        // Animate the outfit's own original skeleton with the same animation
-        // clips. No mesh geometry, weights, bind matrices or authored
-        // transforms are changed or rebound to the Elf skeleton.
+        // The outfit keeps its original authored skeleton, weights and transforms.
         equippedOutfitAnimationMixer = new THREE.AnimationMixer(outfitScene);
         equippedOutfitAnimationActions = new Map();
         for (const clip of playerAnimationLibrary?.animations || []) {
@@ -4646,15 +4762,15 @@ async function applyEquippedOutfit() {
             }
         }
 
-        console.info("Original Male Peasant outfit equipped on Elf Male Modular.", {
+        console.info("Peasant outfit equipped.", {
             source: "../public/assets/models/outfits/Elf_Male_Peasant_Master.glb",
-            character: "../public/assets/models/races/Elf_Male_Modular.glb",
-            hiddenElfMeshes: hiddenMeshes.map(entry => entry.mesh.name),
-            preservedElfMeshes: ["Elf_Male_Head", "Elf_Male_Horns"],
+            showUpperBodyOnly: definition?.showUpperBodyOnly === true,
+            hiddenCharacterMeshes: hiddenMeshes.map(entry => entry.mesh.name),
+            derivedCharacterMeshes: equippedOutfitBodyMeshes.map(mesh => mesh.name),
             outfitRigAnimated: equippedOutfitAnimationActions.size > 0
         });
     } catch (error) {
-        console.error("Could not equip original Peasant Outfit.", error);
+        console.error("Could not equip Peasant Outfit.", error);
         removeEquippedOutfit();
     }
 }
@@ -4672,6 +4788,12 @@ function removeEquippedOutfit() {
 
     for (const object of equippedOutfitMeshes) object.parent?.remove(object);
     equippedOutfitMeshes = [];
+
+    for (const mesh of equippedOutfitBodyMeshes) {
+        mesh.parent?.remove(mesh);
+        if (mesh.userData.swarmlordDerivedBodyGeometry) mesh.geometry?.dispose();
+    }
+    equippedOutfitBodyMeshes = [];
 
     for (const entry of equippedOutfitHiddenMeshes) {
         if (entry.mesh) entry.mesh.visible = entry.visible;
