@@ -27,6 +27,23 @@ function readJsonFile(string $file, array $fallback): array {
     $value = $raw === false ? null : json_decode($raw, true);
     return is_array($value) ? $value : $fallback;
 }
+function writeAdminJsonFile(string $file, string $contents): bool {
+    $directory = dirname($file);
+    if (!is_dir($directory) || !is_writable($directory)) return false;
+    $temporary = tempnam($directory, '.admin-save-');
+    if ($temporary === false) return false;
+    $written = file_put_contents($temporary, $contents, LOCK_EX);
+    if ($written === false || $written !== strlen($contents)) {
+        @unlink($temporary);
+        return false;
+    }
+    @chmod($temporary, 0664);
+    if (!@rename($temporary, $file)) {
+        @unlink($temporary);
+        return false;
+    }
+    return true;
+}
 $error = '';
 $notice = '';
 if (isset($_GET['logout'])) {
@@ -109,7 +126,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
                     }
                     if (!$found) $current['items'][] = $item;
                     $encoded = json_encode($current, JSON_PRETTY_PRINT | JSON_UNESCAPED_SLASHES);
-                    if ($encoded === false || file_put_contents($definitions['items']['file'], $encoded . PHP_EOL, LOCK_EX) === false) $error = 'Could not save this item. Check file permissions.';
+                    if ($encoded === false || !writeAdminJsonFile($definitions['items']['file'], $encoded . PHP_EOL)) $error = 'Could not save the item catalog. PHP must have write access to ' . dirname($definitions['items']['file']) . ' (including permission to create and rename files).';
                     else $notice = (string)($item['name'] ?? 'Item') . ' saved successfully.';
                 }
             } elseif (isset($definitions[$action])) {
@@ -119,7 +136,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
                     $error = 'The submitted information was incomplete. Nothing was changed.';
                 } else {
                     $encoded = json_encode($payload, JSON_PRETTY_PRINT | JSON_UNESCAPED_SLASHES);
-                    if ($encoded === false || file_put_contents($definitions[$action]['file'], $encoded . PHP_EOL, LOCK_EX) === false) $error = 'Could not save these definitions. Check file permissions.';
+                    if ($encoded === false || !writeAdminJsonFile($definitions[$action]['file'], $encoded . PHP_EOL)) $error = 'Could not save ' . $definitions[$action]['label'] . '. PHP must have write access to ' . dirname($definitions[$action]['file']) . ' (including permission to create and rename files).';
                     else $notice = $definitions[$action]['label'] . ' saved successfully.';
                 }
             }
