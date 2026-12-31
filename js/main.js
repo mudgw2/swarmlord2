@@ -4560,26 +4560,28 @@ async function applyEquippedOutfit() {
 
     try {
         if (!peasantOutfitLoadPromise) {
-            // Temporary cross-race / cross-gender fit test:
-            // use the existing Human male outfit build as the shared skeleton
-            // source. This deliberately exposes fit differences on every
-            // playable model; it is not a claim that the clothing is tailored
-            // to each body's proportions.
+            // The Human Male GLB remains the shared garment geometry/weight
+            // source. Its original bind matrices must not be reused with a
+            // different character rig.
             const modelUrl = new URL(
                 "../public/assets/models/outfits/Human_Male_Peasant_TEST.glb",
                 import.meta.url
             );
             peasantOutfitLoadPromise = new GLTFLoader().loadAsync(modelUrl.href);
         }
+
         const outfitAsset = await peasantOutfitLoadPromise;
-        if (!playerModelRoot || activeCharacter?.equipment?.outfit !== outfit) return;
+        const targetRoot = playerModelRoot;
+        if (!targetRoot || targetRoot !== playerModelRoot || activeCharacter?.equipment?.outfit !== outfit) return;
 
         const targetBones = new Map();
-        playerModelRoot.traverse(object => {
+        targetRoot.traverse(object => {
             if (object.isBone && !targetBones.has(object.name)) targetBones.set(object.name, object);
         });
 
         outfitAsset.scene.updateMatrixWorld(true);
+        targetRoot.updateMatrixWorld(true);
+
         const sourceRootInverse = outfitAsset.scene.matrixWorld.clone().invert();
         const additions = [];
 
@@ -4592,12 +4594,11 @@ async function applyEquippedOutfit() {
             }
 
             const mesh = sourceMesh.clone(false);
-            mesh.skeleton = new THREE.Skeleton(
-                bones,
-                sourceMesh.skeleton.boneInverses.map(matrix => matrix.clone())
-            );
-            mesh.bind(mesh.skeleton, sourceMesh.bindMatrix.clone());
+            mesh.skeleton = new THREE.Skeleton(bones);
 
+            // Keep the garment's authored placement relative to its GLB scene.
+            // The new bind pose is calculated from the actual target character
+            // bones, not copied from the Human Male source outfit.
             const relativeMatrix = sourceRootInverse.clone().multiply(sourceMesh.matrixWorld);
             relativeMatrix.decompose(mesh.position, mesh.quaternion, mesh.scale);
             mesh.updateMatrix();
@@ -4614,7 +4615,17 @@ async function applyEquippedOutfit() {
 
         for (const oldMesh of equippedOutfitMeshes) oldMesh.parent?.remove(oldMesh);
         equippedOutfitMeshes = additions;
-        for (const mesh of additions) playerModelRoot.add(mesh);
+
+        for (const mesh of additions) targetRoot.add(mesh);
+        targetRoot.updateMatrixWorld(true);
+
+        // Calculate inverse bind matrices only after the outfit is parented
+        // beside the target rig, so they capture the target's current bind pose.
+        for (const mesh of additions) {
+            mesh.updateMatrixWorld(true);
+            mesh.skeleton.calculateInverses();
+            mesh.bind(mesh.skeleton, mesh.matrixWorld.clone());
+        }
     } catch (error) {
         console.error("Could not equip Peasant Outfit.", error);
     }
