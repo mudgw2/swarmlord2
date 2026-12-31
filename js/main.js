@@ -2216,7 +2216,11 @@ let equippedOutfitAnimationActions = new Map();
 let activeEquippedOutfitAction = null;
 let peasantOutfitLoadPromise = null;
 let outfitCatalogLoadPromise = null;
+let itemCatalogLoadPromise = null;
 let equippedOutfitBodyMeshes = [];
+let equippedWeaponRoot = null;
+let equippedWeaponBone = null;
+const weaponAssetPromises = new Map();
 
 const PLAYER_MODEL_PATHS = {
     human: {
@@ -2428,6 +2432,9 @@ async function loadPlayerModel() {
         activePlayerAction = idleAction;
         playerModelLoaded = true;
         if (activeCharacter?.equipment?.outfit) void applyEquippedOutfit();
+        if (activeCharacter?.equipment?.weapon) {
+            void applyEquippedWeapon().catch(error => console.error("Could not restore equipped weapon.", error));
+        }
 
         console.info("Quaternius player character loaded.", {
             race: selection.race,
@@ -4466,6 +4473,31 @@ function characterXpForNextLevel(level) {
     return Math.max(100, Math.floor(100 * Math.pow(Math.max(1, Number(level) || 1), 1.5)));
 }
 
+async function persistCharacterEquipment() {
+    if (!activeCharacter?.id) return false;
+    try {
+        const response = await fetch(new URL("../api/characters.php", import.meta.url), {
+            method: "POST",
+            headers: { "Content-Type": "application/json" },
+            cache: "no-store",
+            body: JSON.stringify({
+                action: "update-equipment",
+                characterId: activeCharacter.id,
+                inventory: Array.isArray(activeCharacter.inventory) ? activeCharacter.inventory : [],
+                equipment: activeCharacter.equipment || {}
+            })
+        });
+        const result = await response.json().catch(() => ({}));
+        if (!response.ok || !result.success) {
+            throw new Error(result.error || "The server rejected the equipment update.");
+        }
+        return true;
+    } catch (error) {
+        console.error("Could not save character inventory/equipment to the server.", error);
+        return false;
+    }
+}
+
 function saveActivePlayerCharacter() {
     if (!activeCharacter?.id) return;
     try {
@@ -4539,7 +4571,69 @@ function getOutfitModelKey(item) {
         : "";
 }
 
-function ensurePeasantOutfitInventory(character) {
+function getInventoryItemId(item) {
+    if (!item) return "";
+    return typeof item === "string" ? item : String(item.id || "");
+}
+
+async function getItemCatalogDefinition(item) {
+    if (!itemCatalogLoadPromise) {
+        const catalogUrl = new URL("../data/items.json", import.meta.url);
+        itemCatalogLoadPromise = fetch(catalogUrl.href, { cache: "no-cache" })
+            .then(response => {
+                if (!response.ok) throw new Error("Could not load the item catalog: HTTP " + response.status);
+                return response.json();
+            })
+            .catch(error => {
+                itemCatalogLoadPromise = null;
+                throw error;
+            });
+    }
+    const catalog = await itemCatalogLoadPromise;
+    const itemId = getInventoryItemId(item);
+    const items = Array.isArray(catalog?.items) ? catalog.items : [];
+    return items.find(entry => String(entry.id || "") === itemId) || null;
+}
+
+function isWeaponInventoryItem(item) {
+    if (!item) return false;
+    if (typeof item === "object" && String(item.category || "").toLowerCase() === "weapon") return true;
+    const name = getInventoryItemName(item).toLowerCase();
+    return /dagger|knife|sword|axe|bow|staff|spear|mace|club|crossbow/.test(name);
+}
+
+function findRightHandBone() {
+    if (!playerModelRoot) return null;
+    const bones = [];
+    playerModelRoot.traverse(object => {
+        if (object.isBone) bones.push(object);
+    });
+    const exactNames = [
+        "RightHand", "rightHand", "hand.R", "Hand.R", "mixamorig:RightHand",
+        "mixamorigRightHand", "Right_Hand", "right_hand", "hand_r", "r_hand",
+        "Elf_Male_Hand_R", "Hand_R"
+    ];
+    for (const name of exactNames) {
+        const match = bones.find(bone => bone.name.toLowerCase() === name.toLowerCase());
+        if (match) return match;
+    }
+    return bones.find(bone => /right.*hand|hand.*right|hand[._ -]?r$|^r[._ -]?hand$/i.test(bone.name)) || null;
+}
+
+async function ensureWeaponAsset(definition) {
+    const modelPath = String(definition?.runtimeModel || definition?.masterSource || "").trim();
+    if (!modelPath) throw new Error("The weapon has no runtime model or master source configured.");
+    if (!weaponAssetPromises.has(modelPath)) {
+        const modelUrl = new URL("../" + modelPath.replace(/^\/+/, ""), import.meta.url);
+        weaponAssetPromises.set(modelPath, new GLTFLoader().loadAsync(modelUrl.href).catch(error => {
+            weaponAssetPromises.delete(modelPath);
+            throw error;
+        }));
+    }
+    return weaponAssetPromises.get(modelPath);
+}
+
+async function ensurePeasantOutfitInventory(character) {
     if (!character) return false;
     character.inventory = Array.isArray(character.inventory) ? character.inventory : [];
     character.equipment ||= {};
@@ -4805,19 +4899,128 @@ function removeEquippedOutfit() {
     }
     equippedOutfitHiddenMeshes = [];
 }
-function equipInventoryItem(slotIndex) {
+
+async function applyEquippedWeapon() {
+    const weapon = activeCharacter?.equipment?.weapon;
+    if (!weapon || !playerModelRoot) return;
+
+    const definition = await getItemCatalogDefinition(weapon);
+    if (!definition || String(definition.category || "").toLowerCase() !== "weapon") {
+        throw new Error("The equipped item is not defined as a weapon in data/items.json.");
+    }
+    const handBone = findRightHandBone();
+    if (!handBone) {
+        const boneNames = [];
+        playerModelRoot.traverse(object => { if (object.isBone) boneNames.push(object.name); });
+        throw new Error("Could not find the character's right-hand bone. Available bones: " + boneNames.join(", "));
+    }
+
+    const asset = await ensureWeaponAsset(definition);
+    if (activeCharacter?.equipment?.weapon !== weapon || !playerModelRoot) return;
+
+    removeEquippedWeapon();
+    const weaponRoot = asset.scene.clone(true);
+    weaponRoot.name = "Equipped_" + String(definition.id || "Weapon").replace(/[^a-z0-9_-]/gi, "_");
+    weaponRoot.userData.swarmlordEquippedWeapon = true;
+
+    const attachment = definition.attachment && typeof definition.attachment === "object"
+        ? definition.attachment
+        : {};
+    const position = Array.isArray(attachment.position) ? attachment.position : [0, 0, 0];
+    const rotation = Array.isArray(attachment.rotation) ? attachment.rotation : [0, 0, 0];
+    const scale = Number(attachment.scale) > 0 ? Number(attachment.scale) : 1;
+
+    weaponRoot.position.set(
+        Number(position[0]) || 0,
+        Number(position[1]) || 0,
+        Number(position[2]) || 0
+    );
+    weaponRoot.rotation.set(
+        Number(rotation[0]) || 0,
+        Number(rotation[1]) || 0,
+        Number(rotation[2]) || 0
+    );
+    weaponRoot.scale.setScalar(scale);
+    weaponRoot.traverse(object => {
+        if (!object.isMesh) return;
+        object.castShadow = true;
+        object.receiveShadow = true;
+        object.frustumCulled = true;
+    });
+
+    handBone.add(weaponRoot);
+    equippedWeaponRoot = weaponRoot;
+    equippedWeaponBone = handBone;
+    console.info("Weapon attached to character hand.", {
+        item: definition.id,
+        model: definition.runtimeModel || definition.masterSource,
+        handBone: handBone.name,
+        position: weaponRoot.position.toArray(),
+        rotation: weaponRoot.rotation.toArray().slice(0, 3),
+        scale
+    });
+}
+
+function removeEquippedWeapon() {
+    if (equippedWeaponRoot) {
+        equippedWeaponRoot.parent?.remove(equippedWeaponRoot);
+    }
+    equippedWeaponRoot = null;
+    equippedWeaponBone = null;
+}
+
+async function equipInventoryItem(slotIndex) {
     if (!activeCharacter) return;
     const inventory = Array.isArray(activeCharacter.inventory) ? activeCharacter.inventory : (activeCharacter.inventory = []);
     const item = inventory[slotIndex];
-    if (!item || getOutfitModelKey(item) !== "peasant-outfit") return;
+    if (!item) return;
 
-    activeCharacter.equipment ||= {};
-    const previousOutfit = activeCharacter.equipment.outfit || null;
-    activeCharacter.equipment.outfit = item;
-    inventory[slotIndex] = previousOutfit;
+    if (getOutfitModelKey(item) === "peasant-outfit") {
+        activeCharacter.equipment ||= {};
+        const previousOutfit = activeCharacter.equipment.outfit || null;
+        activeCharacter.equipment.outfit = item;
+        inventory[slotIndex] = previousOutfit;
+        saveActivePlayerCharacter();
+        void persistCharacterEquipment();
+        renderCharacterScreen();
+        void applyEquippedOutfit();
+        return;
+    }
+
+    try {
+        const definition = await getItemCatalogDefinition(item);
+        if (!definition || String(definition.category || "").toLowerCase() !== "weapon") {
+            console.warn("This inventory item does not currently have an equipment integration.", item);
+            return;
+        }
+        activeCharacter.equipment ||= {};
+        const previousWeapon = activeCharacter.equipment.weapon || null;
+        activeCharacter.equipment.weapon = item;
+        inventory[slotIndex] = previousWeapon;
+        await applyEquippedWeapon();
+        saveActivePlayerCharacter();
+        void persistCharacterEquipment();
+        renderCharacterScreen();
+    } catch (error) {
+        console.error("Could not equip inventory weapon.", error);
+        window.alert(error.message || "The weapon could not be equipped.");
+    }
+}
+
+function unequipWeapon() {
+    if (!activeCharacter?.equipment?.weapon) return;
+    const inventory = Array.isArray(activeCharacter.inventory) ? activeCharacter.inventory : (activeCharacter.inventory = []);
+    const emptySlot = Array.from({ length: 10 }, (_, index) => index).find(index => !inventory[index]);
+    if (emptySlot === undefined) {
+        window.alert("Your inventory is full. Make room before unequipping this weapon.");
+        return;
+    }
+    inventory[emptySlot] = activeCharacter.equipment.weapon;
+    delete activeCharacter.equipment.weapon;
+    removeEquippedWeapon();
     saveActivePlayerCharacter();
+    void persistCharacterEquipment();
     renderCharacterScreen();
-    void applyEquippedOutfit();
 }
 
 function unequipOutfit() {
@@ -4831,6 +5034,7 @@ function unequipOutfit() {
     inventory[emptySlot] = activeCharacter.equipment.outfit;
     delete activeCharacter.equipment.outfit;
     saveActivePlayerCharacter();
+    void persistCharacterEquipment();
     removeEquippedOutfit();
     renderCharacterScreen();
 }
@@ -4878,16 +5082,20 @@ function renderCharacterScreen() {
         const slotMarkup = Array.from({ length: 10 }, (_, index) => {
             const item = slots[index];
             const name = getInventoryItemName(item);
-            const canEquip = Boolean(item && getOutfitModelKey(item));
+            const canEquip = Boolean(item && (getOutfitModelKey(item) || isWeaponInventoryItem(item)));
             return '<div class="inventory-slot' + (item ? ' has-item' : '') + '" data-slot="' + index + '"><small>' + (index + 1) + '</small>' +
                 (item
                     ? '<span>' + escapeHtml(name || "Item") + '</span>' + (canEquip ? '<button type="button" class="inventory-action" data-equip-slot="' + index + '">EQUIP</button>' : '')
                     : '<span class="slot-placeholder">EMPTY</span>') +
                 '</div>';
         }).join("");
+        const equippedWeapon = character.equipment?.weapon;
         const equipmentMarkup = '<div class="equipment-summary"><span>OUTFIT</span><strong>' +
             (equippedOutfit ? escapeHtml(getInventoryItemName(equippedOutfit) || "Equipped") : 'None equipped') +
             '</strong>' + (equippedOutfit ? '<button type="button" class="inventory-action inventory-unequip" data-unequip-outfit>UNEQUIP</button>' : '') +
+            '</div><div class="equipment-summary"><span>RIGHT HAND</span><strong>' +
+            (equippedWeapon ? escapeHtml(getInventoryItemName(equippedWeapon) || "Weapon equipped") : 'Empty') +
+            '</strong>' + (equippedWeapon ? '<button type="button" class="inventory-action inventory-unequip" data-unequip-weapon>UNEQUIP</button>' : '') +
             '</div>';
         inventory.innerHTML = slotMarkup + equipmentMarkup;
     }
@@ -4921,7 +5129,11 @@ document.getElementById("character-inventory")?.addEventListener("click", event 
         equipInventoryItem(Number(equipButton.dataset.equipSlot));
         return;
     }
-    if (event.target.closest("[data-unequip-outfit]")) unequipOutfit();
+    if (event.target.closest("[data-unequip-outfit]")) {
+        unequipOutfit();
+        return;
+    }
+    if (event.target.closest("[data-unequip-weapon]")) unequipWeapon();
 });
 document.getElementById("character-screen-close")?.addEventListener("click", () => toggleCharacterScreen(false));
 document.getElementById("character-screen")?.addEventListener("click", event => { if (event.target.id === "character-screen") toggleCharacterScreen(false); });
