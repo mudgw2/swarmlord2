@@ -4598,6 +4598,8 @@ async function applyEquippedOutfit() {
         targetRoot.updateMatrixWorld(true);
 
         const sourceRootInverse = outfitAsset.scene.matrixWorld.clone().invert();
+        const targetBodyWorld = targetBodyMesh.matrixWorld.clone();
+        const targetBodyRelative = targetRoot.matrixWorld.clone().invert().multiply(targetBodyWorld);
         const additions = [];
 
         outfitAsset.scene.traverse(sourceMesh => {
@@ -4606,35 +4608,42 @@ async function applyEquippedOutfit() {
             const bones = [];
             const boneInverses = [];
 
-            for (const sourceBone of sourceMesh.skeleton.bones) {
+            for (let index = 0; index < sourceMesh.skeleton.bones.length; index++) {
+                const sourceBone = sourceMesh.skeleton.bones[index];
                 const targetBone = targetBones.get(sourceBone.name);
                 const targetInverse = targetInverseByName.get(sourceBone.name);
+                const sourceInverse = sourceMesh.skeleton.boneInverses[index];
 
-                if (!targetBone || !targetInverse) {
-                    throw new Error("The player body rig is missing bind data for bone: " + sourceBone.name);
+                if (!targetBone || !targetInverse || !sourceInverse) {
+                    throw new Error("The player or outfit rig is missing bind data for bone: " + sourceBone.name);
                 }
 
+                // Retarget each source bind transform into the player's body
+                // mesh space. This preserves the source garment vertices and
+                // weights while accounting for the outfit GLB's different
+                // authored orientation and mesh transform.
+                const sourceBoneBindWorld = sourceInverse.clone().invert();
+                const targetBoneInverse = targetInverse.clone()
+                    .multiply(targetBodyWorld)
+                    .multiply(sourceRootInverse)
+                    .multiply(sourceMesh.matrixWorld)
+                    .multiply(sourceBoneBindWorld)
+                    .multiply(sourceInverse);
+
                 bones.push(targetBone);
-                boneInverses.push(targetInverse.clone());
+                boneInverses.push(targetBoneInverse);
             }
 
             const mesh = sourceMesh.clone(false);
             mesh.skeleton = new THREE.Skeleton(bones, boneInverses);
-
-            // The outfit GLB and player GLB use opposite bind-space yaw
-            // orientations. The capture showed the outfit inverse bind
-            // transform has the opposite X/Z rotation signs from the
-            // character body. Keep the outfit's vertex data and weights,
-            // but bind those vertices through the target character body's
-            // authored bind transforms so both meshes use one coordinate
-            // frame during skinning.
             mesh.bindMode = targetBodyMesh.bindMode;
             mesh.bindMatrix.copy(targetBodyMesh.bindMatrix);
             mesh.bindMatrixInverse.copy(targetBodyMesh.bindMatrixInverse);
 
-            // Keep the garment's authored placement relative to its GLB scene.
-            const relativeMatrix = sourceRootInverse.clone().multiply(sourceMesh.matrixWorld);
-            relativeMatrix.decompose(mesh.position, mesh.quaternion, mesh.scale);
+            // Match the player body mesh's world transform. The source mesh's
+            // authored transform is incorporated into the retargeted inverse
+            // bind matrices above, rather than being applied a second time.
+            targetBodyRelative.decompose(mesh.position, mesh.quaternion, mesh.scale);
             mesh.updateMatrix();
 
             mesh.castShadow = true;
