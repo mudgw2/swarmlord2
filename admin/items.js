@@ -338,6 +338,7 @@ if(form){
   }
  });
  render();
+ }
 } catch(error) {
  reportItemsError(error,'Items initialization failed');
 }
