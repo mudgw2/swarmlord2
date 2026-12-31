@@ -3805,7 +3805,7 @@ document.getElementById("menu-character")?.addEventListener("click", () => {
         '<div class="creator-preview" id="creator-preview" aria-live="polite"></div>' +
         '<div class="creator-error" id="creator-error" role="status"></div>' +
         '<div class="creator-actions"><button type="button" id="creator-save" class="primary-button">Create Character</button><button type="button" id="creator-cancel">Cancel</button></div>' +
-        '<p class="creator-intro">Appearance choices are saved with this character in this browser.</p></div>';
+        '<p class="creator-intro">Your character is saved to the shared server database and is available to Admin and the 3D world.</p></div>';
     creatorWindow?.classList.remove("hidden");
     const nameInput = document.getElementById("creator-name");
     const raceSelect = document.getElementById("creator-race");
