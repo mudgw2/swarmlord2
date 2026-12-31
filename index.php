@@ -170,6 +170,7 @@ declare(strict_types=1);
                     <button type="button" id="menu-resume" class="primary-button">Resume Game</button>
                     <button type="button" id="menu-character">Character</button>
                     <button type="button" id="menu-settings">Game Settings</button>
+                    <button type="button" id="menu-audio">Audio Controls</button>
                     <button type="button" id="menu-keybindings">Key Bindings</button>
                     <button type="button" id="menu-exit" class="danger-button">Exit Game</button>
                 </div>
