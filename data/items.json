@@ -695,7 +695,22 @@
       "tags": [
         "weapon",
         "weapons"
-      ]
+      ],
+      "equipmentSlot": "weapon",
+      "attachment": {
+        "bone": "hand_r",
+        "position": [
+          0,
+          0,
+          0
+        ],
+        "rotation": [
+          1.570796,
+          1.570796,
+          0
+        ],
+        "scale": 0.0048828125
+      }
     },
     {
       "id": "item-dagger-golden",
@@ -1607,7 +1622,22 @@
       "tags": [
         "weapon",
         "weapons"
-      ]
+      ],
+      "equipmentSlot": "weapon",
+      "attachment": {
+        "bone": "hand_r",
+        "position": [
+          0,
+          0,
+          0
+        ],
+        "rotation": [
+          1.570796,
+          1.570796,
+          0
+        ],
+        "scale": 0.0048828125
+      }
     },
     {
       "id": "item-sword-big",
@@ -1621,7 +1651,22 @@
       "tags": [
         "weapon",
         "weapons"
-      ]
+      ],
+      "equipmentSlot": "weapon",
+      "attachment": {
+        "bone": "hand_r",
+        "position": [
+          0,
+          0,
+          0
+        ],
+        "rotation": [
+          1.570796,
+          1.570796,
+          0
+        ],
+        "scale": 0.0048828125
+      }
     },
     {
       "id": "item-sword-big-golden",
@@ -1636,7 +1681,22 @@
         "currency",
         "weapon",
         "weapons"
-      ]
+      ],
+      "equipmentSlot": "weapon",
+      "attachment": {
+        "bone": "hand_r",
+        "position": [
+          0,
+          0,
+          0
+        ],
+        "rotation": [
+          1.570796,
+          1.570796,
+          0
+        ],
+        "scale": 0.0048828125
+      }
     },
     {
       "id": "item-sword-golden",
@@ -1651,7 +1711,22 @@
         "currency",
         "weapon",
         "weapons"
-      ]
+      ],
+      "equipmentSlot": "weapon",
+      "attachment": {
+        "bone": "hand_r",
+        "position": [
+          0,
+          0,
+          0
+        ],
+        "rotation": [
+          1.570796,
+          1.570796,
+          0
+        ],
+        "scale": 0.0048828125
+      }
     },
     {
       "id": "assimp-test-armor-golden",
