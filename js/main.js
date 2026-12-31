@@ -2557,7 +2557,7 @@ function updatePlayerAnimation(delta) {
     }
     playerAnimationMixer.update(delta);
     equippedOutfitAnimationMixer?.update(delta);
-
+}
 
 player.position.set(0, terrainHeight(0, 0), 0);
 
