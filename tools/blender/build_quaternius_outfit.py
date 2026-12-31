@@ -163,17 +163,25 @@ def main():
             "Bone hierarchy differs; refusing to attach clothing to this rig."
         )
 
-    # Convert the outfit's imported world space into the base rig's world
-    # space. This accounts for the base GLB's 180-degree Z object rotation
-    # without rotating, scaling, or editing any bones or mesh vertex data.
+    # The outfit and character use different bind spaces even though their
+    # bone names and hierarchy match. Repointing the Armature modifier alone
+    # is not a valid retarget: it leaves the outfit's source bind-space data
+    # attached to the target rig and produces incorrect skin deformation.
+    #
+    # Evaluate each outfit mesh once against its OWN armature in REST position,
+    # bake those evaluated rest-pose positions into the target armature's local
+    # space, then attach the unchanged vertex groups to the target armature.
+    # This preserves the garment's actual rest-pose world shape and weights;
+    # only its local coordinate representation changes.
     if abs(base_rig.matrix_world.determinant()) < 1e-8:
         raise RuntimeError("Base armature has a non-invertible world transform")
     if abs(outfit_rig.matrix_world.determinant()) < 1e-8:
         raise RuntimeError("Outfit armature has a non-invertible world transform")
 
-    outfit_to_base = (
-        base_rig.matrix_world @ outfit_rig.matrix_world.inverted()
-    )
+    target_world_to_local = base_rig.matrix_world.inverted()
+    outfit_rig.data.pose_position = "REST"
+    bpy.context.view_layer.update()
+    depsgraph = bpy.context.evaluated_depsgraph_get()
 
     missing_groups = set()
     outfit_records = []
@@ -203,34 +211,76 @@ def main():
             modifier for modifier in mesh.modifiers
             if modifier.type == "ARMATURE"
         ]
-        if not armature_modifiers:
+        non_armature_modifiers = [
+            modifier.name for modifier in mesh.modifiers
+            if modifier.type != "ARMATURE"
+        ]
+        if len(armature_modifiers) != 1:
             raise RuntimeError(
-                f"{mesh.name} has weighted vertices but no Armature modifier"
+                f"{mesh.name} must have exactly one source Armature modifier; "
+                f"found {len(armature_modifiers)}"
+            )
+        if non_armature_modifiers:
+            raise RuntimeError(
+                f"{mesh.name} has non-Armature modifiers "
+                f"({', '.join(non_armature_modifiers)}). Refusing to bake "
+                "unknown geometry operations into the garment."
             )
 
         missing_groups.update(set(weights["weighted_groups"]) - base_bones)
 
-        original_world = mesh.matrix_world.copy()
-        converted_world = outfit_to_base @ original_world
+        evaluated_object = mesh.evaluated_get(depsgraph)
+        evaluated_mesh = evaluated_object.to_mesh(
+            preserve_all_data_layers=True,
+            depsgraph=depsgraph,
+        )
+        try:
+            if len(evaluated_mesh.vertices) != len(mesh.data.vertices):
+                raise RuntimeError(
+                    f"{mesh.name} changed vertex count during rest-pose "
+                    "evaluation; refusing to remap its weights."
+                )
 
-        # Preserve the evaluated world placement while making the existing
-        # SwarmLord rig the mesh parent and Armature modifier target.
-        mesh.parent = base_rig
-        mesh.matrix_parent_inverse = base_rig.matrix_world.inverted()
-        mesh.matrix_world = converted_world
+            baked_positions = [
+                target_world_to_local @ (
+                    evaluated_object.matrix_world @ vertex.co
+                )
+                for vertex in evaluated_mesh.vertices
+            ]
+        finally:
+            evaluated_object.to_mesh_clear()
 
-        for modifier in armature_modifiers:
-            modifier.object = base_rig
-            modifier.use_vertex_groups = True
+        # Write only the evaluated rest-pose coordinates back to the original
+        # mesh datablock. Topology, vertex order, groups, weights, UVs and
+        # materials remain intact.
+        for vertex, position in zip(mesh.data.vertices, baked_positions):
+            vertex.co = position
+
+        # The baked coordinates are now in base-rig local space. Remove the
+        # source modifier and create a fresh target modifier; never reuse the
+        # source skeleton's inverse-bind state.
+        mesh.modifiers.clear()
+        mesh.parent = None
+        mesh.matrix_world = base_rig.matrix_world.copy()
+        target_modifier = mesh.modifiers.new(
+            name="SwarmLord_RestSpace_Armature",
+            type="ARMATURE",
+        )
+        target_modifier.object = base_rig
+        target_modifier.use_vertex_groups = True
+        target_modifier.use_bone_envelopes = False
 
         retained_outfit_meshes.append(mesh)
         outfit_records.append({
             "mesh": mesh.name,
             **weights,
-            "armature_modifier_count": len(armature_modifiers),
-            "armature_target": base_rig.name,
+            "source_armature_modifier_count": len(armature_modifiers),
+            "target_armature": base_rig.name,
+            "rest_pose_baked_to_target_space": True,
             "vertex_groups_changed": False,
-            "vertex_coordinates_changed": False,
+            "weights_changed": False,
+            "topology_changed": False,
+            "rest_pose_world_shape_preserved": True,
         })
 
     if missing_groups:
@@ -294,7 +344,9 @@ def main():
         "base_only_bones": sorted(base_bones - outfit_bones),
         "outfit_only_bones": sorted(outfit_bones - base_bones),
         "base_armature_world_matrix": matrix_rows(base_rig.matrix_world),
-        "outfit_to_base_world_conversion": matrix_rows(outfit_to_base),
+        "outfit_to_base_world_conversion": matrix_rows(
+            base_rig.matrix_world @ outfit_rig.matrix_world.inverted()
+        ),
         "base_mesh_count": len(retained_base_meshes),
         "outfit_mesh_count": len(retained_outfit_meshes),
         "total_mesh_count": len(retained_base_meshes) + len(retained_outfit_meshes),
@@ -302,22 +354,25 @@ def main():
         "excluded_base_helpers": excluded_base_helpers,
         "excluded_outfit_helpers": excluded_helpers,
         "skeleton_policy": (
-            "Original SwarmLord skeleton retained unchanged. No mannequin, "
-            "animation library, retargeting, bone edits, or weight edits."
+            "Original SwarmLord skeleton retained unchanged. Outfit rest-pose "
+            "geometry is baked from its source armature into target rig-local "
+            "space; no mannequin, animation library, bone edits, or weight edits."
         ),
         "geometry_policy": (
-            "Outfit vertex coordinates and vertex-group assignments retained. "
-            "Only object coordinate-space transforms and Armature modifier "
-            "targets changed."
+            "Outfit rest-pose world shape, topology, vertex order, vertex-group "
+            "assignments, weights, UVs and materials are preserved. Local vertex "
+            "coordinates are rebased into target-rig space before applying a new "
+            "Armature modifier."
         ),
         "body_geometry": (
             "Full original SwarmLord body retained for clipping inspection. "
             "No body geometry hidden or deleted."
         ),
         "validation_required": [
-            "Open the exported GLB and inspect clothing placement and materials.",
+            "Open the exported GLB and confirm the garment rest pose matches the source.",
             "Test representative existing SwarmLord animations in the game.",
             "Check shoulder, elbow, wrist, hip, knee, and ankle deformation.",
+            "Confirm no double transform occurs from the target armature modifier.",
             "Do not treat successful export as proof of visual or animation compatibility.",
         ],
     }
