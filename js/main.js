@@ -4473,7 +4473,7 @@ function characterXpForNextLevel(level) {
     return Math.max(100, Math.floor(100 * Math.pow(Math.max(1, Number(level) || 1), 1.5)));
 }
 
-async function persistCharacterEquipment() {
+async async function persistCharacterEquipment() {
     if (!activeCharacter?.id) return false;
     try {
         const response = await fetch(new URL("../api/characters.php", import.meta.url), {
