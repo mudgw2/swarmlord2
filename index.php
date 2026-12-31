@@ -38,8 +38,13 @@ declare(strict_types=1);
         </section>
 
         <section id="player-bottom-hud" class="player-bottom-hud" aria-label="Player resources">
-            <div class="resource-orb health-orb" id="health-orb" title="Health: 100/100" aria-label="Health: 100/100" tabindex="0">
-                <div class="orb-liquid"></div><div class="orb-glass"></div>
+            <div class="health-resource-cluster">
+                <div class="resource-orb health-orb" id="health-orb" title="Health: 100/100" aria-label="Health: 100/100" tabindex="0">
+                    <div class="orb-liquid"></div><div class="orb-glass"></div>
+                </div>
+                <div class="stamina-track" id="stamina-track" role="progressbar" aria-label="Stamina" aria-valuemin="0" aria-valuemax="100" aria-valuenow="100" title="Stamina: 100/100">
+                    <i id="stamina-fill"></i>
+                </div>
             </div>
             <div class="bottom-hud-center">
                 <div class="future-xp-track" role="progressbar" aria-label="Experience" aria-valuemin="0" aria-valuemax="100" aria-valuenow="0"><span id="hud-xp-value">0 / 100 XP</span><i id="hud-xp-fill"></i></div>
