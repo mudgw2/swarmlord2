@@ -22,7 +22,7 @@ window.gameAudio = gameAudio;
 const BACKGROUND_MUSIC_KEY = "ancient-requiem";
 gameAudio.register(
     BACKGROUND_MUSIC_KEY,
-    "/storage/Ancient%20Requiem%20(320%20kbps).mp3",
+    "/swarmlord2/storage/Ancient%20Requiem%20(320%20kbps).mp3",
     { channel: "music", loop: true, preload: true, html5: true }
 );
 let backgroundMusicStarted = false;
