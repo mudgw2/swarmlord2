@@ -139,19 +139,10 @@ def vertex_adjacency(mesh):
     return [tuple(values) for values in linked]
 
 
-def fit_mesh(mesh, tree, center, target_world_to_local, gap, depth, reach, steps):
-    # Source armature is already in REST. Bake evaluated world positions into
-    # target armature local space before surface fitting.
-    depsgraph = bpy.context.evaluated_depsgraph_get()
-    evaluated = mesh.evaluated_get(depsgraph)
-    evaluated_mesh = evaluated.to_mesh(preserve_all_data_layers=True, depsgraph=depsgraph)
-    try:
-        if len(evaluated_mesh.vertices) != len(mesh.data.vertices):
-            raise RuntimeError(mesh.name + " changed vertex count during rest evaluation.")
-        base = [target_world_to_local @ (evaluated.matrix_world @ vertex.co)
-                for vertex in evaluated_mesh.vertices]
-    finally:
-        evaluated.to_mesh_clear()
+def fit_mesh(mesh, tree, center, gap, depth, reach, steps):
+    # The caller has already baked source-armature REST evaluation into the
+    # target armature's local space and removed the source Armature modifier.
+    base = [vertex.co.copy() for vertex in mesh.data.vertices]
 
     adjacency = vertex_adjacency(mesh)
     shifts = [Vector((0.0, 0.0, 0.0)) for _ in base]
@@ -205,8 +196,6 @@ def fit_mesh(mesh, tree, center, target_world_to_local, gap, depth, reach, steps
     for vertex, point in zip(mesh.data.vertices, moved):
         vertex.co = point
 
-    mesh.parent = None
-    mesh.matrix_world = bpy.context.object.matrix_world.copy() if False else mesh.matrix_world
     return {
         "mesh": mesh.name,
         **weight_report(mesh),
@@ -303,13 +292,15 @@ def main():
         for vertex, point in zip(mesh.data.vertices, baked):
             vertex.co = point
 
-        # Normalize the object transform to the target armature's world frame.
-        mesh.parent = None
-        mesh.matrix_world = target_rig.matrix_world.copy()
-        records.append(fit_mesh(mesh, tree, center, target_world_to_local,
-                                 args.gap, args.depth, args.reach, args.steps))
+        # The source REST deformation is now baked into target-rig local
+        # coordinates. Remove the source modifier before fitting or it would
+        # deform those already-baked coordinates a second time.
         while mesh.modifiers:
             mesh.modifiers.remove(mesh.modifiers[0])
+        mesh.parent = None
+        mesh.matrix_world = target_rig.matrix_world.copy()
+        records.append(fit_mesh(mesh, tree, center, args.gap, args.depth,
+                                 args.reach, args.steps))
         modifier = mesh.modifiers.new(name="SwarmLord_Target_Armature", type="ARMATURE")
         modifier.object = target_rig
         modifier.use_vertex_groups = True
