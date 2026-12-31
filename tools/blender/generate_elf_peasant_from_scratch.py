@@ -138,6 +138,40 @@ def tube_between(name, start, end, radius_start, radius_end, rig,
     return add_mesh(name, verts, faces, rig, weights, material)
 
 
+def audit_generated_skinning(objects, rig):
+    """Capture exact vertex-group influences before GLB export."""
+    bone_names = {b.name for b in rig.data.bones}
+    mesh_reports = []
+    for obj in objects:
+        if obj.type != "MESH":
+            continue
+        group_names = {group.name for group in obj.vertex_groups}
+        group_lookup = {group.index: group.name for group in obj.vertex_groups}
+        weighted_counts = {name: 0 for name in group_names}
+        unweighted_vertices = []
+        for vertex in obj.data.vertices:
+            total = 0.0
+            for assignment in vertex.groups:
+                if assignment.weight > 1e-8:
+                    name = group_lookup.get(assignment.group, "<unknown>")
+                    weighted_counts[name] = weighted_counts.get(name, 0) + 1
+                    total += assignment.weight
+            if total <= 1e-8:
+                unweighted_vertices.append(vertex.index)
+        mesh_reports.append({
+            "mesh": obj.name,
+            "vertex_count": len(obj.data.vertices),
+            "vertex_groups": sorted(group_names),
+            "weighted_vertex_counts": weighted_counts,
+            "groups_without_matching_rig_bone": sorted(group_names - bone_names),
+            "unweighted_vertex_count": len(unweighted_vertices),
+            "unweighted_vertex_samples": unweighted_vertices[:20],
+            "neutral_bone_group_present": "neutral_bone" in group_names,
+            "neutral_bone_weighted_vertex_count": weighted_counts.get("neutral_bone", 0),
+        })
+    return mesh_reports
+
+
 def main():
     args = get_args()
     base_path = Path(args.base).resolve()
@@ -317,11 +351,27 @@ def main():
     bpy.ops.export_scene.gltf(filepath=str(output_path), export_format="GLB",
         use_selection=True, export_skins=True, export_animations=False,
         export_apply=False)
+    skinning_audit = audit_generated_skinning(clothing, rig)
     report = {
         "status": "procedural_outfit_exported",
         "output": str(output_path),
         "target_rig": rig.name,
         "bone_count": len(rig.data.bones),
+        "rig_bones": [
+            {
+                "name": b.name,
+                "parent": b.parent.name if b.parent else None,
+                "use_deform": bool(b.use_deform),
+            }
+            for b in rig.data.bones
+        ],
+        "skinning_audit": skinning_audit,
+        "neutral_bone_group_meshes": [
+            item["mesh"] for item in skinning_audit if item["neutral_bone_group_present"]
+        ],
+        "unweighted_vertex_meshes": [
+            item["mesh"] for item in skinning_audit if item["unweighted_vertex_count"]
+        ],
         "generated_meshes": [o.name for o in clothing],
         "design": ["undyed linen tunic", "dark wool trousers", "brown leather boots",
                    "leather belt", "aged iron buckle"],
