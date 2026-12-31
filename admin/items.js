@@ -1,5 +1,6 @@
 import * as THREE from 'three';
 import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
+window.__swarmItemsModuleLoaded=true;
 
 function reportItemsError(error, context='Items admin') {
  console.error(`[${context}]`, error);
@@ -170,7 +171,14 @@ const previewObserver=new IntersectionObserver(entries=>{
   if(entry.isIntersecting&&card.open)loadPreview(host,JSON.parse(host.dataset.appearance||'{}'));
   else if(!entry.isIntersecting)disposePreview(host);
  });
-},{rootMargin:'180px 0px',threshold:0.01});const read = id => { try { return JSON.parse(document.getElementById(id)?.textContent || '{}'); } catch { return {}; } };
+},{rootMargin:'180px 0px',threshold:0.01});const read = id => {
+ const node=document.getElementById(id);
+ if(!node)throw new Error('Required page data element #'+id+' is missing.');
+ const raw=node.textContent||'';
+ if(!raw.trim())throw new Error('Page data element #'+id+' is empty.');
+ try{return JSON.parse(raw);}
+ catch(error){throw new Error('Page data element #'+id+' contains invalid JSON: '+error.message);}
+};
 const form=document.getElementById('items-form');
 if(form){
  const list=document.getElementById('items-list'), search=document.getElementById('item-search'), category=document.getElementById('item-category');
@@ -179,7 +187,9 @@ if(form){
  tagFilterLabel.append(tagFilter);
  document.querySelector('.items-toolbar')?.append(tagFilterLabel);
  const itemPayload=read('items-data');
- let items=Array.isArray(itemPayload.items)?itemPayload.items.filter(item=>item&&typeof item==='object'):[];
+ if(!Array.isArray(itemPayload.items))throw new Error('The items-data payload is valid JSON, but it has no items array.');
+ let items=itemPayload.items.filter(item=>item&&typeof item==='object'&&!Array.isArray(item));
+ if(itemPayload.items.length>0&&items.length===0)throw new Error('The items-data payload contains records, but none are valid item objects.');
  const categories=[['outfit','Outfit'],['weapon','Weapon'],['armor','Armor'],['accessory','Accessory'],['gear','Other Gear']];
  // Do not let browser-restored form values silently hide the entire catalog
  // on first load. Filters are applied only after the user changes them.
@@ -219,7 +229,7 @@ if(form){
    (!selectedTag||(Array.isArray(item.tags)&&item.tags.some(tag=>String(tag).trim().toLowerCase()===selectedTag)))&&
    (!term||[item.name,item.category,item.subcategory,item.gender,item.description,item.masterSource,(Array.isArray(item.tags)?item.tags.join(' '):'')].join(' ').toLowerCase().includes(term))
   );
-  if(!visible.length){list.append($('div','item-empty','No items match this filter.'));return;}
+  if(!visible.length){list.append($('div','item-empty',items.length===0?'Items data loaded, but the catalog contains zero item records.':'No items match the current search, category, and tag filters.'));return;}
   visible.forEach(({item,index})=>{
    const card=$('details','item-card'),preview=$('div','item-preview'),content=$('div','item-content'),head=$('summary','item-card-head'),title=$('div','item-card-title');
    card.dataset.itemIndex=String(index);preview.dataset.previewPath=item.runtimeModel||item.masterSource||'';preview.dataset.appearance=JSON.stringify(item.appearance||{});preview.append($('span','preview-loading','Expand item to load preview'));
