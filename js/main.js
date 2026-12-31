@@ -5865,33 +5865,47 @@ async function copyPlayerGearCapture() {
 
     try {
         const report = capturePlayerAndGear();
-        if (!report) return null;
+        const json = JSON.stringify(report, null, 2);
+        const blob = new Blob([json], { type: "application/json;charset=utf-8" });
+        const url = URL.createObjectURL(blob);
+        const link = document.createElement("a");
+        link.href = url;
+        link.download = "swarmlord2-character-gear-" +
+            new Date().toISOString().replace(/[:.]/g, "-") + ".json";
+        link.style.display = "none";
+        document.body.appendChild(link);
+        link.click();
+        link.remove();
+        setTimeout(() => URL.revokeObjectURL(url), 1500);
 
-        const json = JSON.stringify(report);
-        if (navigator.clipboard?.writeText && window.isSecureContext) {
-            await navigator.clipboard.writeText(json);
-        } else {
-            const textarea = document.createElement("textarea");
-            textarea.value = json;
-            textarea.setAttribute("readonly", "");
-            textarea.style.position = "fixed";
-            textarea.style.opacity = "0";
-            document.body.appendChild(textarea);
-            textarea.select();
-            const copied = document.execCommand("copy");
-            textarea.remove();
-            if (!copied) throw new Error("Clipboard copy was denied by the browser.");
+        // Clipboard is an optional convenience; the file download is the
+        // primary capture action and does not depend on clipboard permission.
+        let copied = false;
+        try {
+            if (navigator.clipboard?.writeText && window.isSecureContext) {
+                await navigator.clipboard.writeText(json);
+                copied = true;
+            }
+        } catch (clipboardError) {
+            console.info("Character/gear capture downloaded; clipboard unavailable.", clipboardError);
         }
 
         if (button) {
-            button.textContent = "COPIED ✓";
-            button.title = "Player and equipped gear diagnostics copied (" + json.length + " characters)";
+            button.textContent = copied ? "SAVED + COPIED ✓" : "DOWNLOADED ✓";
+            button.title = "Character and gear diagnostics saved as a JSON file (" + json.length + " characters)";
         }
+        console.info("Character and gear diagnostics captured.", {
+            bytes: blob.size,
+            playerMeshes: report.player?.meshes?.length ?? 0,
+            gearMeshes: report.gear?.meshes?.length ?? 0,
+            playerModelAvailable: Boolean(playerModelRoot)
+        });
         return report;
     } catch (error) {
+        console.error("Character and gear capture failed.", error);
         if (button) {
-            button.textContent = "COPY FAILED";
-            button.title = "Clipboard access failed. Check browser permissions.";
+            button.textContent = "CAPTURE FAILED";
+            button.title = error?.message || "Unable to create character and gear diagnostics.";
         }
         return null;
     } finally {
@@ -5900,15 +5914,14 @@ async function copyPlayerGearCapture() {
             if (button) {
                 button.disabled = false;
                 button.textContent = "CAPTURE CHARACTER + GEAR";
-                button.title = "Copy player, skeleton, skinning and equipped gear diagnostics to clipboard";
+                button.title = "Download player, skeleton, skinning and equipped gear diagnostics";
             }
-        }, 2200);
+        }, 2600);
     }
 }
 
 document.getElementById("player-gear-capture-button")
     ?.addEventListener("click", copyPlayerGearCapture);
-
 
 const fpsLabel = document.getElementById("fps");
 
