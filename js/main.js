@@ -102,7 +102,7 @@ let natureAssets = null;
 
 // Change this when procedural terrain/biome generation rules change. The
 // cache scope includes this version, world seed and chunk dimensions.
-const WORLD_GENERATOR_VERSION = 16;
+const WORLD_GENERATOR_VERSION = 17;
 // Vegetation controls affect completed chunk snapshots too. Include their
 // normalized values in the cache scope so changing World Settings cannot
 // silently restore trees generated with the previous settings.
@@ -1238,7 +1238,12 @@ async function buildWorldChunk(cx, cz) {
             const rockParts = natureAssets
                 ? natureAssets.get("Rock_Medium_" + rockVariant)
                 : null;
-            const rockMinY = rockParts?.[0]?.geometry?.boundingBox?.min?.y ?? 0;
+            const rockMinY = rockParts?.length
+                ? Math.min(...rockParts.map(part => {
+                    if (!part.geometry.boundingBox) part.geometry.computeBoundingBox();
+                    return part.geometry.boundingBox.min.y;
+                }))
+                : 0;
             const groundOffset = natureAssets
                 ? -rockMinY * object.scale.y
                 : 0;
