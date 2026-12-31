@@ -122,7 +122,32 @@ function renderCharacter(item={}){
  const genderField=select('3D model gender',item.genderId||item.gender||'male',[{value:'male',label:'Male'},{value:'female',label:'Female'}]);genderField.querySelector('select').dataset.key='genderId';grid.append(genderField);
  const classField=select('Player class',item.classId||playerClasses[0]?.id||'',playerClasses.map(c=>({value:c.id,label:c.name||c.id})));const classSelect=classField.querySelector('select');classSelect.dataset.key='classId';grid.append(classField);
  addField('level','Level',item.level??1,'number');addField('xp','Experience',item.xp??0,'number');
- const stats=item.stats||{};addField('maxHp','Maximum health',stats.maxHp??100,'number');addField('hp','Current health',stats.hp??stats.maxHp??100,'number');addField('attack','Attack',stats.attack??10,'number');addField('defense','Defense',stats.defense??5,'number');addField('speed','Movement speed',stats.speed??9,'number');addField('maxMana','Maximum mana',stats.maxMana??stats.mana??0,'number');addField('mana','Current mana',stats.mana??stats.maxMana??0,'number');
+ const stats=item.stats||{};
+ const characterLevel=Math.max(1,Number(item.level)||1);
+ const raceDefinition=races.find(entry=>entry.id===(item.raceId||raceField.querySelector('select').value));
+ const classDefinition=playerClasses.find(entry=>entry.id===(item.classId||classField.querySelector('select').value));
+ const calculateDefaultMana=()=>Math.max(0,Number(races.find(entry=>entry.id===raceField.querySelector('select').value)?.statModifiers?.mana)||0)
+  +Math.max(0,Math.max(1,Number(grid.querySelector('[data-key="level"]')?.value)||characterLevel)-1)
+  *Math.max(0,Number(playerClasses.find(entry=>entry.id===classField.querySelector('select').value)?.manaPerLevel)||0);
+ const derivedMaxMana=calculateDefaultMana();
+ const storedMaxMana=stats.maxMana===null||stats.maxMana===undefined?null:Number(stats.maxMana);
+ const defaultMaxMana=storedMaxMana!==null&&Number.isFinite(storedMaxMana)&&(storedMaxMana>0||derivedMaxMana<=0)?storedMaxMana:derivedMaxMana;
+ addField('maxHp','Maximum health',stats.maxHp??100,'number');addField('hp','Current health',stats.hp??stats.maxHp??100,'number');addField('attack','Attack',stats.attack??10,'number');addField('defense','Defense',stats.defense??5,'number');addField('speed','Movement speed',stats.speed??9,'number');addField('maxMana','Maximum mana',defaultMaxMana,'number');addField('mana','Current mana',stats.mana??defaultMaxMana,'number');
+ const maxManaInput=grid.querySelector('[data-key="maxMana"]');
+ const manaInput=grid.querySelector('[data-key="mana"]');
+ let previousDefaultMana=derivedMaxMana;
+ const refreshDefaultMana=()=>{
+  const nextDefault=calculateDefaultMana();
+  if(Number(maxManaInput.value)===previousDefaultMana||Number(maxManaInput.value)===0){
+   const currentWasFull=Number(manaInput.value)===Number(maxManaInput.value);
+   maxManaInput.value=String(nextDefault);
+   if(currentWasFull||Number(manaInput.value)>nextDefault)manaInput.value=String(nextDefault);
+  }
+  previousDefaultMana=nextDefault;
+ };
+ raceField.querySelector('select').addEventListener('change',refreshDefaultMana);
+ classField.querySelector('select').addEventListener('change',refreshDefaultMana);
+ grid.querySelector('[data-key="level"]').addEventListener('change',refreshDefaultMana);
  card.append(grid);
  const primaryHeading=$('div','subheading','Starting Minion Group'),primaryGrid=$('div','field-grid');
  const typeOptions=types.map(t=>({value:t.id,label:t.name||t.id}));
