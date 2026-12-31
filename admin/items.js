@@ -51,15 +51,14 @@ function loadPreview(host, initialAppearance={}){
  // Resolve all local forms against the project root (not the admin URL or
  // web-server document root). Preserve explicit external URLs unchanged.
  const projectRoot=new URL('../',import.meta.url);
- let cleanPath=raw.trim().replace(/\\\\/g,'/').replace(/^\.\//,'');
+ let cleanPath=raw.trim().replace(/\\/g,'/').replace(/^\.\//,'');
  const external=/^(https?:)?\/\//i.test(cleanPath);
  if(!external){
   cleanPath=cleanPath.replace(/^\/+/, '');
   const projectPrefix=new URL(projectRoot).pathname.replace(/^\/+|\/+$/g,'');
   if(projectPrefix&&cleanPath.startsWith(projectPrefix+'/'))cleanPath=cleanPath.slice(projectPrefix.length+1);
   if(cleanPath.startsWith('assets/'))cleanPath='public/'+cleanPath;
-  if(cleanPath.startsWith('public/')){}
-  else if(!cleanPath.startsWith('public/'))cleanPath='public/'+cleanPath;
+  if(!cleanPath.startsWith('public/'))cleanPath='public/'+cleanPath;
  }
  const url=external?cleanPath:new URL(cleanPath,projectRoot).href;
  const state={disposed:false,appearance:initialAppearance};
