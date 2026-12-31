@@ -4428,6 +4428,30 @@ const moveVector = new THREE.Vector3();
 let playerIsMoving = false;
 let playerWaterRippleTimer = 0;
 
+function resolvePlayerObstacleMovement(currentX, currentZ, deltaX, deltaZ) {
+    const targetX = currentX + deltaX;
+    const targetZ = currentZ + deltaZ;
+    const playerCollisionRadius = 0.55;
+
+    if (!minionIsBlocked(targetX, targetZ, playerCollisionRadius)) {
+        return { x: targetX, z: targetZ };
+    }
+
+    // Slide along the obstacle instead of stopping all movement. Test each
+    // axis independently so diagonal approaches cannot cut through a boulder.
+    const canMoveX = !minionIsBlocked(targetX, currentZ, playerCollisionRadius);
+    const canMoveZ = !minionIsBlocked(currentX, targetZ, playerCollisionRadius);
+
+    if (canMoveX && canMoveZ) {
+        return Math.abs(deltaX) >= Math.abs(deltaZ)
+            ? { x: targetX, z: currentZ }
+            : { x: currentX, z: targetZ };
+    }
+    if (canMoveX) return { x: targetX, z: currentZ };
+    if (canMoveZ) return { x: currentX, z: targetZ };
+    return { x: currentX, z: currentZ };
+}
+
 const updateCameraRelativeMovement = createCameraRelativeMovement({
     camera,
     player,
@@ -4437,7 +4461,8 @@ const updateCameraRelativeMovement = createCameraRelativeMovement({
     moveVector,
     getMoveSpeed: () => currentPlayerMoveSpeed,
     beforeMovement: (delta, moving) => updatePlayerStamina(delta, moving),
-    updateVerticalMovement: updatePlayerVerticalMovement
+    updateVerticalMovement: updatePlayerVerticalMovement,
+    resolveHorizontalMovement: resolvePlayerObstacleMovement
 });
 
 function updateMovement(delta) {
