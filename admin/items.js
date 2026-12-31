@@ -62,7 +62,24 @@ if(form){
    grid.append(field('Item name','name',item.name),field('Category','category',item.category||'gear','text',categories),field('Subcategory / set','subcategory',item.subcategory),field('Gender / variant','gender',item.gender),field('Description','description',item.description));
    const source=field('Protected master source path','masterSource',item.masterSource);source.classList.add('item-path');source.querySelector('input').readOnly=true;grid.append(source);
    const runtime=field('Runtime model path (optional)','runtimeModel',item.runtimeModel);runtime.classList.add('item-path');runtime.querySelector('input').placeholder='/assets/models/...';grid.append(runtime);
-   content.append(grid);card.append(preview,content);list.append(card);loadPreview(preview);
+   content.append(grid);card.append(preview,content);
+   const statsPanel=$('details','item-stats');
+   const statsSummary=$('summary','item-stats-summary','＋ Item Stats');
+   const statsBody=$('div','item-stats-body');
+   const statsRows=$('div','item-stats-rows');
+   const stats=item.stats&&Array.isArray(item.stats)?item.stats:[];
+   function addStatRow(stat={name:'',value:''}){
+    const row=$('div','item-stat-row');
+    const name=$('input');name.type='text';name.placeholder='Stat name (e.g. Damage)';name.value=stat.name??'';name.dataset.statName='1';
+    const value=$('input');value.type='text';value.placeholder='Value (e.g. 12–18)';value.value=stat.value??'';value.dataset.statValue='1';
+    const removeStat=$('button','item-stat-remove','×');removeStat.type='button';removeStat.setAttribute('aria-label','Remove stat');removeStat.addEventListener('click',()=>row.remove());
+    row.append(name,value,removeStat);statsRows.append(row);
+   }
+   stats.forEach(stat=>addStatRow(stat));
+   const statsActions=$('div','item-stats-actions');
+   const addStat=$('button','item-stat-add','＋ Add Stat');addStat.type='button';addStat.addEventListener('click',()=>{addStatRow();statsPanel.open=true;statsRows.lastElementChild?.querySelector('input')?.focus();});
+   statsActions.append(addStat);statsBody.append(statsRows,statsActions);statsPanel.append(statsSummary,statsBody);
+   card.append(statsPanel);list.append(card);loadPreview(preview);
   });
  }
  document.getElementById('add-item').addEventListener('click',()=>{
@@ -81,6 +98,10 @@ if(form){
    const updated={...items[originalIndex]};
    card.querySelectorAll('[data-key]').forEach(el=>{updated[el.dataset.key]=el.type==='checkbox'?el.checked:el.value.trim();});
    if(!updated.id)updated.id='item-'+Date.now()+'-'+originalIndex;
+   updated.stats=[...card.querySelectorAll('.item-stat-row')].map(row=>({
+    name:row.querySelector('[data-stat-name]')?.value.trim()||'',
+    value:row.querySelector('[data-stat-value]')?.value.trim()||''
+   })).filter(stat=>stat.name!==''||stat.value!=='');
    items[originalIndex]=updated;
   });
   form.querySelector('[name=payload]').value=JSON.stringify({schemaVersion:1,items});
