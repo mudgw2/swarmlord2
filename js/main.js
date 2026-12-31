@@ -2237,6 +2237,11 @@ scene.add(player);
 let playerAnimationMixer = null;
 let playerAnimationLibrary = null;
 let playerAnimationActions = new Map();
+let playerAttackHeld = false;
+let playerAttackTarget = null;
+let playerAttackNextAt = 0;
+let playerAttackAnimationName = null;
+
 let activePlayerAction = null;
 let playerModelLoaded = false;
 let playerVisualRoot = null;
@@ -2453,6 +2458,13 @@ async function loadPlayerModel() {
             playerAnimationActions.set(clip.name, playerAnimationMixer.clipAction(clip));
         }
 
+        playerAttackAnimationName = [...playerAnimationActions.keys()].find(name =>
+            /attack|melee|slash|swing|strike/i.test(name)
+        ) || null;
+        if (!playerAttackAnimationName) {
+            console.warn("No melee attack clip was found in the loaded animation library; weapon damage will still resolve while the left button is held.");
+        }
+
         const idleAction = playerAnimationActions.get("Idle_Loop");
         const walkAction = playerAnimationActions.get("Walk_Loop");
         const jogAction = playerAnimationActions.get("Jog_Fwd_Loop");
@@ -2551,6 +2563,8 @@ function updatePlayerAnimation(delta) {
     } else if (playerJumpAnimationPhase === "land") {
         desiredName = "Jump_Land";
         oneShot = true;
+    } else if (playerAttackHeld && playerAttackTarget?.animal?.health > 0 && playerAttackAnimationName) {
+        desiredName = playerAttackAnimationName;
     } else if (playerCrouchAnimationTransition && playerAnimationActions.has(playerCrouchAnimationTransition)) {
         desiredName = playerCrouchAnimationTransition;
         oneShot = true;
@@ -2595,6 +2609,19 @@ function updatePlayerAnimation(delta) {
 
     if (activeEquippedOutfitAction && activePlayerAction) {
         activeEquippedOutfitAction.timeScale = activePlayerAction.timeScale;
+    }
+    if (playerAttackHeld && playerAttackTarget?.animal?.health > 0 && elapsedTime >= playerAttackNextAt) {
+        const animal = playerAttackTarget.animal;
+        const playerAttack = Math.max(1, Number(activeCharacter?.stats?.attack) || 10);
+        animal.health = Math.max(0, animal.health - playerAttack * 0.18);
+        playerAttackNextAt = elapsedTime + 0.55;
+        if (animal.health <= 0) {
+            playerAttackHeld = false;
+            playerAttackTarget = null;
+        }
+    } else if (playerAttackHeld && (!playerAttackTarget || playerAttackTarget.animal?.health <= 0)) {
+        playerAttackHeld = false;
+        playerAttackTarget = null;
     }
     playerAnimationMixer.update(delta);
     equippedOutfitAnimationMixer?.update(delta);
@@ -2932,84 +2959,149 @@ function setMinionCount(count) {
 
 const minionMatrixObject = new THREE.Object3D();
 
-// Pick instanced minions directly in the 3D viewport. The per-renderer
-// slot map resolves Three.js instance IDs back to the persistent roster ID.
-const minionPickRaycaster = new THREE.Raycaster();
+// Viewport controls are intentionally split by mouse button:
+// left mouse controls the player; right mouse issues orders to the minion swarm.
 const minionPickPointer = new THREE.Vector2();
-const minionPickMeshes = [...minionRenderers.values()].map(entry => entry.mesh);
-canvas.addEventListener("pointerdown", event => {
-    if (event.button !== 0 || !currentMinionCount) return;
+const commandPlane = new THREE.Plane(new THREE.Vector3(0, 1, 0), 0);
+const commandRaycaster = new THREE.Raycaster();
+const projectedTarget = new THREE.Vector3();
+const commandWheel = document.getElementById("minion-command-wheel");
+let commandWheelTarget = null;
+let commandWheelGroundPoint = null;
+
+function pickWildlifeTarget(clientX, clientY, threshold = 26) {
     const rect = canvas.getBoundingClientRect();
-    if (!rect.width || !rect.height) return;
-
-    // Screen-space picking is reliable for tiny instanced creatures and is
-    // evaluated only on a click, so it does not add per-frame simulation cost.
-    const pointerX = event.clientX;
-    const pointerY = event.clientY;
-    let nearestIndex = -1;
-    let nearestDistanceSq = 28 * 28;
-    const projected = new THREE.Vector3();
-
-    for (let i = 0; i < currentMinionCount; i++) {
-        const data = minionPositions[i];
-        projected.set(data.x, data.groundY + 0.48, data.z).project(camera);
-        if (projected.z < -1 || projected.z > 1) continue;
-        const screenX = rect.left + (projected.x * 0.5 + 0.5) * rect.width;
-        const screenY = rect.top + (-projected.y * 0.5 + 0.5) * rect.height;
-        const dx = screenX - pointerX;
-        const dy = screenY - pointerY;
-        const distanceSq = dx * dx + dy * dy;
-        if (distanceSq < nearestDistanceSq) {
-            nearestDistanceSq = distanceSq;
-            nearestIndex = i;
-        }
-    }
-
-    if (nearestIndex >= 0) {
-        openMinionDetails(activeMinions[nearestIndex]?.id);
-        event.preventDefault();
-        return;
-    }
-
-    // Click a visible animal to order the swarm to attack it.
-    let target = null;
-    let targetDistanceSq = 22 * 22;
+    if (!rect.width || !rect.height) return null;
+    let nearest = null;
+    let nearestDistanceSq = threshold * threshold;
     for (const chunk of WORLD.chunks.values()) {
         for (const herd of [chunk.wildlife?.deer, chunk.wildlife?.rabbits]) {
             if (!herd) continue;
             for (const animal of herd.records) {
-                if (animal.health <= 0) continue;
-                projected.set(chunk.group.position.x + animal.x,
+                if (!animal || animal.health <= 0) continue;
+                projectedTarget.set(
+                    chunk.group.position.x + animal.x,
                     animal.y + (animal.species === "deer" ? 1.0 : 0.45),
-                    chunk.group.position.z + animal.z).project(camera);
-                if (projected.z < -1 || projected.z > 1) continue;
-                const sx = rect.left + (projected.x * 0.5 + 0.5) * rect.width;
-                const sy = rect.top + (-projected.y * 0.5 + 0.5) * rect.height;
-                const dx = sx - pointerX, dy = sy - pointerY;
+                    chunk.group.position.z + animal.z
+                ).project(camera);
+                if (projectedTarget.z < -1 || projectedTarget.z > 1) continue;
+                const screenX = rect.left + (projectedTarget.x * 0.5 + 0.5) * rect.width;
+                const screenY = rect.top + (-projectedTarget.y * 0.5 + 0.5) * rect.height;
+                const dx = screenX - clientX;
+                const dy = screenY - clientY;
                 const distanceSq = dx * dx + dy * dy;
-                if (distanceSq < targetDistanceSq) {
-                    targetDistanceSq = distanceSq;
-                    target = { animal, chunk };
+                if (distanceSq < nearestDistanceSq) {
+                    nearestDistanceSq = distanceSq;
+                    nearest = { animal, chunk, distanceSq };
                 }
             }
         }
     }
-    if (target) {
-        swarmCommand = { mode: "attack", target, x: 0, z: 0 };
+    return nearest;
+}
+
+function getCommandGroundPoint(clientX, clientY) {
+    const rect = canvas.getBoundingClientRect();
+    if (!rect.width || !rect.height) return null;
+    minionPickPointer.set(
+        ((clientX - rect.left) / rect.width) * 2 - 1,
+        -((clientY - rect.top) / rect.height) * 2 + 1
+    );
+    commandRaycaster.setFromCamera(minionPickPointer, camera);
+    const hit = new THREE.Vector3();
+    if (!commandRaycaster.ray.intersectPlane(commandPlane, hit)) return null;
+    hit.y = terrainHeight(hit.x, hit.z);
+    return hit;
+}
+
+function closeMinionCommandWheel() {
+    if (!commandWheel) return;
+    commandWheel.hidden = true;
+    commandWheelTarget = null;
+    commandWheelGroundPoint = null;
+}
+
+function openMinionCommandWheel(event) {
+    if (!commandWheel) return;
+    const rect = gameViewport.getBoundingClientRect();
+    commandWheelTarget = pickWildlifeTarget(event.clientX, event.clientY);
+    commandWheelGroundPoint = getCommandGroundPoint(event.clientX, event.clientY);
+    commandWheel.style.left = Math.max(12, Math.min(rect.width - 12, event.clientX - rect.left)) + "px";
+    commandWheel.style.top = Math.max(12, Math.min(rect.height - 12, event.clientY - rect.top)) + "px";
+    commandWheel.hidden = false;
+    for (const button of commandWheel.querySelectorAll("[data-swarm-command]")) {
+        button.hidden = button.dataset.swarmCommand === "attack" && !commandWheelTarget;
+    }
+    const firstButton = commandWheel.querySelector("[data-swarm-command]:not([hidden])");
+    firstButton?.focus({ preventScroll: true });
+}
+
+function issueMinionCommand(command) {
+    if (command === "return") {
+        swarmCommand = {
+            mode: "follow",
+            x: player.position.x,
+            z: player.position.z,
+            target: null
+        };
+    } else if (command === "attack" && commandWheelTarget?.animal?.health > 0) {
+        swarmCommand = {
+            mode: "attack",
+            target: commandWheelTarget,
+            x: 0,
+            z: 0
+        };
+    } else if ((command === "move" || command === "stay") && commandWheelGroundPoint) {
+        swarmCommand = {
+            mode: command,
+            x: commandWheelGroundPoint.x,
+            z: commandWheelGroundPoint.z,
+            target: null,
+            issuedAt: elapsedTime
+        };
+    }
+    closeMinionCommandWheel();
+}
+
+commandWheel?.addEventListener("click", event => {
+    const button = event.target.closest("[data-swarm-command]");
+    if (button && !button.hidden) issueMinionCommand(button.dataset.swarmCommand);
+});
+canvas.addEventListener("contextmenu", event => event.preventDefault());
+canvas.addEventListener("pointerdown", event => {
+    if (event.button === 2) {
         event.preventDefault();
+        openMinionCommandWheel(event);
         return;
     }
-
-    // Otherwise, a ground click sends the swarm to regroup at that location.
-    minionPickPointer.set(
-        ((pointerX - rect.left) / rect.width) * 2 - 1,
-        -((pointerY - rect.top) / rect.height) * 2 + 1
-    );
-    const commandRay = new THREE.Raycaster();
-    commandRay.setFromCamera(minionPickPointer, camera);
-    const hit = new THREE.Vector3();
-    if (commandRay.ray.intersectPlane(new THREE.Plane(new THREE.Vector3(0, 1, 0), 0), hit)) {
-        swarmCommand = { mode: event.shiftKey ? "stay" : "move", x: hit.x, z: hit.z, target: null, issuedAt: elapsedTime };
+    if (event.button !== 0 || commandWheel && !commandWheel.hidden) return;
+    const target = pickWildlifeTarget(event.clientX, event.clientY);
+    if (!target) return;
+    playerAttackTarget = target;
+    playerAttackHeld = true;
+    playerAttackNextAt = 0;
+    event.preventDefault();
+});
+window.addEventListener("pointerup", event => {
+    if (event.button === 0) {
+        playerAttackHeld = false;
+        playerAttackTarget = null;
+    }
+});
+window.addEventListener("blur", () => {
+    playerAttackHeld = false;
+    playerAttackTarget = null;
+    closeMinionCommandWheel();
+});
+window.addEventListener("pointerdown", event => {
+    if (commandWheel && !commandWheel.hidden &&
+        !commandWheel.contains(event.target) && event.button !== 2) {
+        closeMinionCommandWheel();
+    }
+});
+window.addEventListener("keydown", event => {
+    if (event.key === "Escape" && commandWheel && !commandWheel.hidden) {
+        closeMinionCommandWheel();
         event.preventDefault();
     }
 });
