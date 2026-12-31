@@ -26,13 +26,23 @@ gameAudio.register(
     { channel: "music", loop: true, preload: true }
 );
 let backgroundMusicStarted = false;
+let backgroundMusicUnlockPending = false;
 function startBackgroundMusic() {
-    if (backgroundMusicStarted) return;
-    backgroundMusicStarted = true;
-    gameAudio.playMusic(BACKGROUND_MUSIC_KEY, { fadeMs: 1800 });
+    if (backgroundMusicStarted || backgroundMusicUnlockPending) return;
+
+    // Resume Web Audio synchronously inside the trusted click/key event.
+    backgroundMusicUnlockPending = true;
+    gameAudio.unlock().then(unlocked => {
+        if (!unlocked) throw new Error("Browser audio context did not enter the running state.");
+        backgroundMusicStarted = true;
+        gameAudio.playMusic(BACKGROUND_MUSIC_KEY, { fadeMs: 1800 });
+    }).catch(error => {
+        backgroundMusicUnlockPending = false;
+        console.warn("Background music is waiting for another user interaction.", error);
+    });
 }
-document.addEventListener("click", startBackgroundMusic, { once: true });
-document.addEventListener("keydown", startBackgroundMusic, { once: true });
+document.addEventListener("pointerdown", startBackgroundMusic);
+document.addEventListener("keydown", startBackgroundMusic);
 
 /* =========================================================
    SWARMLORD II
