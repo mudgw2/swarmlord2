@@ -46,7 +46,7 @@ function loadPreview(host, initialAppearance={}){
  }
  const raw=host.dataset.previewPath;
  if(!raw){host.replaceChildren($('span','preview-empty','Model not generated'));return;}
- const url=raw.startsWith('/')?raw:'../'+raw;
+ const url=raw.startsWith('/')?new URL(raw,document.baseURI).href:new URL('../'+raw,import.meta.url).href;
  const state={disposed:false,appearance:initialAppearance};
  previewStates.set(host,state);
  let renderer,scene,camera,model,drag=false,lastX=0,lastY=0;
@@ -96,7 +96,7 @@ function loadPreview(host, initialAppearance={}){
    camera.position.set(center.x+max*1.8,center.y+max*.65,center.z+max*2.8);camera.lookAt(center);
    camera.near=max/1000;camera.far=max*100;camera.updateProjectionMatrix();
    host.classList.add('preview-ready');applyAppearance(state.appearance);
-  },undefined,()=>{if(!state.disposed&&host.isConnected)host.replaceChildren($('span','preview-error','Preview unavailable'));});
+  },undefined,error=>{console.error('[Items] 3D preview failed:',url,error);if(!state.disposed&&host.isConnected)host.replaceChildren($('span','preview-error','Preview unavailable — check model path or file access'));});
   const draw=()=>{if(state.disposed||!host.isConnected)return;state.raf=requestAnimationFrame(draw);if(model)renderer.render(scene,camera);};
   draw();
   state.resizeObserver=new ResizeObserver(()=>{
