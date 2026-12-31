@@ -4941,58 +4941,39 @@ function captureMatrix(matrix) {
     return matrix ? matrix.elements.map(value => Number(value.toFixed(8))) : null;
 }
 
-function captureModelObject(object, root) {
+function captureModelObject(object) {
     const entry = {
         name: object.name || "(unnamed)",
         type: object.type,
-        uuid: object.uuid,
         parent: object.parent?.name || null,
         visible: object.visible,
         position: captureVector(object.position),
-        quaternion: object.quaternion?.toArray().map(value => Number(value.toFixed(7))) || null,
+        quaternion: object.quaternion?.toArray().map(value => Number(value.toFixed(6))) || null,
         scale: captureVector(object.scale),
-        matrix: captureMatrix(object.matrix),
         matrixWorld: captureMatrix(object.matrixWorld)
     };
 
     if (object.isSkinnedMesh) {
-        object.skeleton.update();
         const geometry = object.geometry;
         const position = geometry?.getAttribute("position");
         const skinIndex = geometry?.getAttribute("skinIndex");
         const skinWeight = geometry?.getAttribute("skinWeight");
-
-        let bounds = null;
-        try {
-            object.computeBoundingBox();
-            if (object.boundingBox) {
-                bounds = {
-                    min: captureVector(object.boundingBox.min),
-                    max: captureVector(object.boundingBox.max)
-                };
-            }
-        } catch (error) {
-            bounds = { error: String(error?.message || error) };
-        }
-
-        const sampleCount = Math.min(position?.count || 0, 24);
+        const sampleCount = Math.min(position?.count || 0, 6);
         const samples = [];
+
         for (let index = 0; index < sampleCount; index++) {
-            const vertex = new THREE.Vector3().fromBufferAttribute(position, index);
-            const worldVertex = vertex.clone().applyMatrix4(object.matrixWorld);
             samples.push({
                 index,
-                localPosition: captureVector(vertex),
-                worldPositionBeforeSkinning: captureVector(worldVertex),
+                position: captureVector(new THREE.Vector3().fromBufferAttribute(position, index)),
                 skinIndices: skinIndex ? [
                     skinIndex.getX(index), skinIndex.getY(index),
                     skinIndex.getZ(index), skinIndex.getW(index)
                 ] : null,
                 skinWeights: skinWeight ? [
-                    Number(skinWeight.getX(index).toFixed(6)),
-                    Number(skinWeight.getY(index).toFixed(6)),
-                    Number(skinWeight.getZ(index).toFixed(6)),
-                    Number(skinWeight.getW(index).toFixed(6))
+                    Number(skinWeight.getX(index).toFixed(4)),
+                    Number(skinWeight.getY(index).toFixed(4)),
+                    Number(skinWeight.getZ(index).toFixed(4)),
+                    Number(skinWeight.getW(index).toFixed(4))
                 ] : null
             });
         }
@@ -5004,15 +4985,7 @@ function captureModelObject(object, root) {
             vertexCount: position?.count || 0,
             skinIndexPresent: Boolean(skinIndex),
             skinWeightPresent: Boolean(skinWeight),
-            boundingBox: bounds,
-            skeletonBoneCount: object.skeleton.bones.length,
-            skeletonBones: object.skeleton.bones.map((bone, index) => ({
-                index,
-                name: bone.name,
-                parent: bone.parent?.isBone ? bone.parent.name : null,
-                worldMatrix: captureMatrix(bone.matrixWorld),
-                inverseBindMatrix: captureMatrix(object.skeleton.boneInverses[index])
-            })),
+            skeletonBoneCount: object.skeleton?.bones.length || 0,
             sampledVertices: samples
         };
     } else if (object.isMesh) {
@@ -5027,41 +5000,69 @@ function captureModelObject(object, root) {
 }
 
 function capturePlayerAndGear() {
-    if (!playerModelRoot) {
-        console.warn("Player model is not loaded; model capture was not created.");
-        return null;
-    }
+    if (!playerModelRoot) return null;
 
-    scene.updateMatrixWorld(true);
+    // Update only the player hierarchy; never walk/update the entire game scene.
     playerModelRoot.updateMatrixWorld(true);
 
     const selection = getPlayerModelSelection(activeCharacter);
     const objects = [];
     const armatures = [];
     const meshes = [];
+    const skeletons = new Map();
 
-    playerModelRoot.traverse(object => {
-        objects.push(captureModelObject(object, playerModelRoot));
-        if (object.isBone) {
-            armatures.push({
-                name: object.name,
-                parent: object.parent?.isBone ? object.parent.name : null,
-                worldPosition: captureVector(object.getWorldPosition(new THREE.Vector3())),
-                worldQuaternion: object.getWorldQuaternion(new THREE.Quaternion()).toArray()
-                    .map(value => Number(value.toFixed(7))),
-                worldMatrix: captureMatrix(object.matrixWorld)
+    const captureHierarchy = root => {
+        root.traverse(object => {
+            if (object.isSkinnedMesh && object.skeleton && !skeletons.has(object.skeleton)) {
+                const skeleton = object.skeleton;
+                skeleton.update();
+                skeletons.set(skeleton, {
+                    boneCount: skeleton.bones.length,
+                    bones: skeleton.bones.map((bone, index) => ({
+                        index,
+                        name: bone.name,
+                        parent: bone.parent?.isBone ? bone.parent.name : null,
+                        worldMatrix: captureMatrix(bone.matrixWorld),
+                        inverseBindMatrix: captureMatrix(skeleton.boneInverses[index])
+                    }))
+                });
+            }
+
+            objects.push(captureModelObject(object));
+            if (object.isBone) {
+                armatures.push({
+                    name: object.name,
+                    parent: object.parent?.isBone ? object.parent.name : null
+                });
+            }
+            if (object.isMesh) meshes.push(object.name || object.uuid);
+        });
+    };
+
+    captureHierarchy(playerModelRoot);
+
+    const gear = [];
+    for (const mesh of equippedOutfitMeshes || []) {
+        mesh.updateMatrixWorld(true);
+        gear.push(captureModelObject(mesh));
+        if (mesh.isSkinnedMesh && mesh.skeleton && !skeletons.has(mesh.skeleton)) {
+            const skeleton = mesh.skeleton;
+            skeleton.update();
+            skeletons.set(skeleton, {
+                boneCount: skeleton.bones.length,
+                bones: skeleton.bones.map((bone, index) => ({
+                    index,
+                    name: bone.name,
+                    parent: bone.parent?.isBone ? bone.parent.name : null,
+                    worldMatrix: captureMatrix(bone.matrixWorld),
+                    inverseBindMatrix: captureMatrix(skeleton.boneInverses[index])
+                }))
             });
         }
-        if (object.isMesh) meshes.push(object.name || object.uuid);
-    });
-
-    const gear = (equippedOutfitMeshes || []).map(mesh => {
-        mesh.updateMatrixWorld(true);
-        return captureModelObject(mesh, playerModelRoot);
-    });
+    }
 
     return {
-        schema: "swarmlord2.player-gear-capture.v1",
+        schema: "swarmlord2.player-gear-capture.v2",
         capturedAt: new Date().toISOString(),
         game: "SwarmLord II",
         character: {
@@ -5076,25 +5077,25 @@ function capturePlayerAndGear() {
         playerRoot: {
             name: playerModelRoot.name,
             position: captureVector(playerModelRoot.position),
-            quaternion: playerModelRoot.quaternion.toArray().map(value => Number(value.toFixed(7))),
+            quaternion: playerModelRoot.quaternion.toArray().map(value => Number(value.toFixed(6))),
             scale: captureVector(playerModelRoot.scale),
             matrixWorld: captureMatrix(playerModelRoot.matrixWorld)
         },
         player: {
             objectCount: objects.length,
             meshNames: meshes,
-            armatureBoneCount: armatures.length,
             armatureBones: armatures,
             objects
         },
+        skeletons: Array.from(skeletons.values()),
         equippedGear: {
             meshCount: gear.length,
             meshes: gear
         },
         notes: [
-            "Transforms and bone world matrices represent the live pose at capture time.",
-            "Inverse bind matrices and skin attributes are included for skinning diagnosis.",
-            "Sampled vertex world positions are pre-skinning geometry positions; they are not GPU-deformed vertex readbacks."
+            "Skeleton matrices are recorded once per unique skeleton.",
+            "Only six sample vertices per skinned mesh are included.",
+            "Capture updates only the player hierarchy, not the full game scene."
         ]
     };
 }
