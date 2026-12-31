@@ -1000,23 +1000,23 @@ body.menu-open .help-hint { opacity:.25; }
     }
 }
 
-/* Resource-colored fluid strata with distinct translucency.
-   The first surface layer is 50% opaque; the second is 25% opaque. */
+/* Resource-colored fluid strata with stronger translucency.
+   The first surface layer is 25% opaque; the second is 12.5% opaque. */
 .health-orb .orb-liquid::before {
     background: linear-gradient(180deg, rgb(255,150,145), rgb(224,62,67) 55%, rgb(153,20,38));
     box-shadow: 0 -3px 9px rgba(255,92,92,.24);
-    opacity: .5;
+    opacity: .25;
 }
 .health-orb .orb-liquid::after {
     background: linear-gradient(180deg, rgb(232,82,91), rgb(163,27,48) 58%, rgb(120,18,36));
-    opacity: .25;
+    opacity: .125;
 }
 .mana-orb .orb-liquid::before {
     background: linear-gradient(180deg, rgb(142,224,255), rgb(55,151,231) 55%, rgb(25,67,166));
     box-shadow: 0 -3px 9px rgba(75,174,255,.28);
-    opacity: .5;
+    opacity: .25;
 }
 .mana-orb .orb-liquid::after {
     background: linear-gradient(180deg, rgb(70,164,239), rgb(35,83,190) 58%, rgb(20,49,135));
-    opacity: .25;
+    opacity: .125;
 }
