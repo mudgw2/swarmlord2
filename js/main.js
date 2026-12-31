@@ -2625,9 +2625,6 @@ function updatePlayerAnimation(delta) {
             playerAttackHeld = false;
             playerAttackTarget = null;
         }
-    } else if (playerAttackHeld && (!playerAttackTarget || playerAttackTarget.animal?.health <= 0)) {
-        playerAttackHeld = false;
-        playerAttackTarget = null;
     }
     playerAnimationMixer.update(delta);
     equippedOutfitAnimationMixer?.update(delta);
@@ -3073,28 +3070,38 @@ commandWheel?.addEventListener("click", event => {
     const button = event.target.closest("[data-swarm-command]");
     if (button && !button.hidden) issueMinionCommand(button.dataset.swarmCommand);
 });
-// Capture the browser context-menu event before it reaches the canvas or
-// any overlay element. The entire game viewport owns right-click input.
+// The game shell owns mouse input, including HUD/overlay descendants.
+// Capture phase prevents the browser menu before any child can handle it.
+const gameShell = document.getElementById("game-shell");
 window.addEventListener("contextmenu", event => {
-    if (gameViewport.contains(event.target)) {
+    if (gameShell?.contains(event.target)) {
         event.preventDefault();
-        event.stopPropagation();
+        event.stopImmediatePropagation();
     }
 }, true);
-canvas.addEventListener("pointerdown", event => {
+
+// Handle right-click before browser/default or child handlers. The command
+// wheel is only opened for clicks in the actual 3D viewport.
+window.addEventListener("pointerdown", event => {
+    if (!gameShell?.contains(event.target)) return;
+
     if (event.button === 2) {
         event.preventDefault();
-        openMinionCommandWheel(event);
+        event.stopImmediatePropagation();
+        if (gameViewport.contains(event.target)) openMinionCommandWheel(event);
         return;
     }
-    if (event.button !== 0 || (commandWheel && !commandWheel.hidden) || !equippedWeaponRoot) return;
-    // The weapon swing animation is triggered by the input itself, not by
-    // whether a damageable target happens to be under the pointer.
+
+    if (event.button !== 0 || !gameViewport.contains(event.target) ||
+        (commandWheel && !commandWheel.hidden) || !equippedWeaponRoot) return;
+
+    // A swing is an input-driven action. A missing target must not cancel it;
+    // target presence only controls whether the swing can deal damage.
     playerAttackTarget = pickWildlifeTarget(event.clientX, event.clientY);
     playerAttackHeld = true;
     playerAttackNextAt = 0;
     event.preventDefault();
-});
+}, true);
 window.addEventListener("pointerup", event => {
     if (event.button === 0) {
         playerAttackHeld = false;
