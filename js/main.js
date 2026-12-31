@@ -4599,7 +4599,6 @@ async function applyEquippedOutfit() {
         // This is the same weighted bind-space conversion used by
         // The Lost Storm's assemble-body pipeline; swapping inverse-bind
         // matrices without moving the vertices is not equivalent.
-        const sourceRootInverse = outfitAsset.scene.matrixWorld.clone().invert();
         const targetRootInverse = targetRoot.matrixWorld.clone().invert();
         const targetMeshRelativeMatrix = targetRootInverse
             .multiply(targetBodyMesh.matrixWorld);
