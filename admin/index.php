@@ -199,5 +199,5 @@ $world = $config['world'] ?? [];
 <?php endif;?>
 <footer>SwarmLord II · Administration</footer></main>
 <script type="importmap">{"imports":{"three":"/swarmlord2/node_modules/three/build/three.module.js","three/addons/":"/swarmlord2/node_modules/three/examples/jsm/"}}</script>
-<script type="module" src="admin.js"></script><script type="module" src="items.js"></script>
+<script src="items-error.js"></script><script type="module" src="admin.js"></script><script type="module" src="items.js"></script>
 </body></html>
