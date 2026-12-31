@@ -4433,52 +4433,62 @@ const moveVector = new THREE.Vector3();
 let playerIsMoving = false;
 let playerWaterRippleTimer = 0;
 const resourceOrbMotion = {
-    previousX: null,
-    previousZ: null,
     previousVelocityX: 0,
     previousVelocityZ: 0,
+    previousScreenVelocity: 0,
     offset: 0,
     offsetVelocity: 0,
     tilt: 0,
-    tiltVelocity: 0
+    tiltVelocity: 0,
+    wavePhase: 0
 };
 
 function updateResourceOrbMotion(delta, previousX, previousZ) {
     const safeDelta = Math.max(0.001, Math.min(0.05, delta));
     const state = resourceOrbMotion;
-    const dx = player.position.x - previousX;
-    const dz = player.position.z - previousZ;
-    const velocityX = dx / safeDelta;
-    const velocityZ = dz / safeDelta;
+    const velocityX = (player.position.x - previousX) / safeDelta;
+    const velocityZ = (player.position.z - previousZ) / safeDelta;
+    const speed = Math.hypot(velocityX, velocityZ);
+    const screenVelocity = velocityX * cameraRight.x + velocityZ * cameraRight.z;
+    const screenAcceleration = (screenVelocity - state.previousScreenVelocity) / safeDelta;
     const accelerationX = (velocityX - state.previousVelocityX) / safeDelta;
     const accelerationZ = (velocityZ - state.previousVelocityZ) / safeDelta;
     state.previousVelocityX = velocityX;
     state.previousVelocityZ = velocityZ;
+    state.previousScreenVelocity = screenVelocity;
 
-    // A damped spring makes the fluid lag behind starts, stops and turns.
-    const targetOffset = THREE.MathUtils.clamp(-accelerationX * 0.035, -5.5, 5.5);
+    // The fluid mass lags behind changes in player velocity, then rocks back
+    // through its resting point like liquid inside a moving glass vessel.
+    const targetOffset = THREE.MathUtils.clamp(-screenAcceleration * 0.045, -13, 13);
     const targetTilt = THREE.MathUtils.clamp(
-        -(accelerationX * 0.72 + accelerationZ * 0.42),
-        -9,
-        9
+        -(screenAcceleration * 1.15 + (accelerationX - accelerationZ) * 0.18),
+        -20,
+        20
     );
-    const spring = 34;
-    const damping = 9.5;
+    const spring = 27;
+    const damping = 7.2;
     state.offsetVelocity += ((targetOffset - state.offset) * spring - state.offsetVelocity * damping) * safeDelta;
     state.tiltVelocity += ((targetTilt - state.tilt) * spring - state.tiltVelocity * damping) * safeDelta;
     state.offset += state.offsetVelocity * safeDelta;
     state.tilt += state.tiltVelocity * safeDelta;
 
-    if (!playerIsMoving && Math.abs(velocityX) + Math.abs(velocityZ) < 0.05) {
-        state.offsetVelocity *= 0.985;
-        state.tiltVelocity *= 0.985;
-    }
+    const movementAmount = THREE.MathUtils.clamp(speed / 4.2, 0, 1);
+    state.wavePhase += safeDelta * (3.2 + speed * 1.7);
+    const continuousSway = Math.sin(state.wavePhase) * movementAmount * 3.8;
+    const secondarySway = Math.cos(state.wavePhase * 0.73) * movementAmount * 2.2;
+    const offset = (state.offset + continuousSway).toFixed(2) + "px";
+    const tilt = (state.tilt + secondarySway).toFixed(2) + "deg";
+    const waveShift = (Math.sin(state.wavePhase * 1.21) * movementAmount * 9).toFixed(2) + "px";
+    const waveAngle = (Math.cos(state.wavePhase * 0.83) * movementAmount * 5).toFixed(2) + "deg";
+    const waveDuration = (2.9 - movementAmount * 1.65).toFixed(2) + "s";
 
-    const offset = state.offset.toFixed(2) + "px";
-    const tilt = state.tilt.toFixed(2) + "deg";
     for (const orb of document.querySelectorAll(".resource-orb")) {
         orb.style.setProperty("--slosh-x", offset);
         orb.style.setProperty("--slosh-tilt", tilt);
+        orb.style.setProperty("--wave-shift", waveShift);
+        orb.style.setProperty("--wave-angle", waveAngle);
+        orb.style.setProperty("--wave-duration", waveDuration);
+        orb.style.setProperty("--wave-amplitude", (1 + movementAmount * 0.85).toFixed(2));
     }
 }
 
@@ -5992,8 +6002,8 @@ const fpsLabel = document.getElementById("fps");
     const characterStats = activeCharacter?.stats || {};
     const health = Math.max(0, Number(characterStats.hp ?? characterStats.maxHp ?? 100));
     const maxHealth = Math.max(1, Number(characterStats.maxHp ?? 100));
-    const mana = Math.max(0, Number(characterStats.mana ?? characterStats.maxMana ?? 0));
-    const maxMana = Math.max(1, Number(characterStats.maxMana ?? 0));
+    const maxMana = Math.max(0, Number(characterStats.maxMana ?? 0));
+    const mana = Math.min(maxMana, Math.max(0, Number(characterStats.mana ?? maxMana)));
     const healthOrb = document.getElementById("health-orb");
     const manaOrb = document.getElementById("mana-orb");
     const healthFill = document.querySelector("#health-orb .orb-liquid");
@@ -6003,7 +6013,7 @@ const fpsLabel = document.getElementById("fps");
     if (healthOrb) { healthOrb.title = healthTooltip; healthOrb.setAttribute("aria-label", healthTooltip); }
     if (manaOrb) { manaOrb.title = manaTooltip; manaOrb.setAttribute("aria-label", manaTooltip); }
     if (healthFill) healthFill.style.height = (Math.max(0, Math.min(1, health / maxHealth)) * 100) + "%";
-    if (manaFill) manaFill.style.height = (Math.max(0, Math.min(1, mana / maxMana)) * 100) + "%";
+    if (manaFill) manaFill.style.height = (maxMana > 0 ? Math.max(0, Math.min(1, mana / maxMana)) * 100 : 0) + "%";
 
     const staminaTrack = document.getElementById("stamina-track");
     const staminaFill = document.getElementById("stamina-fill");
@@ -6242,13 +6252,17 @@ async function initializeGame() {
             && activeCharacter.stats.mana !== ""
             && Number.isFinite(Number(activeCharacter.stats.mana));
 
-        if (hasSavedMaxMana) {
-            activeCharacter.stats.maxMana = Math.max(0, Number(activeCharacter.stats.maxMana));
-        } else {
-            const racialMana = Math.max(0, Number(raceDefinition?.statModifiers?.mana) || 0);
-            activeCharacter.stats.maxMana = racialMana
-                + Math.max(0, activeCharacter.level - 1) * activeCharacter.manaPerLevel;
-        }
+        const racialMana = Math.max(0, Number(raceDefinition?.statModifiers?.mana) || 0);
+        const calculatedMaxMana = racialMana
+            + Math.max(0, activeCharacter.level - 1) * activeCharacter.manaPerLevel;
+        const savedMaxMana = hasSavedMaxMana ? Math.max(0, Number(activeCharacter.stats.maxMana)) : null;
+
+        // A zero saved maximum from the old admin editor was often an accidental
+        // default, not an intentional override. Restore the race/class baseline
+        // when that happens; a real positive administrator value remains authoritative.
+        activeCharacter.stats.maxMana = savedMaxMana !== null && (savedMaxMana > 0 || calculatedMaxMana <= 0)
+            ? savedMaxMana
+            : calculatedMaxMana;
 
         if (hasSavedMana) {
             activeCharacter.stats.mana = Math.min(
