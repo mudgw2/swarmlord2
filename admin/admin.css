@@ -48,3 +48,19 @@
 .stage-card{display:grid;grid-template-columns:minmax(0,1fr) minmax(220px,.72fr);gap:12px;align-items:start}
 .stage-card>.stage-title{grid-column:1/-1}
 @media(max-width:760px){.stage-card{grid-template-columns:1fr}.admin-model-preview{height:180px}}
+
+/* Keep the entire administration interface visually borderless. */
+.admin-shell *,.admin-shell *::before,.admin-shell *::after{
+  border:0!important;
+  box-shadow:none!important;
+}
+.admin-shell .form-actions,
+.admin-shell .stage-list,
+.admin-shell .title-editor{
+  border:0!important;
+  box-shadow:none!important;
+}
+.admin-shell input,.admin-shell select,.admin-shell textarea{
+  border:0!important;
+  box-shadow:none!important;
+}
