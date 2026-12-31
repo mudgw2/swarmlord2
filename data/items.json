@@ -1,0 +1,49 @@
+{
+  "schemaVersion": 1,
+  "items": [
+    {
+      "id": "outfit-peasant-male",
+      "name": "Peasant Outfit",
+      "category": "outfit",
+      "subcategory": "Peasant",
+      "gender": "Male",
+      "description": "Male peasant outfit master asset.",
+      "masterSource": "public/assets/models/outfits/Modular Character Outfits - Fantasy[Standard]/Exports/glTF (Godot-Unreal)/Outfits/Male_Peasant.gltf",
+      "runtimeModel": "",
+      "active": true
+    },
+    {
+      "id": "outfit-peasant-female",
+      "name": "Peasant Outfit",
+      "category": "outfit",
+      "subcategory": "Peasant",
+      "gender": "Female",
+      "description": "Female peasant outfit master asset.",
+      "masterSource": "public/assets/models/outfits/Modular Character Outfits - Fantasy[Standard]/Exports/glTF (Godot-Unreal)/Outfits/Female_Peasant.gltf",
+      "runtimeModel": "",
+      "active": true
+    },
+    {
+      "id": "outfit-ranger-male",
+      "name": "Ranger Outfit",
+      "category": "outfit",
+      "subcategory": "Ranger",
+      "gender": "Male",
+      "description": "Male ranger outfit master asset.",
+      "masterSource": "public/assets/models/outfits/Modular Character Outfits - Fantasy[Standard]/Exports/glTF (Godot-Unreal)/Outfits/Male_Ranger.gltf",
+      "runtimeModel": "",
+      "active": true
+    },
+    {
+      "id": "outfit-ranger-female",
+      "name": "Ranger Outfit",
+      "category": "outfit",
+      "subcategory": "Ranger",
+      "gender": "Female",
+      "description": "Female ranger outfit master asset.",
+      "masterSource": "public/assets/models/outfits/Modular Character Outfits - Fantasy[Standard]/Exports/glTF (Godot-Unreal)/Outfits/Female_Ranger.gltf",
+      "runtimeModel": "",
+      "active": true
+    }
+  ]
+}
