@@ -10,6 +10,7 @@ import argparse
 import json
 import math
 import sys
+import struct
 from pathlib import Path
 
 import bpy
@@ -129,7 +130,10 @@ def tube_between(name, start, end, radius_start, radius_end, rig,
             p = center + side * (math.cos(a) * radius) + other * (math.sin(a) * radius * depth_scale)
             verts.append(tuple(p))
             blend = min(1.0, max(0.0, (t - 0.30) / 0.40))
-            weights.append({start_bone: 1.0 - blend, end_bone: blend})
+            if start_bone == end_bone:
+                weights.append({start_bone: 1.0})
+            else:
+                weights.append({start_bone: 1.0 - blend, end_bone: blend})
     for r in range(rings):
         for j in range(segments):
             a = r * segments + j
@@ -172,6 +176,91 @@ def audit_generated_skinning(objects, rig):
     return mesh_reports
 
 
+
+def inspect_exported_glb_skinning(glb_path):
+    """Read actual GLB skin joints and weighted JOINTS_0 references."""
+    raw = Path(glb_path).read_bytes()
+    if len(raw) < 20 or raw[:4] != b"glTF":
+        raise RuntimeError("Exported file is not a valid GLB container.")
+    version, total_length = struct.unpack_from("<II", raw, 4)
+    if version != 2 or total_length != len(raw):
+        raise RuntimeError("Unexpected GLB header/version/length.")
+    offset = 12
+    document = None
+    binary = b""
+    while offset < len(raw):
+        chunk_length, chunk_type = struct.unpack_from("<II", raw, offset)
+        offset += 8
+        chunk = raw[offset:offset + chunk_length]
+        offset += chunk_length
+        if chunk_type == 0x4E4F534A:
+            document = json.loads(chunk.decode("utf-8").rstrip(" \\t\\r\\n\\0"))
+        elif chunk_type == 0x004E4942:
+            binary = chunk
+    if document is None:
+        raise RuntimeError("GLB JSON chunk was not found.")
+
+    component_formats = {5121: ("B", 1), 5123: ("H", 2), 5125: ("I", 4), 5126: ("f", 4)}
+
+    def read_accessor(index):
+        accessor = document["accessors"][index]
+        view = document["bufferViews"][accessor["bufferView"]]
+        fmt, component_size = component_formats[accessor["componentType"]]
+        width = {"SCALAR": 1, "VEC2": 2, "VEC3": 3, "VEC4": 4,
+                 "MAT2": 4, "MAT3": 9, "MAT4": 16}[accessor["type"]]
+        stride = view.get("byteStride", component_size * width)
+        start = view.get("byteOffset", 0) + accessor.get("byteOffset", 0)
+        values = []
+        for item in range(accessor["count"]):
+            values.append(struct.unpack_from("<" + fmt * width, binary, start + item * stride))
+        return values
+
+    nodes = document.get("nodes", [])
+    names = {i: node.get("name", "node_" + str(i)) for i, node in enumerate(nodes)}
+    skins = document.get("skins", [])
+    mesh_reports, totals, neutral_refs = [], {}, []
+    for node_index, node in enumerate(nodes):
+        if "mesh" not in node or "skin" not in node:
+            continue
+        skin = skins[node["skin"]]
+        joints = [names.get(j, "node_" + str(j)) for j in skin.get("joints", [])]
+        mesh_def = document["meshes"][node["mesh"]]
+        for primitive_index, primitive in enumerate(mesh_def.get("primitives", [])):
+            attrs = primitive.get("attributes", {})
+            if "JOINTS_0" not in attrs or "WEIGHTS_0" not in attrs:
+                continue
+            joint_rows = read_accessor(attrs["JOINTS_0"])
+            weight_rows = read_accessor(attrs["WEIGHTS_0"])
+            weighted, neutral_vertices = {}, []
+            for vertex_index, (joint_row, weight_row) in enumerate(zip(joint_rows, weight_rows)):
+                for joint_slot, weight in zip(joint_row, weight_row):
+                    if weight <= 1e-8:
+                        continue
+                    joint_name = joints[joint_slot] if joint_slot < len(joints) else "<joint-index-out-of-range>"
+                    weighted[joint_name] = weighted.get(joint_name, 0) + 1
+                    if joint_name == "neutral_bone":
+                        neutral_vertices.append(vertex_index)
+            for name, count in weighted.items():
+                totals[name] = totals.get(name, 0) + count
+            item = {
+                "node": node.get("name", mesh_def.get("name", "mesh_" + str(node["mesh"]))),
+                "node_index": node_index, "mesh_index": node["mesh"],
+                "primitive_index": primitive_index, "skin_index": node["skin"],
+                "skin_joint_count": len(joints), "weighted_joint_slot_counts": weighted,
+                "neutral_bone_weighted_vertex_count": len(set(neutral_vertices)),
+                "neutral_bone_vertex_samples": sorted(set(neutral_vertices))[:20],
+            }
+            mesh_reports.append(item)
+            if neutral_vertices:
+                neutral_refs.append(item)
+    return {
+        "glb_version": version, "node_count": len(nodes), "skin_count": len(skins),
+        "skinned_primitive_count": len(mesh_reports),
+        "weighted_joint_influence_counts": totals,
+        "neutral_bone_references": neutral_refs, "skinned_primitives": mesh_reports,
+    }
+
+
 def main():
     args = get_args()
     base_path = Path(args.base).resolve()
@@ -181,6 +270,7 @@ def main():
         raise FileNotFoundError(str(base_path))
     clear_scene()
     bpy.ops.import_scene.gltf(filepath=str(base_path))
+    imported_object_ids = {o.as_pointer() for o in bpy.context.scene.objects}
     rigs = [o for o in bpy.context.scene.objects if o.type == "ARMATURE"]
     if len(rigs) != 1:
         raise RuntimeError("Expected exactly one armature in target GLB; found " + str(len(rigs)))
@@ -339,9 +429,22 @@ def main():
     vg.add(list(range(len(buckle.data.vertices))), 1.0, "REPLACE")
     mod = buckle.modifiers.new("ElfMale_Armature", "ARMATURE"); mod.object = rig
 
-    # Keep only the generated clothing and target rig in the export selection.
-    clothing = [o for o in bpy.context.scene.objects
-                if o.type == "MESH" and o not in body_meshes and o != rig]
+    # Export only objects created by this generator. Imported race meshes are
+    # references for dimensions and must never be included in the outfit GLB.
+    clothing = [
+        o for o in bpy.context.scene.objects
+        if o.type == "MESH" and o.as_pointer() not in imported_object_ids
+    ]
+    if not clothing:
+        raise RuntimeError("The procedural generator did not create any clothing meshes.")
+
+    # Make the armature the actual parent of every generated skinned mesh,
+    # preserving each mesh's world transform for a clean glTF skin export.
+    for obj in clothing:
+        world_matrix = obj.matrix_world.copy()
+        obj.parent = rig
+        obj.matrix_world = world_matrix
+
     bpy.ops.object.select_all(action="DESELECT")
     for obj in clothing + [rig]:
         obj.select_set(True)
@@ -352,6 +455,7 @@ def main():
         use_selection=True, export_skins=True, export_animations=False,
         export_apply=False)
     skinning_audit = audit_generated_skinning(clothing, rig)
+    exported_skinning_audit = inspect_exported_glb_skinning(output_path)
     report = {
         "status": "procedural_outfit_exported",
         "output": str(output_path),
@@ -366,6 +470,7 @@ def main():
             for b in rig.data.bones
         ],
         "skinning_audit": skinning_audit,
+        "exported_glb_skinning_audit": exported_skinning_audit,
         "neutral_bone_group_meshes": [
             item["mesh"] for item in skinning_audit if item["neutral_bone_group_present"]
         ],
@@ -378,7 +483,7 @@ def main():
         "source_outfit_imported": False,
         "universal_animation_library_mannequin_used": False,
         "target_character_modified": False,
-        "note": "First-pass procedural prototype. Inspect scale, orientation, fit, and deformation in Blender/game before production use."
+        "note": "Procedural prototype. Exported GLB skin data is audited separately from Blender vertex groups; inspect fit and deformation in Blender/game before production use."
     }
     report_path.write_text(json.dumps(report, indent=2), encoding="utf-8")
     print("PROCEDURAL OUTFIT:", output_path)
