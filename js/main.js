@@ -4561,7 +4561,7 @@ async function applyEquippedOutfit() {
     try {
         if (!peasantOutfitLoadPromise) {
             const modelUrl = new URL(
-                "../public/assets/models/outfits/Human_Male_Peasant_TEST.glb",
+                "../public/assets/models/outfits/Male_Peasant.gltf",
                 import.meta.url
             );
             peasantOutfitLoadPromise = new GLTFLoader().loadAsync(modelUrl.href);
@@ -4610,13 +4610,9 @@ async function applyEquippedOutfit() {
                 bones.push(targetBone);
             }
 
-            // The test GLB was baked offline against the Human_Male rig.
-            // Its outfit vertices, mesh bind matrices and inverse-bind
-            // matrices now describe the same target-rig space. Replacing
-            // those matrices with the live character body's matrices
-            // discards that bake and recreates the original bind mismatch.
-            // Reuse the baked outfit bind data; only substitute live bone
-            // objects so the garment follows the active character.
+            // Use the original Quaternius outfit geometry, weights and
+            // inverse-bind data unchanged. Only connect its named bones to
+            // the live character skeleton so it follows the player.
             const mesh = sourceMesh.clone(false);
             mesh.skeleton = new THREE.Skeleton(bones, boneInverses);
 
