@@ -133,7 +133,36 @@ $classData = readJsonFile($definitions['player-classes']['file'], ['schemaVersio
 $raceData = readJsonFile($definitions['races']['file'], ['schemaVersion'=>1,'races'=>[]]);
 $titleData = readJsonFile($definitions['minion-titles']['file'], ['schemaVersion'=>1,'titles'=>[]]);
 $characterData = readJsonFile($definitions['characters']['file'], ['schemaVersion'=>1,'activeCharacterId'=>'','characters'=>[]]);
-$itemData = readJsonFile($definitions['items']['file'], ['schemaVersion'=>1,'items'=>[]]);
+$itemFile = $definitions['items']['file'];
+$itemData = ['schemaVersion' => 1, 'items' => []];
+$itemLoadError = '';
+if (!is_file($itemFile)) {
+    $itemLoadError = 'Catalog file is missing: ' . $itemFile;
+} elseif (!is_readable($itemFile)) {
+    $itemLoadError = 'Catalog file is not readable by PHP: ' . $itemFile;
+} else {
+    $itemRaw = file_get_contents($itemFile);
+    if ($itemRaw === false) {
+        $itemLoadError = 'PHP could not read the catalog file: ' . $itemFile;
+    } else {
+        $decodedItems = json_decode($itemRaw, true);
+        if (!is_array($decodedItems)) {
+            $itemLoadError = 'Catalog JSON is invalid: ' . json_last_error_msg() . ' (' . $itemFile . ')';
+        } elseif (!isset($decodedItems['items']) || !is_array($decodedItems['items'])) {
+            $itemLoadError = 'Catalog JSON does not contain an items array: ' . $itemFile;
+        } else {
+            $itemData = $decodedItems;
+        }
+    }
+}
+$itemDataSource = [
+    'file' => $itemFile,
+    'exists' => is_file($itemFile),
+    'readable' => is_readable($itemFile),
+    'bytes' => is_file($itemFile) ? (int)filesize($itemFile) : 0,
+    'records' => count($itemData['items']),
+    'error' => $itemLoadError
+];
 $config = readJsonFile($configFile, $config);
 $game = $config['game'] ?? [];
 $world = $config['world'] ?? [];
@@ -186,11 +215,13 @@ $world = $config['world'] ?? [];
 
 <section class="panel" data-panel="characters"><div class="section-heading"><div><h2>Player Characters</h2><p>Each character combines one playable race and one player class, with individual progression and starting minion groups.</p></div><button type="button" class="add-button" id="add-character">＋ Add Character</button></div><form method="post" class="data-form" data-kind="characters"><input type="hidden" name="csrf" value="<?=h($csrf)?>"><input type="hidden" name="action" value="characters"><input type="hidden" name="payload"><div id="character-list" class="card-list"></div><div class="form-actions sticky-actions"><span>Choose one active test character. Character records are saved separately from class templates.</span><button type="submit">Save Characters</button></div></form></section>
 <section class="panel" data-panel="items">
+<?php if ($itemLoadError !== '' || count($itemData['items']) === 0): ?><div class="message error" role="alert"><?=h($itemLoadError !== '' ? $itemLoadError : 'The server-loaded catalog contains zero records. File: ' . $itemFile . ' | Bytes: ' . (string)$itemDataSource['bytes'])?></div><?php endif; ?>
 <div class="section-heading"><div><h2>Item Catalog</h2><p>Manage outfits now, with weapons, armor, accessories, and other gear supported by the same catalog.</p></div><button type="button" class="add-button" id="add-item">＋ Add Item</button></div>
 <form method="post" class="items-form" id="items-form"><input type="hidden" name="csrf" value="<?=h($csrf)?>"><input type="hidden" name="action" value="save-item"><input type="hidden" name="itemId"><input type="hidden" name="payload">
 <div class="items-toolbar"><label class="field">Search items<input type="search" id="item-search" placeholder="Search name, type, or description"></label><label class="field">Category<select id="item-category"><option value="">All Items</option><option value="outfit">Outfits</option><option value="weapon">Weapons</option><option value="armor">Armor</option><option value="accessory">Accessories</option><option value="gear">Other Gear</option></select></label></div>
 <div id="items-list" class="items-list"></div></form></section>
 <script type="application/json" id="items-data"><?=json_encode($itemData, JSON_HEX_TAG|JSON_HEX_AMP|JSON_HEX_APOS|JSON_HEX_QUOT)?></script>
+<script type="application/json" id="items-source-data"><?=json_encode($itemDataSource, JSON_HEX_TAG|JSON_HEX_AMP|JSON_HEX_APOS|JSON_HEX_QUOT)?></script>
 <script type="application/json" id="character-data"><?=json_encode($characterData, JSON_HEX_TAG|JSON_HEX_AMP|JSON_HEX_APOS|JSON_HEX_QUOT)?></script>
 <script type="application/json" id="minion-data"><?=json_encode($minionData, JSON_HEX_TAG|JSON_HEX_AMP|JSON_HEX_APOS|JSON_HEX_QUOT)?></script>
 <script type="application/json" id="title-data"><?=json_encode($titleData, JSON_HEX_TAG|JSON_HEX_AMP|JSON_HEX_APOS|JSON_HEX_QUOT)?></script>
