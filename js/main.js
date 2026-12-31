@@ -1209,23 +1209,25 @@ async function buildWorldChunk(cx, cz) {
                 worldHash(gx, gz, WORLD.seed + 604) *
                 (0.75 + exposure * 1.25);
 
-            object.position.set(
-                x,
-                terrainHeight(wx, wz) + 0.25,
-                z
-            );
-
-            object.rotation.set(
-                worldHash(gx, gz, WORLD.seed + 605) * 0.7,
-                worldHash(gx, gz, WORLD.seed + 606) * Math.PI * 2,
-                worldHash(gx, gz, WORLD.seed + 607) * 0.7
-            );
-
             const rockVariant = 1 + Math.floor(
                 worldHash(gx, gz, WORLD.seed + 608) * 3
             );
             const rockModelScale = scale * 0.55;
-            object.position.y += 0.12 * rockModelScale;
+
+            // Rock source meshes are authored with a near-ground pivot and
+            // tall vertical profiles. Keep them upright so random tilt does
+            // not lift their lower surfaces clear of the terrain.
+            object.position.set(
+                x,
+                terrainHeight(wx, wz) + 0.15 * rockModelScale,
+                z
+            );
+
+            object.rotation.set(
+                0,
+                worldHash(gx, gz, WORLD.seed + 606) * Math.PI * 2,
+                0
+            );
             object.scale.set(
                 natureAssets ? rockModelScale : scale,
                 natureAssets
