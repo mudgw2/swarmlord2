@@ -4625,21 +4625,35 @@ async function applyEquippedOutfit() {
             const fittedSkinIndex = fittedGeometry.getAttribute("skinIndex");
             const jointArray = fittedSkinIndex.array;
             const jointStride = fittedSkinIndex.itemSize;
-            const sourceToTargetJoints = sourceSkeleton.bones.map(sourceBone => {
-                const targetIndex = targetJointIndices.get(sourceBone.name);
-                if (targetIndex === undefined) {
-                    throw new Error("The live player rig is missing fitted outfit bone: " + sourceBone.name);
-                }
-                return targetIndex;
-            });
+            const sourceToTargetJoints = sourceSkeleton.bones.map(sourceBone =>
+                targetJointIndices.get(sourceBone.name) ?? -1
+            );
 
-            for (let index = 0; index < fittedSkinIndex.count * jointStride; index++) {
-                const sourceIndex = Number(jointArray[index]) || 0;
-                const targetIndex = sourceToTargetJoints[sourceIndex];
-                if (targetIndex === undefined) {
-                    throw new Error("The fitted outfit references an invalid joint index.");
+            // GLTF exports can include helper/root bones that are present in
+            // the exported armature but absent from the live body skin. Only
+            // require a target equivalent when a vertex actually gives that
+            // source joint a non-zero influence.
+            for (let vertex = 0; vertex < fittedSkinIndex.count; vertex++) {
+                for (let slot = 0; slot < jointStride; slot++) {
+                    const attributeIndex = vertex * jointStride + slot;
+                    const sourceIndex = Number(jointArray[attributeIndex]) || 0;
+                    const sourceBone = sourceSkeleton.bones[sourceIndex];
+                    if (!sourceBone) {
+                        throw new Error("The fitted outfit references an invalid source joint index: " + sourceIndex);
+                    }
+
+                    const targetIndex = sourceToTargetJoints[sourceIndex];
+                    const influence = Number(skinWeight.array[attributeIndex]) || 0;
+                    if (targetIndex < 0 && influence > 1e-8) {
+                        throw new Error(
+                            "The live player rig is missing a weighted outfit bone: " + sourceBone.name
+                        );
+                    }
+
+                    // A zero-weight slot has no effect on deformation. Map it
+                    // to a valid target joint so every skinIndex remains valid.
+                    jointArray[attributeIndex] = targetIndex >= 0 ? targetIndex : 0;
                 }
-                jointArray[index] = targetIndex;
             }
 
             fittedSkinIndex.needsUpdate = true;
