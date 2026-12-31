@@ -264,6 +264,15 @@ if(form){
    const variationActions=$('div','item-stats-actions'),addVariation=$('button','item-stat-add','＋ Add Variation');addVariation.type='button';
    addVariation.addEventListener('click',()=>{variations.push({id:'variation-'+Date.now(),name:'New Variation',appearance:{},stats:[],characteristics:[]});item.variations=variations;render();const panel=list.querySelector('[data-item-index="'+index+'"] .item-variations');if(panel)panel.open=true;});
    variationActions.append(addVariation);variationsBody.append(variationsList,variationActions);variationsPanel.append(variationsBody);card.append(variationsPanel);
+   const saveActions=$('div','item-save-actions'),saveItem=$('button','item-save-button','Save Item');
+   saveItem.type='button';
+   saveItem.addEventListener('click',()=>{
+    form.querySelector('[name=action]').value='save-item';
+    form.querySelector('[name=itemId]').value=String(items[index].id||'');
+    form.dataset.pendingSaveIndex=String(index);
+    form.requestSubmit();
+   });
+   saveActions.append(saveItem);card.append(saveActions);
    list.append(card);
    previewObserver.observe(preview);
    card.addEventListener('toggle',()=>{if(card.open){if(preview.getBoundingClientRect().bottom>=0&&preview.getBoundingClientRect().top<=window.innerHeight)loadPreview(preview,appearance);}else disposePreview(preview);});
@@ -302,7 +311,15 @@ if(form){
    });
    items[originalIndex]=updated;
   });
-  form.querySelector('[name=payload]').value=JSON.stringify({schemaVersion:2,items});
+  const pendingIndex=form.dataset.pendingSaveIndex;
+  if(pendingIndex!==undefined){
+   const itemIndex=Number(pendingIndex);
+   form.querySelector('[name=payload]').value=JSON.stringify({item:items[itemIndex]});
+   delete form.dataset.pendingSaveIndex;
+  }else{
+   event.preventDefault();
+   return;
+  }
  });
  render();
 }
