@@ -168,15 +168,11 @@ def vertex_adjacency(mesh):
 
 
 def fit_mesh(mesh, tree, gap, reach, steps):
-    # Work on baked target-rig-local rest geometry. Each correction uses the
-    # closest local body face plus a ray-parity inside/outside classification.
+    # First correct actual body intersections in target-rig-local rest space.
     base = [vertex.co.copy() for vertex in mesh.data.vertices]
     points = [point.copy() for point in base]
     touched = set()
 
-    # Do not average displacement vectors across anatomical boundaries:
-    # that was smoothing corrections back through the body at knees, feet,
-    # and armpits. Re-evaluate contacts after every correction instead.
     for _step in range(steps):
         changed = 0
         for index, point in enumerate(points):
@@ -193,7 +189,56 @@ def fit_mesh(mesh, tree, gap, reach, steps):
         if changed == 0:
             break
 
-    # Final independent clearance passes; no smoothing is applied afterward.
+    # Smooth the displacement field over garment topology, not the garment
+    # vertices themselves. This lets neighboring fabric follow a correction
+    # without averaging the original garment shape or changing its topology.
+    # Boots are deliberately excluded because their fit was visually successful.
+    name = mesh.name.lower()
+    if "arms" in name:
+        smoothing_iterations, smoothing_factor = 8, 0.30
+    elif "body" in name:
+        smoothing_iterations, smoothing_factor = 8, 0.28
+    elif "legs" in name:
+        smoothing_iterations, smoothing_factor = 10, 0.32
+    else:
+        smoothing_iterations, smoothing_factor = 0, 0.0
+
+    if smoothing_iterations:
+        adjacency = vertex_adjacency(mesh)
+        displacement = [points[i] - base[i] for i in range(len(points))]
+        for _iteration in range(smoothing_iterations):
+            smoothed = []
+            for index, neighbors in enumerate(adjacency):
+                if not neighbors:
+                    smoothed.append(displacement[index].copy())
+                    continue
+                average = Vector((0.0, 0.0, 0.0))
+                for neighbor in neighbors:
+                    average += displacement[neighbor]
+                average /= len(neighbors)
+                smoothed.append(displacement[index].lerp(average, smoothing_factor))
+            displacement = smoothed
+        points = [base[i] + displacement[i] for i in range(len(base))]
+
+        # Re-project any intersections introduced by displacement smoothing.
+        # This final pass is intentionally unsmoothed so clearance wins over
+        # a small local crease at a genuine body intersection.
+        for _step in range(min(steps, 12)):
+            changed = 0
+            for index, point in enumerate(points):
+                hit = contact(tree, point, reach)
+                if hit is None:
+                    continue
+                _location, normal, signed_depth, distance, inside = hit
+                if inside or signed_depth < gap:
+                    amount = (distance + gap) if inside else (gap - signed_depth)
+                    if amount > 0:
+                        point += normal * amount
+                        touched.add(index)
+                        changed += 1
+            if changed == 0:
+                break
+
     unresolved = 0
     max_penetration = 0.0
     max_shift = 0.0
@@ -205,7 +250,8 @@ def fit_mesh(mesh, tree, gap, reach, steps):
             _location, _normal, signed_depth, distance, inside = hit
             violation = (distance + gap) if inside else max(0.0, gap - signed_depth)
             max_penetration = max(max_penetration, violation)
-            if inside or signed_depth < gap:
+            # Ignore floating-point residue below 0.01 mm.
+            if violation > 1e-5:
                 unresolved += 1
         delta = (point - base[index]).length
         if delta > 1e-8:
@@ -223,8 +269,10 @@ def fit_mesh(mesh, tree, gap, reach, steps):
         "maximum_remaining_penetration_or_clearance_deficit": round(max_penetration, 7),
         "maximum_displacement": round(max_shift, 7),
         "average_displacement": round(total_shift / max(len(points), 1), 7),
+        "displacement_smoothing_iterations": smoothing_iterations,
+        "displacement_smoothing_factor": smoothing_factor,
         "topology_preserved": True,
-        "vertex_groups_and_weights_preserved": True,
+        "vertex_groups_and_weights_preserved": True
     }
 
 def main():
@@ -378,7 +426,8 @@ def main():
             "The output contains the fitted outfit and target skeleton, not a duplicate body mesh.",
             "The fit is performed in target armature-local rest-pose space.",
             "Penetration classification uses three-ray majority parity against the target body BVH.",
-            "No cross-vertex displacement smoothing is applied; unresolved contacts are reported per mesh.",
+            "Garment displacement is smoothed over mesh adjacency for arms, torso, and legs; boots are left unsmoothed.",
+            "Final collision projection follows smoothing; unresolved contacts below 0.01 mm are ignored."
             "Review the generated GLB in neutral pose and representative animations before production use.",
             "The source and target assets are never overwritten.",
         ],
