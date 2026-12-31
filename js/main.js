@@ -3074,7 +3074,7 @@ canvas.addEventListener("pointerdown", event => {
         openMinionCommandWheel(event);
         return;
     }
-    if (event.button !== 0 || commandWheel && !commandWheel.hidden) return;
+    if (event.button !== 0 || commandWheel && !commandWheel.hidden || !equippedWeaponRoot) return;
     const target = pickWildlifeTarget(event.clientX, event.clientY);
     if (!target) return;
     playerAttackTarget = target;
