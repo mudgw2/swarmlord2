@@ -10,7 +10,8 @@
       "description": "Male peasant outfit master asset.",
       "masterSource": "public/assets/models/outfits/Modular Character Outfits - Fantasy[Standard]/Exports/glTF (Godot-Unreal)/Outfits/Male_Peasant.gltf",
       "runtimeModel": "",
-      "active": true
+      "active": true,
+      "showUpperBodyOnly": true
     },
     {
       "id": "outfit-peasant-female",
@@ -21,7 +22,8 @@
       "description": "Female peasant outfit master asset.",
       "masterSource": "public/assets/models/outfits/Modular Character Outfits - Fantasy[Standard]/Exports/glTF (Godot-Unreal)/Outfits/Female_Peasant.gltf",
       "runtimeModel": "",
-      "active": true
+      "active": true,
+      "showUpperBodyOnly": false
     },
     {
       "id": "outfit-ranger-male",
@@ -32,7 +34,8 @@
       "description": "Male ranger outfit master asset.",
       "masterSource": "public/assets/models/outfits/Modular Character Outfits - Fantasy[Standard]/Exports/glTF (Godot-Unreal)/Outfits/Male_Ranger.gltf",
       "runtimeModel": "",
-      "active": true
+      "active": true,
+      "showUpperBodyOnly": false
     },
     {
       "id": "outfit-ranger-female",
@@ -43,7 +46,8 @@
       "description": "Female ranger outfit master asset.",
       "masterSource": "public/assets/models/outfits/Modular Character Outfits - Fantasy[Standard]/Exports/glTF (Godot-Unreal)/Outfits/Female_Ranger.gltf",
       "runtimeModel": "",
-      "active": true
+      "active": true,
+      "showUpperBodyOnly": false
     },
     {
       "id": "item-armor-black",
