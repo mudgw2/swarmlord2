@@ -19,6 +19,21 @@ import { createAudioManager } from "./audio/AudioManager.js";
 const gameAudio = createAudioManager();
 window.gameAudio = gameAudio;
 
+const BACKGROUND_MUSIC_KEY = "ancient-requiem";
+gameAudio.register(
+    BACKGROUND_MUSIC_KEY,
+    "/storage/Ancient%20Requiem%20(320%20kbps).mp3",
+    { channel: "music", loop: true, preload: true, html5: true }
+);
+let backgroundMusicStarted = false;
+function startBackgroundMusic() {
+    if (backgroundMusicStarted) return;
+    backgroundMusicStarted = true;
+    gameAudio.playMusic(BACKGROUND_MUSIC_KEY, { fadeMs: 1800 });
+}
+window.addEventListener("pointerdown", startBackgroundMusic, { once: true, capture: true });
+window.addEventListener("keydown", startBackgroundMusic, { once: true, capture: true });
+
 /* =========================================================
    SWARMLORD II
    Main game client
@@ -4164,8 +4179,30 @@ document.getElementById("menu-character")?.addEventListener("click", () => {
 
 document.getElementById("menu-settings")?.addEventListener("click", () => {
     const panel = document.getElementById("menu-subpanel");
-    panel.innerHTML = "<strong>Game Settings</strong><label>Show performance HUD <input type='checkbox' checked></label><label>Camera smoothing <input type='checkbox' checked></label><p>Additional graphics and audio controls will be added as those systems are introduced.</p>";
+    panel.innerHTML = "<strong>Game Settings</strong><label>Show performance HUD <input type='checkbox' checked></label><label>Camera smoothing <input type='checkbox' checked></label>";
     panel.classList.remove("hidden");
+});
+
+document.getElementById("menu-audio")?.addEventListener("click", () => {
+    const panel = document.getElementById("menu-subpanel");
+    const volume = gameAudio.getSettings().music;
+    const percent = Math.round(volume * 100);
+    panel.innerHTML =
+        "<strong>Audio Controls</strong>" +
+        "<div class='menu-audio-control'>" +
+            "<label for='menu-music-volume'><span>Background Music</span><output id='menu-music-value' class='menu-audio-value'>" + (percent === 0 ? "Off" : percent + "%") + "</output></label>" +
+            "<input id='menu-music-volume' type='range' min='0' max='100' step='1' value='" + percent + "' aria-label='Background music volume'>" +
+            "<p class='menu-audio-description'>Set the music level to 0% to turn background music off.</p>" +
+        "</div>";
+    panel.classList.remove("hidden");
+
+    const slider = panel.querySelector("#menu-music-volume");
+    const value = panel.querySelector("#menu-music-value");
+    slider?.addEventListener("input", () => {
+        const next = Math.max(0, Math.min(100, Number(slider.value) || 0));
+        gameAudio.setChannelVolume("music", next / 100);
+        if (value) value.textContent = next === 0 ? "Off" : next + "%";
+    });
 });
 document.getElementById("menu-keybindings")?.addEventListener("click", () => {
     const panel = document.getElementById("menu-subpanel");
