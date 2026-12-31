@@ -2208,6 +2208,9 @@ let playerVisualRoot = null;
 let playerModelRoot = null;
 let equippedOutfitMeshes = [];
 let equippedOutfitHiddenMeshes = [];
+let equippedOutfitAnimationMixer = null;
+let equippedOutfitAnimationActions = new Map();
+let activeEquippedOutfitAction = null;
 let peasantOutfitLoadPromise = null;
 
 const PLAYER_MODEL_PATHS = {
@@ -2449,6 +2452,7 @@ function playPlayerAnimation(name, options = {}) {
     action.fadeIn(options.fade ?? 0.16).play();
     activePlayerAction?.fadeOut(options.fade ?? 0.16);
     activePlayerAction = action;
+    playEquippedOutfitAnimation(name, options);
     return true;
 }
 
@@ -2515,7 +2519,11 @@ function updatePlayerAnimation(delta) {
         }
     }
 
+    if (activeEquippedOutfitAction && activePlayerAction) {
+        activeEquippedOutfitAction.timeScale = activePlayerAction.timeScale;
+    }
     playerAnimationMixer.update(delta);
+    equippedOutfitAnimationMixer?.update(delta);
 }
 
 player.position.set(0, terrainHeight(0, 0), 0);
@@ -4514,6 +4522,28 @@ function ensurePeasantOutfitInventory(character) {
     return true;
 }
 
+function playEquippedOutfitAnimation(name, options = {}) {
+    const action = equippedOutfitAnimationActions.get(name);
+    if (!action) return false;
+    if (action === activeEquippedOutfitAction && !options.restart) return true;
+
+    action.reset();
+    action.enabled = true;
+    action.setEffectiveTimeScale(1);
+    action.setEffectiveWeight(1);
+    if (options.once) {
+        action.setLoop(THREE.LoopOnce, 1);
+        action.clampWhenFinished = true;
+    } else {
+        action.setLoop(THREE.LoopRepeat, Infinity);
+        action.clampWhenFinished = false;
+    }
+    action.fadeIn(options.fade ?? 0.16).play();
+    activeEquippedOutfitAction?.fadeOut(options.fade ?? 0.16);
+    activeEquippedOutfitAction = action;
+    return true;
+}
+
 async function applyEquippedOutfit() {
     const outfit = activeCharacter?.equipment?.outfit;
     if (!outfit || getOutfitModelKey(outfit) !== "peasant-outfit" || !playerModelRoot) return;
@@ -4538,19 +4568,16 @@ async function applyEquippedOutfit() {
         if (!targetRoot || targetRoot !== playerModelRoot ||
             activeCharacter?.equipment?.outfit !== outfit) return;
 
-        // Use the supplied Quaternius outfit exactly as authored. Do not
-        // rebind its skeleton, remap weights, alter transforms, scale it,
-        // or move its geometry. The source and Elf models share the same
-        // character origin, so the original outfit scene is attached intact.
         removeEquippedOutfit();
 
+        // Keep the Elf's authored modular rig and its separate head/horns.
+        // Hide only the Elf body; the original Peasant GLB supplies the
+        // clothed torso, arms, legs and feet with its own authored skinning.
         const hiddenMeshes = [];
         targetRoot.traverse(object => {
             if (!object.isSkinnedMesh) return;
             const name = String(object.name || "").toLowerCase();
-            // Keep the Elf head and any separately authored arm meshes.
-            // The Peasant outfit supplies the replacement clothed body.
-            if (name.includes("body") && !name.includes("head") && !name.includes("arm")) {
+            if (name.includes("body") && !name.includes("head") && !name.includes("horn") && !name.includes("arm")) {
                 hiddenMeshes.push({ mesh: object, visible: object.visible });
                 object.visible = false;
             }
@@ -4565,10 +4592,30 @@ async function applyEquippedOutfit() {
         equippedOutfitMeshes = [outfitScene];
         equippedOutfitHiddenMeshes = hiddenMeshes;
 
-        console.info("Original Male Peasant outfit attached without modification.", {
-            meshes: ["Male_Peasant_Arms", "Male_Peasant_Body", "Male_Peasant_Feet", "Male_Peasant_Legs"],
-            elfBodyHidden: hiddenMeshes.length,
-            elfHeadAndArmsPreserved: true
+        // Animate the outfit's own original skeleton with the same animation
+        // clips. No mesh geometry, weights, bind matrices or authored
+        // transforms are changed or rebound to the Elf skeleton.
+        equippedOutfitAnimationMixer = new THREE.AnimationMixer(outfitScene);
+        equippedOutfitAnimationActions = new Map();
+        for (const clip of playerAnimationLibrary?.animations || []) {
+            equippedOutfitAnimationActions.set(clip.name, equippedOutfitAnimationMixer.clipAction(clip));
+        }
+        activeEquippedOutfitAction = null;
+        if (activePlayerAction) {
+            const currentName = activePlayerAction.getClip().name;
+            playEquippedOutfitAnimation(currentName, { restart: true });
+            if (activeEquippedOutfitAction) {
+                activeEquippedOutfitAction.time = activePlayerAction.time;
+                activeEquippedOutfitAction.timeScale = activePlayerAction.timeScale;
+            }
+        }
+
+        console.info("Original Male Peasant outfit equipped on Elf Male Modular.", {
+            source: "../public/assets/models/outfits/Elf_Male_Peasant_Master.glb",
+            character: "../public/assets/models/races/Elf_Male_Modular.glb",
+            hiddenElfMeshes: hiddenMeshes.map(entry => entry.mesh.name),
+            preservedElfMeshes: ["Elf_Male_Head", "Elf_Male_Horns"],
+            outfitRigAnimated: equippedOutfitAnimationActions.size > 0
         });
     } catch (error) {
         console.error("Could not equip original Peasant Outfit.", error);
@@ -4577,6 +4624,16 @@ async function applyEquippedOutfit() {
 }
 
 function removeEquippedOutfit() {
+    if (equippedOutfitAnimationMixer) {
+        equippedOutfitAnimationMixer.stopAllAction();
+        if (equippedOutfitMeshes[0]) {
+            equippedOutfitAnimationMixer.uncacheRoot(equippedOutfitMeshes[0]);
+        }
+    }
+    equippedOutfitAnimationMixer = null;
+    equippedOutfitAnimationActions.clear();
+    activeEquippedOutfitAction = null;
+
     for (const object of equippedOutfitMeshes) object.parent?.remove(object);
     equippedOutfitMeshes = [];
 
