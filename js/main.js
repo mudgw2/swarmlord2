@@ -5099,8 +5099,18 @@ function capturePlayerAndGear() {
     };
 }
 
+let playerGearCaptureInProgress = false;
+
 async function copyPlayerGearCapture() {
     const button = document.getElementById("player-gear-capture-button");
+    if (playerGearCaptureInProgress) return null;
+
+    playerGearCaptureInProgress = true;
+    if (button) {
+        button.disabled = true;
+        button.textContent = "CAPTURING…";
+    }
+
     try {
         const report = capturePlayerAndGear();
         if (!report) return null;
@@ -5121,26 +5131,26 @@ async function copyPlayerGearCapture() {
             if (!copied) throw new Error("Clipboard copy was denied by the browser.");
         }
 
-        console.info("SwarmLord II player and equipped gear capture copied to clipboard.", report);
         if (button) {
             button.textContent = "COPIED ✓";
             button.title = "Player and equipped gear diagnostics copied (" + json.length + " characters)";
         }
         return report;
     } catch (error) {
-        console.warn("Could not copy player and equipped gear capture.", error);
         if (button) {
             button.textContent = "COPY FAILED";
             button.title = "Clipboard access failed. Check browser permissions.";
         }
         return null;
     } finally {
-        if (button) {
-            setTimeout(() => {
+        setTimeout(() => {
+            playerGearCaptureInProgress = false;
+            if (button) {
+                button.disabled = false;
                 button.textContent = "CAPTURE CHARACTER + GEAR";
                 button.title = "Copy player, skeleton, skinning and equipped gear diagnostics to clipboard";
-            }, 2200);
-        }
+            }
+        }, 2200);
     }
 }
 
