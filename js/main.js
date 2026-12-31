@@ -3892,14 +3892,26 @@ document.getElementById("menu-character")?.addEventListener("click", () => {
             startingSkills: Array.isArray(role.startingSkills) ? [...role.startingSkills] : [],
             createdAt: new Date().toISOString()
         };
-        try {
-            localStorage.setItem("swarmlord2.playerCharacter", JSON.stringify(character));
-            error.textContent = "Character saved. Reloading the world…";
+        const saveButton = document.getElementById("creator-save");
+        saveButton.disabled = true;
+        error.textContent = "Saving character to the server…";
+        fetch(new URL("../api/characters.php", import.meta.url), {
+            method: "POST",
+            headers: { "Content-Type": "application/json" },
+            cache: "no-store",
+            body: JSON.stringify({ action: "create", character })
+        }).then(async response => {
+            const result = await response.json().catch(() => ({}));
+            if (!response.ok || !result.success) {
+                throw new Error(result.error || "Server rejected the character.");
+            }
+            error.textContent = "Character saved to the shared database. Loading the world…";
             window.location.reload();
-        } catch (saveError) {
-            error.textContent = "Could not save this character in browser storage.";
-            console.error("Character save failed.", saveError);
-        }
+        }).catch(saveError => {
+            saveButton.disabled = false;
+            error.textContent = saveError.message || "Could not save this character to the server.";
+            console.error("Server character creation failed.", saveError);
+        });
     });
 });
 
@@ -5321,16 +5333,12 @@ async function initializeGame() {
         if (classesResponse.ok) playerClasses = await classesResponse.json();
         if (racesResponse.ok) playerRaces = await racesResponse.json();
 
-        const savedCharacter = (() => {
-            try { return JSON.parse(localStorage.getItem("swarmlord2.playerCharacter") || "null"); }
-            catch { return null; }
-        })();
-        const savedRaceValid = savedCharacter && (playerRaces.races || []).some(race => race.id === savedCharacter.raceId);
-        const savedClassValid = savedCharacter && (playerClasses.classes || []).some(item => item.id === savedCharacter.classId);
-        activeCharacter = savedRaceValid && savedClassValid
-            ? savedCharacter
-            : (characterData.characters || []).find(character => character.id === characterData.activeCharacterId)
-                || (characterData.characters || [])[0] || null;
+        // The server character database is the single source of truth.
+        // Browser storage must never replace the administrator-selected record.
+        const serverCharacters = Array.isArray(characterData.characters) ? characterData.characters : [];
+        activeCharacter = serverCharacters.find(character => character.id === characterData.activeCharacterId)
+            || serverCharacters[0]
+            || null;
         if (activeCharacter && !String(activeCharacter.id || "").startsWith("player-")) {
             try {
                 const progress = JSON.parse(localStorage.getItem("swarmlord2.characterProgress." + activeCharacter.id) || "null");
@@ -5347,39 +5355,9 @@ async function initializeGame() {
                     if (typeof progress.specializationId === "string" && progress.specializationId) {
                         activeCharacter.specializationId = progress.specializationId;
                     }
-                    if (Array.isArray(progress.inventory)) activeCharacter.inventory = progress.inventory;
-                    if (progress.equipment && typeof progress.equipment === "object") activeCharacter.equipment = { ...progress.equipment };
-                    for (const key of ["maxHp", "hp", "attack", "defense", "speed"]) {
-                        const value = progress.stats?.[key];
-                        if (value !== null && value !== undefined && value !== "" && Number.isFinite(Number(value))) {
-                            activeCharacter.stats[key] = Number(value);
-                        }
-                    }
-
-                    // Admin character data is authoritative when its maximum mana
-                    // has changed. This prevents stale browser progress (often 0)
-                    // from overwriting a newly assigned admin value.
-                    const characterMaxMana = activeCharacter.stats.maxMana;
-                    const progressMaxMana = progress.stats?.maxMana;
-                    const hasCharacterMaxMana = characterMaxMana !== null
-                        && characterMaxMana !== undefined
-                        && characterMaxMana !== ""
-                        && Number.isFinite(Number(characterMaxMana));
-                    const hasProgressMaxMana = progressMaxMana !== null
-                        && progressMaxMana !== undefined
-                        && progressMaxMana !== ""
-                        && Number.isFinite(Number(progressMaxMana));
-                    const maxManaMatches = hasCharacterMaxMana
-                        && hasProgressMaxMana
-                        && Number(characterMaxMana) === Number(progressMaxMana);
-
-                    if (hasProgressMaxMana && (!hasCharacterMaxMana || maxManaMatches)) {
-                        activeCharacter.stats.maxMana = Math.max(0, Number(progressMaxMana));
-                        const savedMana = progress.stats?.mana;
-                        if (savedMana !== null && savedMana !== undefined && savedMana !== "" && Number.isFinite(Number(savedMana))) {
-                            activeCharacter.stats.mana = Math.max(0, Number(savedMana));
-                        }
-                    }
+                    // Inventory, equipment and administrator-defined stats always
+                    // come from data/characters.json. Browser storage is limited
+                    // to progression-only fields until server-side progression exists.
                 }
             } catch (error) {
                 console.warn("Saved character progression could not be restored.", error);
