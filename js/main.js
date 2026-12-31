@@ -2059,7 +2059,7 @@ function getVisibleWorldBounds() {
     // The camera looks diagonally down at the player. Expand the view-plane
     // diagonal to cover its full ground projection and terrain height changes.
     const viewRadius = Math.hypot(halfWidth, halfHeight) * 2.25;
-    const safetyMargin = WORLD.chunkSize * 5;
+    const safetyMargin = WORLD.chunkSize * 1.25;
     const radius = viewRadius + safetyMargin;
 
     return {
@@ -5231,12 +5231,17 @@ async function captureScenePerformance() {
     });
 
     const lodCounts = { lod0: 0, lod1: 0, lod2: 0, unknown: 0 };
-    const nature = { chunks: 0, visibleChunks: 0, batches: 0, instances: 0, treeInstances: 0, grassVisibleChunks: 0 };
+    const nature = { chunks: 0, visibleChunks: 0, batches: 0, instances: 0, treeInstances: 0, grassVisibleChunks: 0, wildlifeChunks: 0, wildlifeAnimals: 0 };
     const treeIds = new Set(["CommonTree_1", "DeadTree_1", "TwistedTree_1"]);
     for (const chunk of WORLD.chunks.values()) {
         nature.chunks++;
         if (chunk.vegetationGroup?.visible) nature.visibleChunks++;
         if (chunk.grass?.visible) nature.grassVisibleChunks++;
+        if (chunk.wildlife) {
+            nature.wildlifeChunks++;
+            nature.wildlifeAnimals += (chunk.wildlife.deer?.records?.length || 0)
+                + (chunk.wildlife.rabbits?.records?.length || 0);
+        }
         if (!chunk.vegetationGroup?.visible) continue;
         for (const batch of chunk.natureBatches || []) {
             nature.batches++;
