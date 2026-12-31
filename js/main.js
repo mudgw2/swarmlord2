@@ -1214,15 +1214,6 @@ async function buildWorldChunk(cx, cz) {
             );
             const rockModelScale = scale * 0.55;
 
-            // Rock source meshes are authored with a near-ground pivot and
-            // tall vertical profiles. Keep them upright so random tilt does
-            // not lift their lower surfaces clear of the terrain.
-            object.position.set(
-                x,
-                terrainHeight(wx, wz) + 0.15 * rockModelScale,
-                z
-            );
-
             object.rotation.set(
                 0,
                 worldHash(gx, gz, WORLD.seed + 606) * Math.PI * 2,
@@ -1236,6 +1227,22 @@ async function buildWorldChunk(cx, cz) {
                 natureAssets
                     ? rockModelScale * (0.82 + geologyRoll * 0.20)
                     : scale * (0.8 + geologyRoll * 0.35)
+            );
+
+            // The GLTF rock origins are not at their lowest vertices. Use the
+            // loaded, transformed source geometry bounds and this instance's
+            // actual Y scale to place the lowest vertex on the terrain.
+            const rockParts = natureAssets
+                ? natureAssets.get("Rock_Medium_" + rockVariant)
+                : null;
+            const rockMinY = rockParts?.[0]?.geometry?.boundingBox?.min?.y ?? 0;
+            const groundOffset = natureAssets
+                ? -rockMinY * object.scale.y
+                : 0;
+            object.position.set(
+                x,
+                terrainHeight(wx, wz) + groundOffset,
+                z
             );
 
             object.updateMatrix();
