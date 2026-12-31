@@ -4557,6 +4557,10 @@ async function applyEquippedOutfit() {
     if (!outfit || getOutfitModelKey(outfit) !== "peasant-outfit" || !playerModelRoot) return;
 
     const selection = getPlayerModelSelection(activeCharacter);
+    if (selection.race !== "elf" || selection.gender !== "male") {
+        console.warn("The fitted Peasant outfit is currently available only for Elf Male.");
+        return;
+    }
 
     try {
         if (!peasantOutfitLoadPromise) {
