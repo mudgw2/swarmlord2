@@ -44,9 +44,18 @@ function loadPreview(host, initialAppearance={}){
   const oldest=activePreviewHosts.values().next().value;
   if(oldest)disposePreview(oldest);
  }
- const raw=host.dataset.previewPath;
+ const raw=(host.dataset.previewPath||'').trim();
  if(!raw){host.replaceChildren($('span','preview-empty','Model not generated'));return;}
- const url=raw.startsWith('/')?new URL(raw,document.baseURI).href:new URL('../'+raw,import.meta.url).href;
+ // Catalog paths are stored relative to the project root (public/...), not
+ // relative to the current admin page. Resolve them from the admin module's
+ // project root so every catalog entry uses the same URL convention.
+ const projectRoot=new URL('../',import.meta.url);
+ const cleanPath=raw.replace(/^\\.\\//,'').replace(/^\\/+/, '');
+ const url=/^(https?:)?\\/\\//i.test(raw)
+  ? raw
+  : raw.startsWith('/')
+   ? new URL(raw,document.baseURI).href
+   : new URL(cleanPath,projectRoot).href;
  const state={disposed:false,appearance:initialAppearance};
  previewStates.set(host,state);
  let renderer,scene,camera,model,drag=false,lastX=0,lastY=0;
@@ -91,12 +100,27 @@ function loadPreview(host, initialAppearance={}){
     return;
    }
    model=gltf.scene;state.model=model;scene.add(model);
-   const box=new THREE.Box3().setFromObject(model),size=box.getSize(new THREE.Vector3()),center=box.getCenter(new THREE.Vector3());
-   const max=Math.max(size.x,size.y,size.z)||1;
-   camera.position.set(center.x+max*1.8,center.y+max*.65,center.z+max*2.8);camera.lookAt(center);
-   camera.near=max/1000;camera.far=max*100;camera.updateProjectionMatrix();
+   // Normalize the view around the actual imported bounds. FBX-derived GLBs
+   // can have very different authored scales and origins from outfit masters.
+   const box=new THREE.Box3().setFromObject(model);
+   if(box.isEmpty()){
+    console.error('[Items] Loaded GLB contains no visible geometry:',url);
+    host.replaceChildren($('span','preview-error','Model contains no visible geometry'));
+    return;
+   }
+   const size=box.getSize(new THREE.Vector3());
+   const center=box.getCenter(new THREE.Vector3());
+   const sphere=box.getBoundingSphere(new THREE.Sphere());
+   const radius=Math.max(sphere.radius,0.01);
+   model.position.sub(center);
+   const distance=(radius/Math.sin(THREE.MathUtils.degToRad(camera.fov*.5)))*1.25;
+   camera.position.set(distance*.65,distance*.35,distance);
+   camera.near=Math.max(radius/1000,.001);
+   camera.far=Math.max(distance*20,radius*20);
+   camera.lookAt(0,0,0);
+   camera.updateProjectionMatrix();
    host.classList.add('preview-ready');applyAppearance(state.appearance);
-  },undefined,error=>{console.error('[Items] 3D preview failed:',url,error);if(!state.disposed&&host.isConnected)host.replaceChildren($('span','preview-error','Preview unavailable — check model path or file access'));});
+  },undefined,error=>{console.error('[Items] 3D preview failed:',url,error);if(!state.disposed&&host.isConnected)host.replaceChildren($('span','preview-error','Preview unavailable — model could not be loaded'));});
   const draw=()=>{if(state.disposed||!host.isConnected)return;state.raf=requestAnimationFrame(draw);if(model)renderer.render(scene,camera);};
   draw();
   state.resizeObserver=new ResizeObserver(()=>{
