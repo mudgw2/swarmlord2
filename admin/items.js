@@ -8,8 +8,7 @@ if(form){
  const field=(label,key,value,type='text',options=null)=>{
   const wrap=$('label','field',label); let input;
   if(options){input=$('select');options.forEach(([v,t])=>{const o=$('option','',t);o.value=v;input.append(o);});}
-  else input=$('input');
-  input.type=options?'text':type; if(!options) input.type=type;
+  else {input=$('input');input.type=type;}
   input.value=value??''; input.dataset.key=key; wrap.append(input); return wrap;
  };
  function render(){
