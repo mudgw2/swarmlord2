@@ -1180,6 +1180,9 @@ async function buildWorldChunk(cx, cz) {
     const rockMaxZ = Math.ceil((cz * size + half) / rockSpacing);
 
     let placedRocks = 0;
+    const rockGroundRaycaster = new THREE.Raycaster();
+    const rockGroundRayOrigin = new THREE.Vector3();
+    const rockGroundRayDirection = new THREE.Vector3(0, -1, 0);
 
     for (let gx = rockMinX; gx <= rockMaxX; gx++) {
         for (let gz = rockMinZ; gz <= rockMaxZ; gz++) {
@@ -1239,9 +1242,20 @@ async function buildWorldChunk(cx, cz) {
             const groundOffset = natureAssets
                 ? -rockMinY * object.scale.y
                 : 0;
+
+            // Sample the actual triangulated terrain mesh, not the continuous
+            // procedural height function. The rendered terrain lies between
+            // its grid vertices, so the procedural sample can sit above it.
+            rockGroundRayOrigin.set(x, 10000, z);
+            rockGroundRaycaster.set(rockGroundRayOrigin, rockGroundRayDirection);
+            const groundHit = rockGroundRaycaster.intersectObject(groundMesh, false)[0];
+            const groundSurfaceY = groundHit
+                ? groundHit.point.y
+                : terrainHeight(wx, wz);
+
             object.position.set(
                 x,
-                terrainHeight(wx, wz) + groundOffset,
+                groundSurfaceY + groundOffset,
                 z
             );
 
