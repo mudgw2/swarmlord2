@@ -189,3 +189,79 @@
 .item-variation-data .item-stat-row input{min-width:0}
 @media(max-width:900px){.item-editor-grid{grid-template-columns:repeat(2,minmax(0,1fr))}}
 @media(max-width:600px){.item-editor-grid{grid-template-columns:1fr}}
+
+
+/* Compact, collapsed item catalog with previews created only on demand. */
+.items-list{display:grid;gap:7px}
+.item-card{
+ display:block!important;
+ padding:0!important;
+ background:#151d17;
+ border-radius:5px;
+ overflow:hidden;
+}
+.item-card-head{
+ display:flex!important;
+ grid-column:auto!important;
+ grid-row:auto!important;
+ align-items:center;
+ justify-content:space-between;
+ gap:12px;
+ min-height:58px;
+ padding:10px 13px!important;
+ margin:0!important;
+ box-shadow:none!important;
+ cursor:pointer;
+ list-style:none;
+}
+.item-card-head::-webkit-details-marker{display:none}
+.item-card-head::before{
+ content:"＋";
+ flex:0 0 15px;
+ color:#c9ad70;
+ font-size:16px;
+}
+.item-card[open]>.item-card-head::before{content:"−"}
+.item-card-title{
+ display:flex;
+ flex:1;
+ min-width:0;
+ flex-direction:column;
+ gap:3px;
+}
+.item-card-title h3{
+ margin:0!important;
+ color:#ead8ad;
+ font-size:14px!important;
+ font-weight:600;
+}
+.item-summary-meta{
+ overflow:hidden;
+ color:#929d90;
+ font-size:10px;
+ line-height:1.4;
+ text-overflow:ellipsis;
+ white-space:nowrap;
+}
+.item-kind{font-size:10px}
+.item-actions{flex:0 0 auto}
+.item-card>.item-preview,
+.item-card>.item-content,
+.item-card>.item-editor-panel,
+.item-card>.item-stats,
+.item-card>.item-variations{
+ margin:0 13px 13px;
+}
+.item-preview{
+ min-height:190px;
+ max-height:300px;
+}
+.item-preview canvas{min-height:190px;max-height:300px}
+.item-card .field-grid{padding:0}
+.item-card .item-path{grid-column:span 2}
+.item-card details{margin:8px 13px 12px}
+@media(max-width:760px){
+ .item-card-head{padding:10px!important}
+ .item-card>.item-preview,.item-card>.item-content,.item-card>.item-editor-panel,.item-card>.item-stats,.item-card>.item-variations{margin-left:10px;margin-right:10px}
+ .item-card .item-path{grid-column:span 1}
+}
