@@ -35,7 +35,7 @@ def arguments():
     parser.add_argument("--report", default="reports/quaternius_build/Elf_Male_Peasant_fit.json")
     parser.add_argument("--gap", type=float, default=0.003)
     parser.add_argument("--depth", type=float, default=0.012)
-    parser.add_argument("--reach", type=float, default=0.03)
+    parser.add_argument("--reach", type=float, default=0.10)
     parser.add_argument("--steps", type=int, default=48)
     return parser.parse_args(argv)
 
@@ -164,7 +164,10 @@ def fit_mesh(mesh, tree, center, gap, depth, reach, steps):
             if hit is None:
                 continue
             _location, normal, signed_depth, _distance = hit
-            if signed_depth < -depth or signed_depth >= gap:
+            # Do not ignore deep penetrations. The previous depth cutoff
+            # skipped vertices already buried farther than --depth inside
+            # the body, which is exactly where the worst clipping occurs.
+            if signed_depth >= gap:
                 continue
             amount = gap - signed_depth
             shifts[index] += normal * amount
@@ -191,7 +194,7 @@ def fit_mesh(mesh, tree, center, gap, depth, reach, steps):
         hit = contact(tree, point, center, reach)
         if hit is not None:
             _location, normal, signed_depth, _distance = hit
-            if -depth <= signed_depth < gap:
+            if signed_depth < gap:
                 point += normal * (gap - signed_depth)
         delta = (point - original).length
         max_shift = max(max_shift, delta)
@@ -349,8 +352,10 @@ def main():
         "body_surface_vertices": body_vertex_count,
         "body_surface_polygons": body_polygon_count,
         "fit_options": {
-            "gap": args.gap, "depth": args.depth,
+            "gap": args.gap,
+            "legacy_depth_option_unused": args.depth,
             "reach": args.reach, "relax_steps": args.steps,
+            "deep_penetrations_corrected": True,
         },
         "outfit_meshes": records,
         "preservation": {
