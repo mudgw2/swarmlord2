@@ -2458,9 +2458,15 @@ async function loadPlayerModel() {
             playerAnimationActions.set(clip.name, playerAnimationMixer.clipAction(clip));
         }
 
-        playerAttackAnimationName = [...playerAnimationActions.keys()].find(name =>
-            /attack|melee|slash|swing|strike/i.test(name)
-        ) || null;
+        playerAttackAnimationName = [
+            "Sword_Attack",
+            "Punch_Cross",
+            "Punch_Jab"
+        ].find(name => playerAnimationActions.has(name))
+            || [...playerAnimationActions.keys()].find(name =>
+                /attack|melee|slash|swing|strike/i.test(name)
+            )
+            || null;
         if (!playerAttackAnimationName) {
             console.warn("No melee attack clip was found in the loaded animation library; weapon damage will still resolve while the left button is held.");
         }
@@ -2563,7 +2569,7 @@ function updatePlayerAnimation(delta) {
     } else if (playerJumpAnimationPhase === "land") {
         desiredName = "Jump_Land";
         oneShot = true;
-    } else if (playerAttackHeld && playerAttackTarget?.animal?.health > 0 && playerAttackAnimationName) {
+    } else if (playerAttackHeld && playerAttackAnimationName) {
         desiredName = playerAttackAnimationName;
     } else if (playerCrouchAnimationTransition && playerAnimationActions.has(playerCrouchAnimationTransition)) {
         desiredName = playerCrouchAnimationTransition;
@@ -3067,17 +3073,24 @@ commandWheel?.addEventListener("click", event => {
     const button = event.target.closest("[data-swarm-command]");
     if (button && !button.hidden) issueMinionCommand(button.dataset.swarmCommand);
 });
-canvas.addEventListener("contextmenu", event => event.preventDefault());
+// Capture the browser context-menu event before it reaches the canvas or
+// any overlay element. The entire game viewport owns right-click input.
+window.addEventListener("contextmenu", event => {
+    if (gameViewport.contains(event.target)) {
+        event.preventDefault();
+        event.stopPropagation();
+    }
+}, true);
 canvas.addEventListener("pointerdown", event => {
     if (event.button === 2) {
         event.preventDefault();
         openMinionCommandWheel(event);
         return;
     }
-    if (event.button !== 0 || commandWheel && !commandWheel.hidden || !equippedWeaponRoot) return;
-    const target = pickWildlifeTarget(event.clientX, event.clientY);
-    if (!target) return;
-    playerAttackTarget = target;
+    if (event.button !== 0 || (commandWheel && !commandWheel.hidden) || !equippedWeaponRoot) return;
+    // The weapon swing animation is triggered by the input itself, not by
+    // whether a damageable target happens to be under the pointer.
+    playerAttackTarget = pickWildlifeTarget(event.clientX, event.clientY);
     playerAttackHeld = true;
     playerAttackNextAt = 0;
     event.preventDefault();
