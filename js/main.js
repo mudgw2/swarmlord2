@@ -12,8 +12,12 @@ import { mountMinionPreview } from "./minion-preview.js";
 import { loadNatureModels } from "./nature-assets.js";
 import { createKeyboardManager } from "./input/KeyboardManager.js";
 import { createCameraRelativeMovement } from "./systems/PlayerMovement.js";
+import { createAudioManager } from "./audio/AudioManager.js";
 
 "use strict";
+
+const gameAudio = createAudioManager();
+window.gameAudio = gameAudio;
 
 /* =========================================================
    SWARMLORD II
