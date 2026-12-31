@@ -4584,7 +4584,7 @@ async function getOutfitCatalogDefinition(outfit, selection) {
         if (exact) return exact;
     }
 
-    const normalize = value => String(value || "").toLowerCase().replace(/[_-]+/g, " ").replace(/\\s+/g, " ").trim();
+    const normalize = value => String(value || "").toLowerCase().replace(/[_-]+/g, " ").replace(/\s+/g, " ").trim();
     const name = normalize(getInventoryItemName(outfit));
     const matches = items.filter(item =>
         item.category === "outfit" && normalize(item.name) === name
@@ -4720,7 +4720,7 @@ async function applyEquippedOutfit() {
 
         removeEquippedOutfit();
 
-        const outfitScene = outfitAsset.scene.clone(true);
+        const outfitScene = outfitAsset.scene;
         outfitScene.name = "Equipped_Male_Peasant_Master";
         outfitScene.userData.swarmlordEquippedOutfit = true;
         targetRoot.add(outfitScene);
