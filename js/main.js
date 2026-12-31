@@ -4588,12 +4588,6 @@ async function applyEquippedOutfit() {
             throw new Error("The player body skinning skeleton could not be found.");
         }
 
-        const targetInverseByName = new Map();
-        targetBodyMesh.skeleton.bones.forEach((bone, index) => {
-            const inverse = targetBodyMesh.skeleton.boneInverses[index];
-            if (bone && inverse) targetInverseByName.set(bone.name, inverse);
-        });
-
         outfitAsset.scene.updateMatrixWorld(true);
         targetRoot.updateMatrixWorld(true);
 
@@ -4604,33 +4598,27 @@ async function applyEquippedOutfit() {
             if (!sourceMesh.isSkinnedMesh || !/^Male_Peasant_(Arms|Body|Feet|Legs)$/i.test(sourceMesh.name)) return;
 
             const bones = [];
-            const boneInverses = [];
+            const boneInverses = sourceMesh.skeleton.boneInverses.map(inverse => inverse.clone());
 
             for (const sourceBone of sourceMesh.skeleton.bones) {
                 const targetBone = targetBones.get(sourceBone.name);
-                const targetInverse = targetInverseByName.get(sourceBone.name);
 
-                if (!targetBone || !targetInverse) {
-                    throw new Error("The player body rig is missing bind data for bone: " + sourceBone.name);
+                if (!targetBone) {
+                    throw new Error("The player rig is missing a bone required by the baked outfit: " + sourceBone.name);
                 }
 
                 bones.push(targetBone);
-                boneInverses.push(targetInverse.clone());
             }
 
+            // The test GLB was baked offline against the Human_Male rig.
+            // Its outfit vertices, mesh bind matrices and inverse-bind
+            // matrices now describe the same target-rig space. Replacing
+            // those matrices with the live character body's matrices
+            // discards that bake and recreates the original bind mismatch.
+            // Reuse the baked outfit bind data; only substitute live bone
+            // objects so the garment follows the active character.
             const mesh = sourceMesh.clone(false);
             mesh.skeleton = new THREE.Skeleton(bones, boneInverses);
-
-            // The outfit GLB and player GLB use opposite bind-space yaw
-            // orientations. The capture showed the outfit inverse bind
-            // transform has the opposite X/Z rotation signs from the
-            // character body. Keep the outfit's vertex data and weights,
-            // but bind those vertices through the target character body's
-            // authored bind transforms so both meshes use one coordinate
-            // frame during skinning.
-            mesh.bindMode = targetBodyMesh.bindMode;
-            mesh.bindMatrix.copy(targetBodyMesh.bindMatrix);
-            mesh.bindMatrixInverse.copy(targetBodyMesh.bindMatrixInverse);
 
             // Keep the garment's authored placement relative to its GLB scene.
             const relativeMatrix = sourceRootInverse.clone().multiply(sourceMesh.matrixWorld);
