@@ -4561,7 +4561,7 @@ async function applyEquippedOutfit() {
     try {
         if (!peasantOutfitLoadPromise) {
             const modelUrl = new URL(
-                "../public/assets/models/outfits/Male_Peasant.gltf",
+                "../public/assets/models/outfits/Elf_Male_Peasant.glb",
                 import.meta.url
             );
             peasantOutfitLoadPromise = new GLTFLoader().loadAsync(modelUrl.href);
@@ -4572,7 +4572,6 @@ async function applyEquippedOutfit() {
         if (!targetRoot || targetRoot !== playerModelRoot || activeCharacter?.equipment?.outfit !== outfit) return;
 
         let targetBodyMesh = null;
-
         targetRoot.traverse(object => {
             if (object.isSkinnedMesh && !targetBodyMesh &&
                 String(object.name || "").toLowerCase().includes("body")) {
@@ -4593,134 +4592,48 @@ async function applyEquippedOutfit() {
         targetRoot.updateMatrixWorld(true);
         targetBodyMesh.updateMatrixWorld(true);
 
-        // The outfit and race rigs share joint names, but their bind poses are
-        // not identical. Refit every outfit vertex from its source bind space
-        // into the target body's bind space before assigning the target rig.
-        // This is the same weighted bind-space conversion used by
-        // The Lost Storm's assemble-body pipeline; swapping inverse-bind
-        // matrices without moving the vertices is not equivalent.
+        // This asset has already been converted and surface-fitted offline
+        // against the Elf Male rest body. Do not run bind-space conversion or
+        // surface displacement again at runtime.
         const targetRootInverse = targetRoot.matrixWorld.clone().invert();
         const targetMeshRelativeMatrix = targetRootInverse
             .multiply(targetBodyMesh.matrixWorld);
         const additions = [];
 
         outfitAsset.scene.traverse(sourceMesh => {
-            if (!sourceMesh.isSkinnedMesh || !/^Male_Peasant_(Arms|Body|Feet|Legs)$/i.test(sourceMesh.name)) return;
+            if (!sourceMesh.isSkinnedMesh ||
+                !/^Male_Peasant_(Arms|Body|Feet|Legs)$/i.test(sourceMesh.name)) return;
 
             const sourceSkeleton = sourceMesh.skeleton;
             const sourceGeometry = sourceMesh.geometry;
-            const position = sourceGeometry.getAttribute("position");
-            const normal = sourceGeometry.getAttribute("normal");
             const skinIndex = sourceGeometry.getAttribute("skinIndex");
             const skinWeight = sourceGeometry.getAttribute("skinWeight");
 
-            if (!position || !normal || !skinIndex || !skinWeight) {
-                throw new Error("The Peasant Outfit mesh is missing position, normal, or skinning attributes: " + sourceMesh.name);
+            if (!skinIndex || !skinWeight) {
+                throw new Error("The fitted Peasant mesh is missing skinning attributes: " + sourceMesh.name);
             }
 
             const fittedGeometry = sourceGeometry.clone();
-            const fittedPosition = fittedGeometry.getAttribute("position");
-            const fittedNormal = fittedGeometry.getAttribute("normal");
             const fittedSkinIndex = fittedGeometry.getAttribute("skinIndex");
-            const fittedSkinWeight = fittedGeometry.getAttribute("skinWeight");
-
-            const sourceToTargetJoints = [];
-            const refitMatrices = [];
-            const refitNormalMatrices = [];
-
-            sourceSkeleton.bones.forEach((sourceBone, sourceIndex) => {
+            const jointArray = fittedSkinIndex.array;
+            const jointStride = fittedSkinIndex.itemSize;
+            const sourceToTargetJoints = sourceSkeleton.bones.map(sourceBone => {
                 const targetIndex = targetJointIndices.get(sourceBone.name);
-                const sourceInverseBind = sourceSkeleton.boneInverses[sourceIndex];
-                const targetInverseBind = targetSkeleton.boneInverses[targetIndex];
-
-                if (targetIndex === undefined || !sourceInverseBind || !targetInverseBind) {
-                    throw new Error("The player rig is missing compatible bind data for outfit bone: " + sourceBone.name);
+                if (targetIndex === undefined) {
+                    throw new Error("The live player rig is missing fitted outfit bone: " + sourceBone.name);
                 }
-
-                // target bind matrix * source inverse-bind matrix
-                const refit = targetInverseBind.clone().invert().multiply(sourceInverseBind);
-                sourceToTargetJoints.push(targetIndex);
-                refitMatrices.push(refit);
-                refitNormalMatrices.push(new THREE.Matrix3().getNormalMatrix(refit));
+                return targetIndex;
             });
 
-            const positionArray = fittedPosition.array;
-            const normalArray = fittedNormal.array;
-            const jointArray = fittedSkinIndex.array;
-            const weightArray = fittedSkinWeight.array;
-            const positionStride = fittedPosition.itemSize;
-            const normalStride = fittedNormal.itemSize;
-            const jointStride = fittedSkinIndex.itemSize;
-            const weightStride = fittedSkinWeight.itemSize;
-
-            const sourcePoint = new THREE.Vector3();
-            const sourceNormal = new THREE.Vector3();
-            const movedPoint = new THREE.Vector3();
-            const movedNormal = new THREE.Vector3();
-            const fittedPoint = new THREE.Vector3();
-            const fittedFacing = new THREE.Vector3();
-
-            for (let vertex = 0; vertex < fittedPosition.count; vertex++) {
-                const positionOffset = vertex * positionStride;
-                const normalOffset = vertex * normalStride;
-                const jointOffset = vertex * jointStride;
-                const weightOffset = vertex * weightStride;
-
-                sourcePoint.set(
-                    positionArray[positionOffset],
-                    positionArray[positionOffset + 1],
-                    positionArray[positionOffset + 2]
-                );
-                sourceNormal.set(
-                    normalArray[normalOffset],
-                    normalArray[normalOffset + 1],
-                    normalArray[normalOffset + 2]
-                );
-
-                fittedPoint.set(0, 0, 0);
-                fittedFacing.set(0, 0, 0);
-                let totalWeight = 0;
-
-                for (let slot = 0; slot < jointStride; slot++) {
-                    const attributeIndex = jointOffset + slot;
-                    const influenceWeight = Number(weightArray[weightOffset + slot]) || 0;
-                    const sourceJointIndex = Number(jointArray[attributeIndex]) || 0;
-                    const targetJointIndex = sourceToTargetJoints[sourceJointIndex];
-                    const refit = refitMatrices[sourceJointIndex];
-                    const normalMatrix = refitNormalMatrices[sourceJointIndex];
-
-                    if (targetJointIndex === undefined || !refit || !normalMatrix) {
-                        if (influenceWeight > 0) {
-                            throw new Error("The outfit references an invalid source joint index.");
-                        }
-                        jointArray[attributeIndex] = 0;
-                        continue;
-                    }
-
-                    jointArray[attributeIndex] = targetJointIndex;
-                    if (influenceWeight <= 0) continue;
-
-                    totalWeight += influenceWeight;
-                    movedPoint.copy(sourcePoint).applyMatrix4(refit);
-                    fittedPoint.addScaledVector(movedPoint, influenceWeight);
-                    movedNormal.copy(sourceNormal).applyMatrix3(normalMatrix);
-                    fittedFacing.addScaledVector(movedNormal, influenceWeight);
+            for (let index = 0; index < fittedSkinIndex.count * jointStride; index++) {
+                const sourceIndex = Number(jointArray[index]) || 0;
+                const targetIndex = sourceToTargetJoints[sourceIndex];
+                if (targetIndex === undefined) {
+                    throw new Error("The fitted outfit references an invalid joint index.");
                 }
-
-                if (totalWeight > 0) {
-                    fittedPoint.multiplyScalar(1 / totalWeight);
-                    fittedFacing.normalize();
-                    positionArray[positionOffset] = fittedPoint.x;
-                    positionArray[positionOffset + 1] = fittedPoint.y;
-                    positionArray[positionOffset + 2] = fittedPoint.z;
-                    normalArray[normalOffset] = fittedFacing.x;
-                    normalArray[normalOffset + 1] = fittedFacing.y;
-                    normalArray[normalOffset + 2] = fittedFacing.z;
-                }
+                jointArray[index] = targetIndex;
             }
 
-            fittedPosition.needsUpdate = true;
-            fittedNormal.needsUpdate = true;
             fittedSkinIndex.needsUpdate = true;
             fittedGeometry.computeBoundingBox();
             fittedGeometry.computeBoundingSphere();
@@ -4729,8 +4642,8 @@ async function applyEquippedOutfit() {
             mesh.geometry = fittedGeometry;
             mesh.bind(targetSkeleton, targetBodyMesh.bindMatrix.clone());
 
-            // The refitted vertices now use the target body's bind-space
-            // coordinate frame, so place the clothing in that same frame.
+            // The offline tool exports the clothing in the target race's
+            // armature-local rest space. Reuse the live body's mesh frame.
             targetMeshRelativeMatrix.decompose(mesh.position, mesh.quaternion, mesh.scale);
             mesh.updateMatrix();
 
@@ -4742,7 +4655,9 @@ async function applyEquippedOutfit() {
             additions.push(mesh);
         });
 
-        if (!additions.length) throw new Error("No Peasant Outfit skinned meshes were found in the outfit model.");
+        if (!additions.length) {
+            throw new Error("No fitted Peasant Outfit meshes were found in Elf_Male_Peasant.glb.");
+        }
 
         for (const oldMesh of equippedOutfitMeshes) oldMesh.parent?.remove(oldMesh);
         equippedOutfitMeshes = additions;
@@ -4750,7 +4665,7 @@ async function applyEquippedOutfit() {
         for (const mesh of additions) targetRoot.add(mesh);
         targetRoot.updateMatrixWorld(true);
     } catch (error) {
-        console.error("Could not equip Peasant Outfit.", error);
+        console.error("Could not equip fitted Peasant Outfit.", error);
     }
 }
 function removeEquippedOutfit() {
