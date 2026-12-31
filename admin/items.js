@@ -50,8 +50,8 @@ function loadPreview(host, initialAppearance={}){
  // relative to the current admin page. Resolve them from the admin module's
  // project root so every catalog entry uses the same URL convention.
  const projectRoot=new URL('../',import.meta.url);
- const cleanPath=raw.replace(/^\\.\\//,'').replace(/^\\/+/, '');
- const url=/^(https?:)?\\/\\//i.test(raw)
+ const cleanPath=raw.replace(/^\.\//,'').replace(/^\/+/, '');
+ const url=/^(https?:)?\/\//i.test(raw)
   ? raw
   : raw.startsWith('/')
    ? new URL(raw,document.baseURI).href
