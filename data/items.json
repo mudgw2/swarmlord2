@@ -44,6 +44,1610 @@
       "masterSource": "public/assets/models/outfits/Modular Character Outfits - Fantasy[Standard]/Exports/glTF (Godot-Unreal)/Outfits/Female_Ranger.gltf",
       "runtimeModel": "",
       "active": true
+    },
+    {
+      "id": "item-armor-black",
+      "name": "Armor Black",
+      "category": "armor",
+      "subcategory": "Armor",
+      "description": "Quaternius Ultimate RPG Items Pack master model.",
+      "masterSource": "public/assets/models/items/masters/Armor_Black.glb",
+      "runtimeModel": "",
+      "active": true,
+      "tags": [
+        "armor"
+      ]
+    },
+    {
+      "id": "item-armor-golden",
+      "name": "Armor Golden",
+      "category": "armor",
+      "subcategory": "Armor",
+      "description": "Quaternius Ultimate RPG Items Pack master model.",
+      "masterSource": "public/assets/models/items/masters/Armor_Golden.glb",
+      "runtimeModel": "",
+      "active": true,
+      "tags": [
+        "armor",
+        "currency"
+      ]
+    },
+    {
+      "id": "item-armor-leather",
+      "name": "Armor Leather",
+      "category": "armor",
+      "subcategory": "Armor",
+      "description": "Quaternius Ultimate RPG Items Pack master model.",
+      "masterSource": "public/assets/models/items/masters/Armor_Leather.glb",
+      "runtimeModel": "",
+      "active": true,
+      "tags": [
+        "armor"
+      ]
+    },
+    {
+      "id": "item-armor-metal",
+      "name": "Armor Metal",
+      "category": "armor",
+      "subcategory": "Armor",
+      "description": "Quaternius Ultimate RPG Items Pack master model.",
+      "masterSource": "public/assets/models/items/masters/Armor_Metal.glb",
+      "runtimeModel": "",
+      "active": true,
+      "tags": [
+        "armor"
+      ]
+    },
+    {
+      "id": "item-armor-metal2",
+      "name": "Armor Metal2",
+      "category": "armor",
+      "subcategory": "Armor",
+      "description": "Quaternius Ultimate RPG Items Pack master model.",
+      "masterSource": "public/assets/models/items/masters/Armor_Metal2.glb",
+      "runtimeModel": "",
+      "active": true,
+      "tags": [
+        "armor"
+      ]
+    },
+    {
+      "id": "item-arrow",
+      "name": "Arrow",
+      "category": "weapon",
+      "subcategory": "Weapons",
+      "description": "Quaternius Ultimate RPG Items Pack master model.",
+      "masterSource": "public/assets/models/items/masters/Arrow.glb",
+      "runtimeModel": "",
+      "active": true,
+      "tags": [
+        "weapon",
+        "weapons"
+      ]
+    },
+    {
+      "id": "item-arrow-golden",
+      "name": "Arrow Golden",
+      "category": "weapon",
+      "subcategory": "Weapons",
+      "description": "Quaternius Ultimate RPG Items Pack master model.",
+      "masterSource": "public/assets/models/items/masters/Arrow_Golden.glb",
+      "runtimeModel": "",
+      "active": true,
+      "tags": [
+        "currency",
+        "weapon",
+        "weapons"
+      ]
+    },
+    {
+      "id": "item-axe-double",
+      "name": "Axe Double",
+      "category": "weapon",
+      "subcategory": "Weapons",
+      "description": "Quaternius Ultimate RPG Items Pack master model.",
+      "masterSource": "public/assets/models/items/masters/Axe_Double.glb",
+      "runtimeModel": "",
+      "active": true,
+      "tags": [
+        "weapon",
+        "weapons"
+      ]
+    },
+    {
+      "id": "item-axe-double-golden",
+      "name": "Axe Double Golden",
+      "category": "weapon",
+      "subcategory": "Weapons",
+      "description": "Quaternius Ultimate RPG Items Pack master model.",
+      "masterSource": "public/assets/models/items/masters/Axe_Double_Golden.glb",
+      "runtimeModel": "",
+      "active": true,
+      "tags": [
+        "currency",
+        "weapon",
+        "weapons"
+      ]
+    },
+    {
+      "id": "item-axe-small",
+      "name": "Axe small",
+      "category": "weapon",
+      "subcategory": "Weapons",
+      "description": "Quaternius Ultimate RPG Items Pack master model.",
+      "masterSource": "public/assets/models/items/masters/Axe_small.glb",
+      "runtimeModel": "",
+      "active": true,
+      "tags": [
+        "weapon",
+        "weapons"
+      ]
+    },
+    {
+      "id": "item-axe-small-golden",
+      "name": "Axe small Golden",
+      "category": "weapon",
+      "subcategory": "Weapons",
+      "description": "Quaternius Ultimate RPG Items Pack master model.",
+      "masterSource": "public/assets/models/items/masters/Axe_small_Golden.glb",
+      "runtimeModel": "",
+      "active": true,
+      "tags": [
+        "currency",
+        "weapon",
+        "weapons"
+      ]
+    },
+    {
+      "id": "item-backpack",
+      "name": "Backpack",
+      "category": "gear",
+      "subcategory": "Bags",
+      "description": "Quaternius Ultimate RPG Items Pack master model.",
+      "masterSource": "public/assets/models/items/masters/Backpack.glb",
+      "runtimeModel": "",
+      "active": true,
+      "tags": [
+        "bags",
+        "container",
+        "gear"
+      ]
+    },
+    {
+      "id": "item-bag",
+      "name": "Bag",
+      "category": "gear",
+      "subcategory": "Bags",
+      "description": "Quaternius Ultimate RPG Items Pack master model.",
+      "masterSource": "public/assets/models/items/masters/Bag.glb",
+      "runtimeModel": "",
+      "active": true,
+      "tags": [
+        "bags",
+        "container",
+        "gear"
+      ]
+    },
+    {
+      "id": "item-bone",
+      "name": "Bone",
+      "category": "gear",
+      "subcategory": "Components",
+      "description": "Quaternius Ultimate RPG Items Pack master model.",
+      "masterSource": "public/assets/models/items/masters/Bone.glb",
+      "runtimeModel": "",
+      "active": true,
+      "tags": [
+        "components",
+        "gear",
+        "material"
+      ]
+    },
+    {
+      "id": "item-book1-closed",
+      "name": "Book1 Closed",
+      "category": "gear",
+      "subcategory": "Books and Scrolls",
+      "description": "Quaternius Ultimate RPG Items Pack master model.",
+      "masterSource": "public/assets/models/items/masters/Book1_Closed.glb",
+      "runtimeModel": "",
+      "active": true,
+      "tags": [
+        "books-scrolls",
+        "document",
+        "gear"
+      ]
+    },
+    {
+      "id": "item-book1-open",
+      "name": "Book1 Open",
+      "category": "gear",
+      "subcategory": "Books and Scrolls",
+      "description": "Quaternius Ultimate RPG Items Pack master model.",
+      "masterSource": "public/assets/models/items/masters/Book1_Open.glb",
+      "runtimeModel": "",
+      "active": true,
+      "tags": [
+        "books-scrolls",
+        "document",
+        "gear"
+      ]
+    },
+    {
+      "id": "item-book2-closed",
+      "name": "Book2 Closed",
+      "category": "gear",
+      "subcategory": "Books and Scrolls",
+      "description": "Quaternius Ultimate RPG Items Pack master model.",
+      "masterSource": "public/assets/models/items/masters/Book2_Closed.glb",
+      "runtimeModel": "",
+      "active": true,
+      "tags": [
+        "books-scrolls",
+        "document",
+        "gear"
+      ]
+    },
+    {
+      "id": "item-book2-open",
+      "name": "Book2 Open",
+      "category": "gear",
+      "subcategory": "Books and Scrolls",
+      "description": "Quaternius Ultimate RPG Items Pack master model.",
+      "masterSource": "public/assets/models/items/masters/Book2_Open.glb",
+      "runtimeModel": "",
+      "active": true,
+      "tags": [
+        "books-scrolls",
+        "document",
+        "gear"
+      ]
+    },
+    {
+      "id": "item-book3-closed",
+      "name": "Book3 Closed",
+      "category": "gear",
+      "subcategory": "Books and Scrolls",
+      "description": "Quaternius Ultimate RPG Items Pack master model.",
+      "masterSource": "public/assets/models/items/masters/Book3_Closed.glb",
+      "runtimeModel": "",
+      "active": true,
+      "tags": [
+        "books-scrolls",
+        "document",
+        "gear"
+      ]
+    },
+    {
+      "id": "item-book3-open",
+      "name": "Book3 Open",
+      "category": "gear",
+      "subcategory": "Books and Scrolls",
+      "description": "Quaternius Ultimate RPG Items Pack master model.",
+      "masterSource": "public/assets/models/items/masters/Book3_Open.glb",
+      "runtimeModel": "",
+      "active": true,
+      "tags": [
+        "books-scrolls",
+        "document",
+        "gear"
+      ]
+    },
+    {
+      "id": "item-book4-closed",
+      "name": "Book4 Closed",
+      "category": "gear",
+      "subcategory": "Books and Scrolls",
+      "description": "Quaternius Ultimate RPG Items Pack master model.",
+      "masterSource": "public/assets/models/items/masters/Book4_Closed.glb",
+      "runtimeModel": "",
+      "active": true,
+      "tags": [
+        "books-scrolls",
+        "document",
+        "gear"
+      ]
+    },
+    {
+      "id": "item-book4-open",
+      "name": "Book4 Open",
+      "category": "gear",
+      "subcategory": "Books and Scrolls",
+      "description": "Quaternius Ultimate RPG Items Pack master model.",
+      "masterSource": "public/assets/models/items/masters/Book4_Open.glb",
+      "runtimeModel": "",
+      "active": true,
+      "tags": [
+        "books-scrolls",
+        "document",
+        "gear"
+      ]
+    },
+    {
+      "id": "item-bow-golden",
+      "name": "Bow Golden",
+      "category": "weapon",
+      "subcategory": "Weapons",
+      "description": "Quaternius Ultimate RPG Items Pack master model.",
+      "masterSource": "public/assets/models/items/masters/Bow_Golden.glb",
+      "runtimeModel": "",
+      "active": true,
+      "tags": [
+        "currency",
+        "weapon",
+        "weapons"
+      ]
+    },
+    {
+      "id": "item-bow-wooden",
+      "name": "Bow Wooden",
+      "category": "weapon",
+      "subcategory": "Weapons",
+      "description": "Quaternius Ultimate RPG Items Pack master model.",
+      "masterSource": "public/assets/models/items/masters/Bow_Wooden.glb",
+      "runtimeModel": "",
+      "active": true,
+      "tags": [
+        "weapon",
+        "weapons"
+      ]
+    },
+    {
+      "id": "item-chalice",
+      "name": "Chalice",
+      "category": "accessory",
+      "subcategory": "Accessories",
+      "description": "Quaternius Ultimate RPG Items Pack master model.",
+      "masterSource": "public/assets/models/items/masters/Chalice.glb",
+      "runtimeModel": "",
+      "active": true,
+      "tags": [
+        "accessories",
+        "accessory",
+        "jewelry"
+      ]
+    },
+    {
+      "id": "item-chest-closed",
+      "name": "Chest Closed",
+      "category": "gear",
+      "subcategory": "Containers",
+      "description": "Quaternius Ultimate RPG Items Pack master model.",
+      "masterSource": "public/assets/models/items/masters/Chest_Closed.glb",
+      "runtimeModel": "",
+      "active": true,
+      "tags": [
+        "container",
+        "containers",
+        "gear"
+      ]
+    },
+    {
+      "id": "item-chest-ingots",
+      "name": "Chest Ingots",
+      "category": "gear",
+      "subcategory": "Containers",
+      "description": "Quaternius Ultimate RPG Items Pack master model.",
+      "masterSource": "public/assets/models/items/masters/Chest_Ingots.glb",
+      "runtimeModel": "",
+      "active": true,
+      "tags": [
+        "container",
+        "containers",
+        "currency",
+        "gear"
+      ]
+    },
+    {
+      "id": "item-chest-open",
+      "name": "Chest Open",
+      "category": "gear",
+      "subcategory": "Containers",
+      "description": "Quaternius Ultimate RPG Items Pack master model.",
+      "masterSource": "public/assets/models/items/masters/Chest_Open.glb",
+      "runtimeModel": "",
+      "active": true,
+      "tags": [
+        "container",
+        "containers",
+        "gear"
+      ]
+    },
+    {
+      "id": "item-chickenleg",
+      "name": "Chicken Leg",
+      "category": "gear",
+      "subcategory": "Components",
+      "description": "Quaternius Ultimate RPG Items Pack master model.",
+      "masterSource": "public/assets/models/items/masters/ChickenLeg.glb",
+      "runtimeModel": "",
+      "active": true,
+      "tags": [
+        "components",
+        "consumable",
+        "gear"
+      ]
+    },
+    {
+      "id": "item-coin",
+      "name": "Coin",
+      "category": "gear",
+      "subcategory": "Currency and Materials",
+      "description": "Quaternius Ultimate RPG Items Pack master model.",
+      "masterSource": "public/assets/models/items/masters/Coin.glb",
+      "runtimeModel": "",
+      "active": true,
+      "tags": [
+        "currency",
+        "currency-materials",
+        "gear"
+      ]
+    },
+    {
+      "id": "item-coin-skull",
+      "name": "Coin Skull",
+      "category": "gear",
+      "subcategory": "Currency and Materials",
+      "description": "Quaternius Ultimate RPG Items Pack master model.",
+      "masterSource": "public/assets/models/items/masters/Coin_Skull.glb",
+      "runtimeModel": "",
+      "active": true,
+      "tags": [
+        "currency",
+        "currency-materials",
+        "gear",
+        "material"
+      ]
+    },
+    {
+      "id": "item-coin-star",
+      "name": "Coin Star",
+      "category": "gear",
+      "subcategory": "Currency and Materials",
+      "description": "Quaternius Ultimate RPG Items Pack master model.",
+      "masterSource": "public/assets/models/items/masters/Coin_Star.glb",
+      "runtimeModel": "",
+      "active": true,
+      "tags": [
+        "currency",
+        "currency-materials",
+        "gear"
+      ]
+    },
+    {
+      "id": "item-crown",
+      "name": "Crown",
+      "category": "accessory",
+      "subcategory": "Accessories",
+      "description": "Quaternius Ultimate RPG Items Pack master model.",
+      "masterSource": "public/assets/models/items/masters/Crown.glb",
+      "runtimeModel": "",
+      "active": true,
+      "tags": [
+        "accessories",
+        "accessory",
+        "jewelry"
+      ]
+    },
+    {
+      "id": "item-crown2",
+      "name": "Crown2",
+      "category": "accessory",
+      "subcategory": "Accessories",
+      "description": "Quaternius Ultimate RPG Items Pack master model.",
+      "masterSource": "public/assets/models/items/masters/Crown2.glb",
+      "runtimeModel": "",
+      "active": true,
+      "tags": [
+        "accessories",
+        "accessory",
+        "jewelry"
+      ]
+    },
+    {
+      "id": "item-crystal1",
+      "name": "Crystal1",
+      "category": "gear",
+      "subcategory": "Crystals",
+      "description": "Quaternius Ultimate RPG Items Pack master model.",
+      "masterSource": "public/assets/models/items/masters/Crystal1.glb",
+      "runtimeModel": "",
+      "active": true,
+      "tags": [
+        "crystals",
+        "gear",
+        "magic"
+      ]
+    },
+    {
+      "id": "item-crystal1-damaged",
+      "name": "Crystal1 Damaged",
+      "category": "gear",
+      "subcategory": "Crystals",
+      "description": "Quaternius Ultimate RPG Items Pack master model.",
+      "masterSource": "public/assets/models/items/masters/Crystal1_Damaged.glb",
+      "runtimeModel": "",
+      "active": true,
+      "tags": [
+        "crystals",
+        "gear",
+        "magic"
+      ]
+    },
+    {
+      "id": "item-crystal2",
+      "name": "Crystal2",
+      "category": "gear",
+      "subcategory": "Crystals",
+      "description": "Quaternius Ultimate RPG Items Pack master model.",
+      "masterSource": "public/assets/models/items/masters/Crystal2.glb",
+      "runtimeModel": "",
+      "active": true,
+      "tags": [
+        "crystals",
+        "gear",
+        "magic"
+      ]
+    },
+    {
+      "id": "item-crystal2-damaged",
+      "name": "Crystal2 Damaged",
+      "category": "gear",
+      "subcategory": "Crystals",
+      "description": "Quaternius Ultimate RPG Items Pack master model.",
+      "masterSource": "public/assets/models/items/masters/Crystal2_Damaged.glb",
+      "runtimeModel": "",
+      "active": true,
+      "tags": [
+        "crystals",
+        "gear",
+        "magic"
+      ]
+    },
+    {
+      "id": "item-crystal3",
+      "name": "Crystal3",
+      "category": "gear",
+      "subcategory": "Crystals",
+      "description": "Quaternius Ultimate RPG Items Pack master model.",
+      "masterSource": "public/assets/models/items/masters/Crystal3.glb",
+      "runtimeModel": "",
+      "active": true,
+      "tags": [
+        "crystals",
+        "gear",
+        "magic"
+      ]
+    },
+    {
+      "id": "item-crystal3-damaged",
+      "name": "Crystal3 Damaged",
+      "category": "gear",
+      "subcategory": "Crystals",
+      "description": "Quaternius Ultimate RPG Items Pack master model.",
+      "masterSource": "public/assets/models/items/masters/Crystal3_Damaged.glb",
+      "runtimeModel": "",
+      "active": true,
+      "tags": [
+        "crystals",
+        "gear",
+        "magic"
+      ]
+    },
+    {
+      "id": "item-crystal4",
+      "name": "Crystal4",
+      "category": "gear",
+      "subcategory": "Crystals",
+      "description": "Quaternius Ultimate RPG Items Pack master model.",
+      "masterSource": "public/assets/models/items/masters/Crystal4.glb",
+      "runtimeModel": "",
+      "active": true,
+      "tags": [
+        "crystals",
+        "gear",
+        "magic"
+      ]
+    },
+    {
+      "id": "item-crystal5",
+      "name": "Crystal5",
+      "category": "gear",
+      "subcategory": "Crystals",
+      "description": "Quaternius Ultimate RPG Items Pack master model.",
+      "masterSource": "public/assets/models/items/masters/Crystal5.glb",
+      "runtimeModel": "",
+      "active": true,
+      "tags": [
+        "crystals",
+        "gear",
+        "magic"
+      ]
+    },
+    {
+      "id": "item-crystal5-damaged",
+      "name": "Crystal5 Damaged",
+      "category": "gear",
+      "subcategory": "Crystals",
+      "description": "Quaternius Ultimate RPG Items Pack master model.",
+      "masterSource": "public/assets/models/items/masters/Crystal5_Damaged.glb",
+      "runtimeModel": "",
+      "active": true,
+      "tags": [
+        "crystals",
+        "gear",
+        "magic"
+      ]
+    },
+    {
+      "id": "item-dagger",
+      "name": "Dagger",
+      "category": "weapon",
+      "subcategory": "Weapons",
+      "description": "Quaternius Ultimate RPG Items Pack master model.",
+      "masterSource": "public/assets/models/items/masters/Dagger.glb",
+      "runtimeModel": "",
+      "active": true,
+      "tags": [
+        "weapon",
+        "weapons"
+      ]
+    },
+    {
+      "id": "item-dagger-golden",
+      "name": "Dagger Golden",
+      "category": "weapon",
+      "subcategory": "Weapons",
+      "description": "Quaternius Ultimate RPG Items Pack master model.",
+      "masterSource": "public/assets/models/items/masters/Dagger_Golden.glb",
+      "runtimeModel": "",
+      "active": true,
+      "tags": [
+        "currency",
+        "weapon",
+        "weapons"
+      ]
+    },
+    {
+      "id": "item-dart",
+      "name": "Dart",
+      "category": "weapon",
+      "subcategory": "Weapons",
+      "description": "Quaternius Ultimate RPG Items Pack master model.",
+      "masterSource": "public/assets/models/items/masters/Dart.glb",
+      "runtimeModel": "",
+      "active": true,
+      "tags": [
+        "weapon",
+        "weapons"
+      ]
+    },
+    {
+      "id": "item-dart-golden",
+      "name": "Dart Golden",
+      "category": "weapon",
+      "subcategory": "Weapons",
+      "description": "Quaternius Ultimate RPG Items Pack master model.",
+      "masterSource": "public/assets/models/items/masters/Dart_Golden.glb",
+      "runtimeModel": "",
+      "active": true,
+      "tags": [
+        "currency",
+        "weapon",
+        "weapons"
+      ]
+    },
+    {
+      "id": "item-fishbone",
+      "name": "Fish Bone",
+      "category": "gear",
+      "subcategory": "Components",
+      "description": "Quaternius Ultimate RPG Items Pack master model.",
+      "masterSource": "public/assets/models/items/masters/FishBone.glb",
+      "runtimeModel": "",
+      "active": true,
+      "tags": [
+        "components",
+        "consumable",
+        "gear",
+        "material"
+      ]
+    },
+    {
+      "id": "item-glove",
+      "name": "Glove",
+      "category": "accessory",
+      "subcategory": "Accessories",
+      "description": "Quaternius Ultimate RPG Items Pack master model.",
+      "masterSource": "public/assets/models/items/masters/Glove.glb",
+      "runtimeModel": "",
+      "active": true,
+      "tags": [
+        "accessories",
+        "accessory"
+      ]
+    },
+    {
+      "id": "item-gold-ingots",
+      "name": "Gold Ingots",
+      "category": "gear",
+      "subcategory": "Currency and Materials",
+      "description": "Quaternius Ultimate RPG Items Pack master model.",
+      "masterSource": "public/assets/models/items/masters/Gold_Ingots.glb",
+      "runtimeModel": "",
+      "active": true,
+      "tags": [
+        "currency",
+        "currency-materials",
+        "gear"
+      ]
+    },
+    {
+      "id": "item-hammer-double",
+      "name": "Hammer Double",
+      "category": "weapon",
+      "subcategory": "Weapons",
+      "description": "Quaternius Ultimate RPG Items Pack master model.",
+      "masterSource": "public/assets/models/items/masters/Hammer_Double.glb",
+      "runtimeModel": "",
+      "active": true,
+      "tags": [
+        "weapon",
+        "weapons"
+      ]
+    },
+    {
+      "id": "item-hammer-double-golden",
+      "name": "Hammer Double Golden",
+      "category": "weapon",
+      "subcategory": "Weapons",
+      "description": "Quaternius Ultimate RPG Items Pack master model.",
+      "masterSource": "public/assets/models/items/masters/Hammer_Double_Golden.glb",
+      "runtimeModel": "",
+      "active": true,
+      "tags": [
+        "currency",
+        "weapon",
+        "weapons"
+      ]
+    },
+    {
+      "id": "item-heart",
+      "name": "Heart",
+      "category": "gear",
+      "subcategory": "Components",
+      "description": "Quaternius Ultimate RPG Items Pack master model.",
+      "masterSource": "public/assets/models/items/masters/Heart.glb",
+      "runtimeModel": "",
+      "active": true,
+      "tags": [
+        "components",
+        "gear"
+      ]
+    },
+    {
+      "id": "item-heart-broken",
+      "name": "Heart Broken",
+      "category": "gear",
+      "subcategory": "Components",
+      "description": "Quaternius Ultimate RPG Items Pack master model.",
+      "masterSource": "public/assets/models/items/masters/Heart_Broken.glb",
+      "runtimeModel": "",
+      "active": true,
+      "tags": [
+        "components",
+        "gear"
+      ]
+    },
+    {
+      "id": "item-heart-half",
+      "name": "Heart Half",
+      "category": "gear",
+      "subcategory": "Components",
+      "description": "Quaternius Ultimate RPG Items Pack master model.",
+      "masterSource": "public/assets/models/items/masters/Heart_Half.glb",
+      "runtimeModel": "",
+      "active": true,
+      "tags": [
+        "components",
+        "gear"
+      ]
+    },
+    {
+      "id": "item-key1",
+      "name": "Key1",
+      "category": "gear",
+      "subcategory": "Keys and Locks",
+      "description": "Quaternius Ultimate RPG Items Pack master model.",
+      "masterSource": "public/assets/models/items/masters/Key1.glb",
+      "runtimeModel": "",
+      "active": true,
+      "tags": [
+        "gear",
+        "keys-locks",
+        "tool"
+      ]
+    },
+    {
+      "id": "item-key2",
+      "name": "Key2",
+      "category": "gear",
+      "subcategory": "Keys and Locks",
+      "description": "Quaternius Ultimate RPG Items Pack master model.",
+      "masterSource": "public/assets/models/items/masters/Key2.glb",
+      "runtimeModel": "",
+      "active": true,
+      "tags": [
+        "gear",
+        "keys-locks",
+        "tool"
+      ]
+    },
+    {
+      "id": "item-key3",
+      "name": "Key3",
+      "category": "gear",
+      "subcategory": "Keys and Locks",
+      "description": "Quaternius Ultimate RPG Items Pack master model.",
+      "masterSource": "public/assets/models/items/masters/Key3.glb",
+      "runtimeModel": "",
+      "active": true,
+      "tags": [
+        "gear",
+        "keys-locks",
+        "tool"
+      ]
+    },
+    {
+      "id": "item-key4",
+      "name": "Key4",
+      "category": "gear",
+      "subcategory": "Keys and Locks",
+      "description": "Quaternius Ultimate RPG Items Pack master model.",
+      "masterSource": "public/assets/models/items/masters/Key4.glb",
+      "runtimeModel": "",
+      "active": true,
+      "tags": [
+        "gear",
+        "keys-locks",
+        "tool"
+      ]
+    },
+    {
+      "id": "item-mineral",
+      "name": "Mineral",
+      "category": "gear",
+      "subcategory": "Currency and Materials",
+      "description": "Quaternius Ultimate RPG Items Pack master model.",
+      "masterSource": "public/assets/models/items/masters/Mineral.glb",
+      "runtimeModel": "",
+      "active": true,
+      "tags": [
+        "currency-materials",
+        "gear",
+        "material"
+      ]
+    },
+    {
+      "id": "item-necklace1",
+      "name": "Necklace1",
+      "category": "accessory",
+      "subcategory": "Accessories",
+      "description": "Quaternius Ultimate RPG Items Pack master model.",
+      "masterSource": "public/assets/models/items/masters/Necklace1.glb",
+      "runtimeModel": "",
+      "active": true,
+      "tags": [
+        "accessories",
+        "accessory",
+        "jewelry"
+      ]
+    },
+    {
+      "id": "item-necklace2",
+      "name": "Necklace2",
+      "category": "accessory",
+      "subcategory": "Accessories",
+      "description": "Quaternius Ultimate RPG Items Pack master model.",
+      "masterSource": "public/assets/models/items/masters/Necklace2.glb",
+      "runtimeModel": "",
+      "active": true,
+      "tags": [
+        "accessories",
+        "accessory",
+        "jewelry"
+      ]
+    },
+    {
+      "id": "item-necklace3",
+      "name": "Necklace3",
+      "category": "accessory",
+      "subcategory": "Accessories",
+      "description": "Quaternius Ultimate RPG Items Pack master model.",
+      "masterSource": "public/assets/models/items/masters/Necklace3.glb",
+      "runtimeModel": "",
+      "active": true,
+      "tags": [
+        "accessories",
+        "accessory",
+        "jewelry"
+      ]
+    },
+    {
+      "id": "item-padlock",
+      "name": "Padlock",
+      "category": "gear",
+      "subcategory": "Keys and Locks",
+      "description": "Quaternius Ultimate RPG Items Pack master model.",
+      "masterSource": "public/assets/models/items/masters/Padlock.glb",
+      "runtimeModel": "",
+      "active": true,
+      "tags": [
+        "gear",
+        "keys-locks",
+        "tool"
+      ]
+    },
+    {
+      "id": "item-parchment",
+      "name": "Parchment",
+      "category": "gear",
+      "subcategory": "Books and Scrolls",
+      "description": "Quaternius Ultimate RPG Items Pack master model.",
+      "masterSource": "public/assets/models/items/masters/Parchment.glb",
+      "runtimeModel": "",
+      "active": true,
+      "tags": [
+        "books-scrolls",
+        "document",
+        "gear"
+      ]
+    },
+    {
+      "id": "item-potion10-empty",
+      "name": "Potion10 Empty",
+      "category": "gear",
+      "subcategory": "Potions",
+      "description": "Quaternius Ultimate RPG Items Pack master model.",
+      "masterSource": "public/assets/models/items/masters/Potion10_Empty.glb",
+      "runtimeModel": "",
+      "active": true,
+      "tags": [
+        "consumable",
+        "gear",
+        "magic",
+        "potions"
+      ]
+    },
+    {
+      "id": "item-potion10-filled",
+      "name": "Potion10 Filled",
+      "category": "gear",
+      "subcategory": "Potions",
+      "description": "Quaternius Ultimate RPG Items Pack master model.",
+      "masterSource": "public/assets/models/items/masters/Potion10_Filled.glb",
+      "runtimeModel": "",
+      "active": true,
+      "tags": [
+        "consumable",
+        "gear",
+        "magic",
+        "potions"
+      ]
+    },
+    {
+      "id": "item-potion11-empty",
+      "name": "Potion11 Empty",
+      "category": "gear",
+      "subcategory": "Potions",
+      "description": "Quaternius Ultimate RPG Items Pack master model.",
+      "masterSource": "public/assets/models/items/masters/Potion11_Empty.glb",
+      "runtimeModel": "",
+      "active": true,
+      "tags": [
+        "consumable",
+        "gear",
+        "magic",
+        "potions"
+      ]
+    },
+    {
+      "id": "item-potion11-filled",
+      "name": "Potion11 Filled",
+      "category": "gear",
+      "subcategory": "Potions",
+      "description": "Quaternius Ultimate RPG Items Pack master model.",
+      "masterSource": "public/assets/models/items/masters/Potion11_Filled.glb",
+      "runtimeModel": "",
+      "active": true,
+      "tags": [
+        "consumable",
+        "gear",
+        "magic",
+        "potions"
+      ]
+    },
+    {
+      "id": "item-potion1-empty",
+      "name": "Potion1 Empty",
+      "category": "gear",
+      "subcategory": "Potions",
+      "description": "Quaternius Ultimate RPG Items Pack master model.",
+      "masterSource": "public/assets/models/items/masters/Potion1_Empty.glb",
+      "runtimeModel": "",
+      "active": true,
+      "tags": [
+        "consumable",
+        "gear",
+        "magic",
+        "potions"
+      ]
+    },
+    {
+      "id": "item-potion1-filled",
+      "name": "Potion1 Filled",
+      "category": "gear",
+      "subcategory": "Potions",
+      "description": "Quaternius Ultimate RPG Items Pack master model.",
+      "masterSource": "public/assets/models/items/masters/Potion1_Filled.glb",
+      "runtimeModel": "",
+      "active": true,
+      "tags": [
+        "consumable",
+        "gear",
+        "magic",
+        "potions"
+      ]
+    },
+    {
+      "id": "item-potion2-empty",
+      "name": "Potion2 Empty",
+      "category": "gear",
+      "subcategory": "Potions",
+      "description": "Quaternius Ultimate RPG Items Pack master model.",
+      "masterSource": "public/assets/models/items/masters/Potion2_Empty.glb",
+      "runtimeModel": "",
+      "active": true,
+      "tags": [
+        "consumable",
+        "gear",
+        "magic",
+        "potions"
+      ]
+    },
+    {
+      "id": "item-potion2-filled",
+      "name": "Potion2 Filled",
+      "category": "gear",
+      "subcategory": "Potions",
+      "description": "Quaternius Ultimate RPG Items Pack master model.",
+      "masterSource": "public/assets/models/items/masters/Potion2_Filled.glb",
+      "runtimeModel": "",
+      "active": true,
+      "tags": [
+        "consumable",
+        "gear",
+        "magic",
+        "potions"
+      ]
+    },
+    {
+      "id": "item-potion3-empty",
+      "name": "Potion3 Empty",
+      "category": "gear",
+      "subcategory": "Potions",
+      "description": "Quaternius Ultimate RPG Items Pack master model.",
+      "masterSource": "public/assets/models/items/masters/Potion3_Empty.glb",
+      "runtimeModel": "",
+      "active": true,
+      "tags": [
+        "consumable",
+        "gear",
+        "magic",
+        "potions"
+      ]
+    },
+    {
+      "id": "item-potion3-filled",
+      "name": "Potion3 Filled",
+      "category": "gear",
+      "subcategory": "Potions",
+      "description": "Quaternius Ultimate RPG Items Pack master model.",
+      "masterSource": "public/assets/models/items/masters/Potion3_Filled.glb",
+      "runtimeModel": "",
+      "active": true,
+      "tags": [
+        "consumable",
+        "gear",
+        "magic",
+        "potions"
+      ]
+    },
+    {
+      "id": "item-potion4-empty",
+      "name": "Potion4 Empty",
+      "category": "gear",
+      "subcategory": "Potions",
+      "description": "Quaternius Ultimate RPG Items Pack master model.",
+      "masterSource": "public/assets/models/items/masters/Potion4_Empty.glb",
+      "runtimeModel": "",
+      "active": true,
+      "tags": [
+        "consumable",
+        "gear",
+        "magic",
+        "potions"
+      ]
+    },
+    {
+      "id": "item-potion4-filled",
+      "name": "Potion4 Filled",
+      "category": "gear",
+      "subcategory": "Potions",
+      "description": "Quaternius Ultimate RPG Items Pack master model.",
+      "masterSource": "public/assets/models/items/masters/Potion4_Filled.glb",
+      "runtimeModel": "",
+      "active": true,
+      "tags": [
+        "consumable",
+        "gear",
+        "magic",
+        "potions"
+      ]
+    },
+    {
+      "id": "item-potion5-empty",
+      "name": "Potion5 Empty",
+      "category": "gear",
+      "subcategory": "Potions",
+      "description": "Quaternius Ultimate RPG Items Pack master model.",
+      "masterSource": "public/assets/models/items/masters/Potion5_Empty.glb",
+      "runtimeModel": "",
+      "active": true,
+      "tags": [
+        "consumable",
+        "gear",
+        "magic",
+        "potions"
+      ]
+    },
+    {
+      "id": "item-potion5-filled",
+      "name": "Potion5 Filled",
+      "category": "gear",
+      "subcategory": "Potions",
+      "description": "Quaternius Ultimate RPG Items Pack master model.",
+      "masterSource": "public/assets/models/items/masters/Potion5_Filled.glb",
+      "runtimeModel": "",
+      "active": true,
+      "tags": [
+        "consumable",
+        "gear",
+        "magic",
+        "potions"
+      ]
+    },
+    {
+      "id": "item-potion6-empty",
+      "name": "Potion6 Empty",
+      "category": "gear",
+      "subcategory": "Potions",
+      "description": "Quaternius Ultimate RPG Items Pack master model.",
+      "masterSource": "public/assets/models/items/masters/Potion6_Empty.glb",
+      "runtimeModel": "",
+      "active": true,
+      "tags": [
+        "consumable",
+        "gear",
+        "magic",
+        "potions"
+      ]
+    },
+    {
+      "id": "item-potion6-filled",
+      "name": "Potion6 Filled",
+      "category": "gear",
+      "subcategory": "Potions",
+      "description": "Quaternius Ultimate RPG Items Pack master model.",
+      "masterSource": "public/assets/models/items/masters/Potion6_Filled.glb",
+      "runtimeModel": "",
+      "active": true,
+      "tags": [
+        "consumable",
+        "gear",
+        "magic",
+        "potions"
+      ]
+    },
+    {
+      "id": "item-potion7-empty",
+      "name": "Potion7 Empty",
+      "category": "gear",
+      "subcategory": "Potions",
+      "description": "Quaternius Ultimate RPG Items Pack master model.",
+      "masterSource": "public/assets/models/items/masters/Potion7_Empty.glb",
+      "runtimeModel": "",
+      "active": true,
+      "tags": [
+        "consumable",
+        "gear",
+        "magic",
+        "potions"
+      ]
+    },
+    {
+      "id": "item-potion7-filled",
+      "name": "Potion7 Filled",
+      "category": "gear",
+      "subcategory": "Potions",
+      "description": "Quaternius Ultimate RPG Items Pack master model.",
+      "masterSource": "public/assets/models/items/masters/Potion7_Filled.glb",
+      "runtimeModel": "",
+      "active": true,
+      "tags": [
+        "consumable",
+        "gear",
+        "magic",
+        "potions"
+      ]
+    },
+    {
+      "id": "item-potion8-empty",
+      "name": "Potion8 Empty",
+      "category": "gear",
+      "subcategory": "Potions",
+      "description": "Quaternius Ultimate RPG Items Pack master model.",
+      "masterSource": "public/assets/models/items/masters/Potion8_Empty.glb",
+      "runtimeModel": "",
+      "active": true,
+      "tags": [
+        "consumable",
+        "gear",
+        "magic",
+        "potions"
+      ]
+    },
+    {
+      "id": "item-potion8-filled",
+      "name": "Potion8 Filled",
+      "category": "gear",
+      "subcategory": "Potions",
+      "description": "Quaternius Ultimate RPG Items Pack master model.",
+      "masterSource": "public/assets/models/items/masters/Potion8_Filled.glb",
+      "runtimeModel": "",
+      "active": true,
+      "tags": [
+        "consumable",
+        "gear",
+        "magic",
+        "potions"
+      ]
+    },
+    {
+      "id": "item-potion9-empty",
+      "name": "Potion9 Empty",
+      "category": "gear",
+      "subcategory": "Potions",
+      "description": "Quaternius Ultimate RPG Items Pack master model.",
+      "masterSource": "public/assets/models/items/masters/Potion9_Empty.glb",
+      "runtimeModel": "",
+      "active": true,
+      "tags": [
+        "consumable",
+        "gear",
+        "magic",
+        "potions"
+      ]
+    },
+    {
+      "id": "item-potion9-filled",
+      "name": "Potion9 Filled",
+      "category": "gear",
+      "subcategory": "Potions",
+      "description": "Quaternius Ultimate RPG Items Pack master model.",
+      "masterSource": "public/assets/models/items/masters/Potion9_Filled.glb",
+      "runtimeModel": "",
+      "active": true,
+      "tags": [
+        "consumable",
+        "gear",
+        "magic",
+        "potions"
+      ]
+    },
+    {
+      "id": "item-pouch",
+      "name": "Pouch",
+      "category": "gear",
+      "subcategory": "Bags",
+      "description": "Quaternius Ultimate RPG Items Pack master model.",
+      "masterSource": "public/assets/models/items/masters/Pouch.glb",
+      "runtimeModel": "",
+      "active": true,
+      "tags": [
+        "bags",
+        "container",
+        "gear"
+      ]
+    },
+    {
+      "id": "item-ring1",
+      "name": "Ring1",
+      "category": "accessory",
+      "subcategory": "Accessories",
+      "description": "Quaternius Ultimate RPG Items Pack master model.",
+      "masterSource": "public/assets/models/items/masters/Ring1.glb",
+      "runtimeModel": "",
+      "active": true,
+      "tags": [
+        "accessories",
+        "accessory",
+        "jewelry"
+      ]
+    },
+    {
+      "id": "item-ring2",
+      "name": "Ring2",
+      "category": "accessory",
+      "subcategory": "Accessories",
+      "description": "Quaternius Ultimate RPG Items Pack master model.",
+      "masterSource": "public/assets/models/items/masters/Ring2.glb",
+      "runtimeModel": "",
+      "active": true,
+      "tags": [
+        "accessories",
+        "accessory",
+        "jewelry"
+      ]
+    },
+    {
+      "id": "item-ring3",
+      "name": "Ring3",
+      "category": "accessory",
+      "subcategory": "Accessories",
+      "description": "Quaternius Ultimate RPG Items Pack master model.",
+      "masterSource": "public/assets/models/items/masters/Ring3.glb",
+      "runtimeModel": "",
+      "active": true,
+      "tags": [
+        "accessories",
+        "accessory",
+        "jewelry"
+      ]
+    },
+    {
+      "id": "item-ring4",
+      "name": "Ring4",
+      "category": "accessory",
+      "subcategory": "Accessories",
+      "description": "Quaternius Ultimate RPG Items Pack master model.",
+      "masterSource": "public/assets/models/items/masters/Ring4.glb",
+      "runtimeModel": "",
+      "active": true,
+      "tags": [
+        "accessories",
+        "accessory",
+        "jewelry"
+      ]
+    },
+    {
+      "id": "item-ring5",
+      "name": "Ring5",
+      "category": "accessory",
+      "subcategory": "Accessories",
+      "description": "Quaternius Ultimate RPG Items Pack master model.",
+      "masterSource": "public/assets/models/items/masters/Ring5.glb",
+      "runtimeModel": "",
+      "active": true,
+      "tags": [
+        "accessories",
+        "accessory",
+        "jewelry"
+      ]
+    },
+    {
+      "id": "item-ring6",
+      "name": "Ring6",
+      "category": "accessory",
+      "subcategory": "Accessories",
+      "description": "Quaternius Ultimate RPG Items Pack master model.",
+      "masterSource": "public/assets/models/items/masters/Ring6.glb",
+      "runtimeModel": "",
+      "active": true,
+      "tags": [
+        "accessories",
+        "accessory",
+        "jewelry"
+      ]
+    },
+    {
+      "id": "item-ring7",
+      "name": "Ring7",
+      "category": "accessory",
+      "subcategory": "Accessories",
+      "description": "Quaternius Ultimate RPG Items Pack master model.",
+      "masterSource": "public/assets/models/items/masters/Ring7.glb",
+      "runtimeModel": "",
+      "active": true,
+      "tags": [
+        "accessories",
+        "accessory",
+        "jewelry"
+      ]
+    },
+    {
+      "id": "item-scroll",
+      "name": "Scroll",
+      "category": "gear",
+      "subcategory": "Books and Scrolls",
+      "description": "Quaternius Ultimate RPG Items Pack master model.",
+      "masterSource": "public/assets/models/items/masters/Scroll.glb",
+      "runtimeModel": "",
+      "active": true,
+      "tags": [
+        "books-scrolls",
+        "document",
+        "gear"
+      ]
+    },
+    {
+      "id": "item-skull",
+      "name": "Skull",
+      "category": "gear",
+      "subcategory": "Components",
+      "description": "Quaternius Ultimate RPG Items Pack master model.",
+      "masterSource": "public/assets/models/items/masters/Skull.glb",
+      "runtimeModel": "",
+      "active": true,
+      "tags": [
+        "components",
+        "gear",
+        "material"
+      ]
+    },
+    {
+      "id": "item-skull2",
+      "name": "Skull2",
+      "category": "gear",
+      "subcategory": "Components",
+      "description": "Quaternius Ultimate RPG Items Pack master model.",
+      "masterSource": "public/assets/models/items/masters/Skull2.glb",
+      "runtimeModel": "",
+      "active": true,
+      "tags": [
+        "components",
+        "gear",
+        "material"
+      ]
+    },
+    {
+      "id": "item-snowflake1",
+      "name": "Snowflake1",
+      "category": "gear",
+      "subcategory": "Miscellaneous",
+      "description": "Quaternius Ultimate RPG Items Pack master model.",
+      "masterSource": "public/assets/models/items/masters/Snowflake1.glb",
+      "runtimeModel": "",
+      "active": true,
+      "tags": [
+        "gear",
+        "miscellaneous"
+      ]
+    },
+    {
+      "id": "item-snowflake2",
+      "name": "Snowflake2",
+      "category": "gear",
+      "subcategory": "Miscellaneous",
+      "description": "Quaternius Ultimate RPG Items Pack master model.",
+      "masterSource": "public/assets/models/items/masters/Snowflake2.glb",
+      "runtimeModel": "",
+      "active": true,
+      "tags": [
+        "gear",
+        "miscellaneous"
+      ]
+    },
+    {
+      "id": "item-snowflake3",
+      "name": "Snowflake3",
+      "category": "gear",
+      "subcategory": "Miscellaneous",
+      "description": "Quaternius Ultimate RPG Items Pack master model.",
+      "masterSource": "public/assets/models/items/masters/Snowflake3.glb",
+      "runtimeModel": "",
+      "active": true,
+      "tags": [
+        "gear",
+        "miscellaneous"
+      ]
+    },
+    {
+      "id": "item-star",
+      "name": "Star",
+      "category": "gear",
+      "subcategory": "Miscellaneous",
+      "description": "Quaternius Ultimate RPG Items Pack master model.",
+      "masterSource": "public/assets/models/items/masters/Star.glb",
+      "runtimeModel": "",
+      "active": true,
+      "tags": [
+        "gear",
+        "miscellaneous"
+      ]
+    },
+    {
+      "id": "item-sword",
+      "name": "Sword",
+      "category": "weapon",
+      "subcategory": "Weapons",
+      "description": "Quaternius Ultimate RPG Items Pack master model.",
+      "masterSource": "public/assets/models/items/masters/Sword.glb",
+      "runtimeModel": "",
+      "active": true,
+      "tags": [
+        "weapon",
+        "weapons"
+      ]
+    },
+    {
+      "id": "item-sword-big",
+      "name": "Sword big",
+      "category": "weapon",
+      "subcategory": "Weapons",
+      "description": "Quaternius Ultimate RPG Items Pack master model.",
+      "masterSource": "public/assets/models/items/masters/Sword_big.glb",
+      "runtimeModel": "",
+      "active": true,
+      "tags": [
+        "weapon",
+        "weapons"
+      ]
+    },
+    {
+      "id": "item-sword-big-golden",
+      "name": "Sword big Golden",
+      "category": "weapon",
+      "subcategory": "Weapons",
+      "description": "Quaternius Ultimate RPG Items Pack master model.",
+      "masterSource": "public/assets/models/items/masters/Sword_big_Golden.glb",
+      "runtimeModel": "",
+      "active": true,
+      "tags": [
+        "currency",
+        "weapon",
+        "weapons"
+      ]
+    },
+    {
+      "id": "item-sword-golden",
+      "name": "Sword Golden",
+      "category": "weapon",
+      "subcategory": "Weapons",
+      "description": "Quaternius Ultimate RPG Items Pack master model.",
+      "masterSource": "public/assets/models/items/masters/Sword_Golden.glb",
+      "runtimeModel": "",
+      "active": true,
+      "tags": [
+        "currency",
+        "weapon",
+        "weapons"
+      ]
+    },
+    {
+      "id": "assimp-test-armor-golden",
+      "name": "Armor Golden (Assimp Test)",
+      "category": "armor",
+      "subcategory": "Conversion Test",
+      "description": "Test export produced by Assimp 5.2.",
+      "masterSource": "public/assets/models/items/masters/Armor_Golden-Assimp-Test.glb",
+      "runtimeModel": "",
+      "active": true,
+      "tags": [
+        "assimp",
+        "conversion-test",
+        "armor"
+      ]
     }
   ]
 }
