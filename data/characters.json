@@ -19,7 +19,13 @@
       "startingStage": "larva",
       "startingQuantity": 100,
       "secondaryMinions": [],
-      "raceId": "human"
+      "raceId": "human",
+      "inventory": [
+        {
+          "id": "peasant-outfit",
+          "name": "Peasant Outfit"
+        }
+      ]
     }
   ]
 }
