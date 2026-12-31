@@ -2241,6 +2241,8 @@ let playerAttackHeld = false;
 let playerAttackTarget = null;
 let playerAttackNextAt = 0;
 let playerAttackAnimationName = null;
+let playerAttackAnimationPlaying = false;
+let playerAttackHitApplied = false;
 
 let activePlayerAction = null;
 let playerModelLoaded = false;
@@ -2451,6 +2453,9 @@ async function loadPlayerModel() {
                 playerCrouchAnimationTransition = "";
             } else if (event.action === playerAnimationActions.get("Crouch_Exit")) {
                 playerCrouchAnimationTransition = "";
+            } else if (event.action === playerAnimationActions.get(playerAttackAnimationName)) {
+                playerAttackAnimationPlaying = false;
+                if (!playerAttackHeld) playerAttackTarget = null;
             }
         });
         playerAnimationActions.clear();
@@ -2561,6 +2566,24 @@ function updatePlayerAnimation(delta) {
     let desiredName;
     let oneShot = false;
 
+    const attackAction = playerAnimationActions.get(playerAttackAnimationName);
+    if (playerAttackHeld && !playerAttackAnimationPlaying && attackAction &&
+        elapsedTime >= playerAttackNextAt && playerJumpAnimationPhase === "") {
+        const attackDuration = Math.max(0.35, attackAction.getClip().duration);
+        const attackSpeed = THREE.MathUtils.clamp(
+            Number(activeCharacter?.stats?.attackSpeed) || 1,
+            0.75,
+            1.5
+        );
+        playerAttackAnimationPlaying = playPlayerAnimation(playerAttackAnimationName, {
+            once: true,
+            restart: true,
+            fade: 0.08
+        });
+        playerAttackHitApplied = false;
+        playerAttackNextAt = elapsedTime + attackDuration + (0.18 / attackSpeed);
+    }
+
     if (playerJumpAnimationPhase === "start") {
         desiredName = playerAnimationActions.has("Jump_Start") ? "Jump_Start" : "Jump_Loop";
         oneShot = desiredName === "Jump_Start";
@@ -2569,8 +2592,9 @@ function updatePlayerAnimation(delta) {
     } else if (playerJumpAnimationPhase === "land") {
         desiredName = "Jump_Land";
         oneShot = true;
-    } else if (playerAttackHeld && playerAttackAnimationName) {
+    } else if (playerAttackAnimationPlaying && playerAttackAnimationName) {
         desiredName = playerAttackAnimationName;
+        oneShot = true;
     } else if (playerCrouchAnimationTransition && playerAnimationActions.has(playerCrouchAnimationTransition)) {
         desiredName = playerCrouchAnimationTransition;
         oneShot = true;
@@ -2616,14 +2640,16 @@ function updatePlayerAnimation(delta) {
     if (activeEquippedOutfitAction && activePlayerAction) {
         activeEquippedOutfitAction.timeScale = activePlayerAction.timeScale;
     }
-    if (playerAttackHeld && playerAttackTarget?.animal?.health > 0 && elapsedTime >= playerAttackNextAt) {
-        const animal = playerAttackTarget.animal;
-        const playerAttack = Math.max(1, Number(activeCharacter?.stats?.attack) || 10);
-        animal.health = Math.max(0, animal.health - playerAttack * 0.18);
-        playerAttackNextAt = elapsedTime + 0.55;
-        if (animal.health <= 0) {
-            playerAttackHeld = false;
-            playerAttackTarget = null;
+    if (playerAttackAnimationPlaying && !playerAttackHitApplied && attackAction) {
+        const hitPoint = attackAction.getClip().duration * 0.42;
+        if (attackAction.time >= hitPoint) {
+            playerAttackHitApplied = true;
+            const animal = playerAttackTarget?.animal;
+            if (animal && animal.health > 0) {
+                const playerAttack = Math.max(1, Number(activeCharacter?.stats?.attack) || 10);
+                animal.health = Math.max(0, animal.health - playerAttack * 0.36);
+                if (animal.health <= 0) playerAttackTarget = null;
+            }
         }
     }
     playerAnimationMixer.update(delta);
@@ -3105,12 +3131,10 @@ window.addEventListener("pointerdown", event => {
 window.addEventListener("pointerup", event => {
     if (event.button === 0) {
         playerAttackHeld = false;
-        playerAttackTarget = null;
     }
 });
 window.addEventListener("blur", () => {
     playerAttackHeld = false;
-    playerAttackTarget = null;
     closeMinionCommandWheel();
 });
 window.addEventListener("pointerdown", event => {
@@ -5960,7 +5984,10 @@ async function initializeGame() {
         minionSpawnGroups = [{ typeId: primaryType, stageId: primaryStage, quantity: 1 }];
     }
     CONFIG.initialMinions = minionSpawnGroups.reduce((sum, group) => sum + Math.max(0, Number(group.quantity) || 0), 0);
-    if (activeCharacter) CONFIG.playerSpeed = Number(activeCharacter.stats?.speed) || CONFIG.playerSpeed;
+    if (activeCharacter) {
+        const characterSpeed = Math.max(1, Number(activeCharacter.stats?.speed) || 13.5);
+        CONFIG.playerSpeed = THREE.MathUtils.clamp(characterSpeed * 0.34, 4.0, 6.5);
+    }
 
     await loadPlayerModel();
     setMinionCount(CONFIG.initialMinions);
