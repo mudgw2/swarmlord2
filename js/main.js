@@ -4929,6 +4929,206 @@ async function captureScenePerformance() {
 document.getElementById("scene-capture-button")?.addEventListener("click", captureScenePerformance);
 
 
+/* =========================================================
+   PLAYER + EQUIPMENT MODEL CAPTURE
+   ========================================================= */
+
+function captureVector(vector) {
+    return vector ? vector.toArray().map(value => Number(value.toFixed(6))) : null;
+}
+
+function captureMatrix(matrix) {
+    return matrix ? matrix.elements.map(value => Number(value.toFixed(8))) : null;
+}
+
+function captureModelObject(object, root) {
+    const entry = {
+        name: object.name || "(unnamed)",
+        type: object.type,
+        uuid: object.uuid,
+        parent: object.parent?.name || null,
+        visible: object.visible,
+        position: captureVector(object.position),
+        quaternion: object.quaternion?.toArray().map(value => Number(value.toFixed(7))) || null,
+        scale: captureVector(object.scale),
+        matrix: captureMatrix(object.matrix),
+        matrixWorld: captureMatrix(object.matrixWorld)
+    };
+
+    if (object.isSkinnedMesh) {
+        object.skeleton.update();
+        const geometry = object.geometry;
+        const position = geometry?.getAttribute("position");
+        const skinIndex = geometry?.getAttribute("skinIndex");
+        const skinWeight = geometry?.getAttribute("skinWeight");
+
+        let bounds = null;
+        try {
+            object.computeBoundingBox();
+            if (object.boundingBox) {
+                bounds = {
+                    min: captureVector(object.boundingBox.min),
+                    max: captureVector(object.boundingBox.max)
+                };
+            }
+        } catch (error) {
+            bounds = { error: String(error?.message || error) };
+        }
+
+        const sampleCount = Math.min(position?.count || 0, 24);
+        const samples = [];
+        for (let index = 0; index < sampleCount; index++) {
+            const vertex = new THREE.Vector3().fromBufferAttribute(position, index);
+            const worldVertex = vertex.clone().applyMatrix4(object.matrixWorld);
+            samples.push({
+                index,
+                localPosition: captureVector(vertex),
+                worldPositionBeforeSkinning: captureVector(worldVertex),
+                skinIndices: skinIndex ? [
+                    skinIndex.getX(index), skinIndex.getY(index),
+                    skinIndex.getZ(index), skinIndex.getW(index)
+                ] : null,
+                skinWeights: skinWeight ? [
+                    Number(skinWeight.getX(index).toFixed(6)),
+                    Number(skinWeight.getY(index).toFixed(6)),
+                    Number(skinWeight.getZ(index).toFixed(6)),
+                    Number(skinWeight.getW(index).toFixed(6))
+                ] : null
+            });
+        }
+
+        entry.skinning = {
+            bindMode: object.bindMode,
+            bindMatrix: captureMatrix(object.bindMatrix),
+            bindMatrixInverse: captureMatrix(object.bindMatrixInverse),
+            vertexCount: position?.count || 0,
+            skinIndexPresent: Boolean(skinIndex),
+            skinWeightPresent: Boolean(skinWeight),
+            boundingBox: bounds,
+            skeletonBoneCount: object.skeleton.bones.length,
+            skeletonBones: object.skeleton.bones.map((bone, index) => ({
+                index,
+                name: bone.name,
+                parent: bone.parent?.isBone ? bone.parent.name : null,
+                worldMatrix: captureMatrix(bone.matrixWorld),
+                inverseBindMatrix: captureMatrix(object.skeleton.boneInverses[index])
+            })),
+            sampledVertices: samples
+        };
+    } else if (object.isMesh) {
+        const position = object.geometry?.getAttribute("position");
+        entry.geometry = {
+            vertexCount: position?.count || 0,
+            indexCount: object.geometry?.index?.count || 0
+        };
+    }
+
+    return entry;
+}
+
+function capturePlayerAndGear() {
+    if (!playerModelRoot) {
+        console.warn("Player model is not loaded; model capture was not created.");
+        return null;
+    }
+
+    scene.updateMatrixWorld(true);
+    playerModelRoot.updateMatrixWorld(true);
+
+    const selection = getPlayerModelSelection(activeCharacter);
+    const objects = [];
+    const armatures = [];
+    const meshes = [];
+
+    playerModelRoot.traverse(object => {
+        objects.push(captureModelObject(object, playerModelRoot));
+        if (object.isBone) {
+            armatures.push({
+                name: object.name,
+                parent: object.parent?.isBone ? object.parent.name : null,
+                worldPosition: captureVector(object.getWorldPosition(new THREE.Vector3())),
+                worldQuaternion: object.getWorldQuaternion(new THREE.Quaternion()).toArray()
+                    .map(value => Number(value.toFixed(7))),
+                worldMatrix: captureMatrix(object.matrixWorld)
+            });
+        }
+        if (object.isMesh) meshes.push(object.name || object.uuid);
+    });
+
+    const gear = (equippedOutfitMeshes || []).map(mesh => {
+        mesh.updateMatrixWorld(true);
+        return captureModelObject(mesh, playerModelRoot);
+    });
+
+    const report = {
+        schema: "swarmlord2.player-gear-capture.v1",
+        capturedAt: new Date().toISOString(),
+        game: "SwarmLord II",
+        character: {
+            id: activeCharacter?.id ?? null,
+            name: activeCharacter?.name ?? null,
+            raceId: activeCharacter?.raceId ?? null,
+            genderId: activeCharacter?.genderId ?? activeCharacter?.gender ?? activeCharacter?.sex ?? null,
+            level: activeCharacter?.level ?? null,
+            selectedModel: selection ?? null,
+            equipment: activeCharacter?.equipment ?? null
+        },
+        playerRoot: {
+            name: playerModelRoot.name,
+            position: captureVector(playerModelRoot.position),
+            quaternion: playerModelRoot.quaternion.toArray().map(value => Number(value.toFixed(7))),
+            scale: captureVector(playerModelRoot.scale),
+            matrixWorld: captureMatrix(playerModelRoot.matrixWorld)
+        },
+        player: {
+            objectCount: objects.length,
+            meshNames: meshes,
+            armatureBoneCount: armatures.length,
+            armatureBones: armatures,
+            objects
+        },
+        equippedGear: {
+            meshCount: gear.length,
+            meshes: gear
+        },
+        notes: [
+            "Transforms and bone world matrices represent the live pose at capture time.",
+            "Inverse bind matrices and skin attributes are included for skinning diagnosis.",
+            "Sampled vertex world positions are pre-skinning geometry positions; they are not GPU-deformed vertex readbacks."
+        ]
+    };
+
+    const json = JSON.stringify(report, null, 2);
+    const blob = new Blob([json], { type: "application/json" });
+    const url = URL.createObjectURL(blob);
+    const link = document.createElement("a");
+    const safeName = String(activeCharacter?.name || "player").trim()
+        .toLowerCase().replace(/[^a-z0-9_-]+/g, "-").replace(/^-+|-+$/g, "") || "player";
+    link.href = url;
+    link.download = "swarmlord2-model-capture-" + safeName + "-" +
+        new Date().toISOString().replace(/[:.]/g, "-") + ".json";
+    document.body.appendChild(link);
+    link.click();
+    link.remove();
+    setTimeout(() => URL.revokeObjectURL(url), 1000);
+
+    console.info("SwarmLord II player and equipped gear model capture created.", report);
+    return report;
+}
+
+const playerGearCaptureButton = document.getElementById("player-gear-capture-button");
+playerGearCaptureButton?.addEventListener("click", () => {
+    const report = capturePlayerAndGear();
+    if (!report) return;
+    playerGearCaptureButton.textContent = "CAPTURED ✓";
+    playerGearCaptureButton.title = "Player and equipped gear diagnostics downloaded";
+    setTimeout(() => {
+        playerGearCaptureButton.textContent = "CAPTURE CHARACTER + GEAR";
+        playerGearCaptureButton.title = "Download player, skeleton, skinning and equipped gear diagnostics";
+    }, 2200);
+});
+
+
 const fpsLabel = document.getElementById("fps");
 
     if (fpsLabel) {
