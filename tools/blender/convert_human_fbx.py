@@ -6,10 +6,10 @@ Run from the repository root:
   blender --background --python tools/blender/convert_human_fbx.py
 
 Optional:
-  blender --background --python tools/blender/convert_human_fbx.py -- --source backups --output backups/converted
+  blender --background --python tools/blender/convert_human_fbx.py -- --source model_samples/source_fbx --output public/assets/models/races
 
-The source FBX files are never modified. Outputs remain in the backup/staging
-area until their skeletons, materials and scale have been verified.
+The source FBX files are never modified. Place source files in model_samples/source_fbx
+for staging. Outputs are written to the public race-model directory for validation.
 """
 
 import argparse
@@ -24,8 +24,8 @@ def parse_arguments():
     argv = sys.argv
     argv = argv[argv.index("--") + 1:] if "--" in argv else []
     parser = argparse.ArgumentParser(description="Convert SwarmLord II human FBX models to GLB.")
-    parser.add_argument("--source", default="backups", help="Directory containing the source FBX files.")
-    parser.add_argument("--output", default="backups/converted", help="Directory for converted GLB files.")
+    parser.add_argument("--source", default="model_samples/source_fbx", help="Directory containing staged source FBX files.")
+    parser.add_argument("--output", default="public/assets/models/races", help="Directory for converted GLB files.")
     return parser.parse_args(argv)
 
 

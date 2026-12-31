@@ -5,9 +5,9 @@ Prototype UAL1-to-human animation retargeting.
 Run from the repository root:
   /usr/local/bin/blender --background --python tools/blender/retarget_human_animations.py
 
-This is a staging/test pipeline only. It reads the converted human GLBs and
-UAL1_Standard.glb from backups/, then writes retargeted test GLBs and a report
-under backups/converted/retargeted/. Original source assets are never changed.
+This is a staging/test pipeline only. It reads runtime human GLBs and the UAL1
+animation library from public asset folders, then writes retargeted test GLBs
+under model_samples/retargeted/. Original source assets are never changed.
 """
 
 import bpy
@@ -17,12 +17,12 @@ import sys
 from mathutils import Matrix
 
 ROOT = os.path.abspath(os.path.join(os.path.dirname(__file__), "..", ".."))
-OUTPUT_DIR = os.path.join(ROOT, "backups", "converted", "retargeted")
-SOURCE_RIG_PATH = os.path.join(ROOT, "backups", "UAL1_Standard.glb")
+OUTPUT_DIR = os.path.join(ROOT, "model_samples", "retargeted")
+SOURCE_RIG_PATH = os.path.join(ROOT, "public", "assets", "models", "animations", "UAL1_Standard.glb")
 
 HUMAN_ASSETS = [
-    ("Human_Male", os.path.join(ROOT, "backups", "converted", "Human_Male.glb")),
-    ("Human_Female", os.path.join(ROOT, "backups", "converted", "Human_Female.glb")),
+    ("Human_Male", os.path.join(ROOT, "public", "assets", "models", "races", "Human_Male.glb")),
+    ("Human_Female", os.path.join(ROOT, "public", "assets", "models", "races", "Human_Female.glb")),
 ]
 
 # Keep the first prototype focused on representative locomotion and combat.
@@ -264,7 +264,7 @@ def process_human(label, human_path):
     result = {
         "character": label,
         "source": os.path.relpath(human_path, ROOT),
-        "output": os.path.join("backups", "converted", "retargeted", label + "_UAL1_Test.glb"),
+        "output": os.path.join("model_samples", "retargeted", label + "_UAL1_Test.glb"),
         "clips": {},
     }
 
@@ -346,7 +346,7 @@ def main():
 
     report = {
         "blender_version": bpy.app.version_string,
-        "source_animation_library": "backups/UAL1_Standard.glb",
+        "source_animation_library": "public/assets/models/animations/UAL1_Standard.glb",
         "test_clips": TEST_CLIPS,
         "results": results,
         "errors": errors,
