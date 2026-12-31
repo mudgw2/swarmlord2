@@ -999,3 +999,21 @@ body.menu-open .help-hint { opacity:.25; }
         animation-duration: 5s;
     }
 }
+
+/* Resource-colored fluid strata: keep both animated surface layers tinted. */
+.health-orb .orb-liquid::before {
+    background: linear-gradient(180deg, rgba(255,150,145,.82), rgba(224,62,67,.62) 55%, rgba(153,20,38,.18));
+    box-shadow: 0 -3px 9px rgba(255,92,92,.24);
+}
+.health-orb .orb-liquid::after {
+    background: linear-gradient(180deg, rgba(232,82,91,.72), rgba(163,27,48,.34) 58%, transparent);
+    opacity: .82;
+}
+.mana-orb .orb-liquid::before {
+    background: linear-gradient(180deg, rgba(142,224,255,.86), rgba(55,151,231,.66) 55%, rgba(25,67,166,.2));
+    box-shadow: 0 -3px 9px rgba(75,174,255,.28);
+}
+.mana-orb .orb-liquid::after {
+    background: linear-gradient(180deg, rgba(70,164,239,.76), rgba(35,83,190,.42) 58%, transparent);
+    opacity: .84;
+}
