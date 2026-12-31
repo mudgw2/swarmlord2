@@ -2199,56 +2199,9 @@ function updateWorld(frameDelta = 0) {
 const player = new THREE.Group();
 scene.add(player);
 
-// Temporary fallback remains available if either GLB fails to load.
+// Intentionally empty: never substitute a procedural placeholder for the actual player model.
 const playerFallback = new THREE.Group();
 player.add(playerFallback);
-
-const robeMaterial = new THREE.MeshStandardMaterial({
-    color: 0x292d38,
-    roughness: 0.9
-});
-
-const robe = new THREE.Mesh(
-    new THREE.CylinderGeometry(0.48, 0.72, 1.5, 7),
-    robeMaterial
-);
-robe.position.y = 0.95;
-robe.castShadow = false;
-playerFallback.add(robe);
-
-const hoodMaterial = new THREE.MeshStandardMaterial({
-    color: 0x171a21,
-    roughness: 0.9
-});
-
-const hood = new THREE.Mesh(
-    new THREE.SphereGeometry(0.43, 8, 7),
-    hoodMaterial
-);
-hood.position.set(0, 1.95, 0.08);
-hood.scale.set(0.85, 1.05, 0.85);
-hood.castShadow = false;
-playerFallback.add(hood);
-
-const face = new THREE.Mesh(
-    new THREE.SphereGeometry(0.19, 7, 6),
-    new THREE.MeshStandardMaterial({ color: 0xb7a18b })
-);
-face.position.set(0, 1.91, 0.34);
-playerFallback.add(face);
-
-const feetMaterial = new THREE.MeshStandardMaterial({
-    color: 0x171717
-});
-
-for (const side of [-1, 1]) {
-    const foot = new THREE.Mesh(
-        new THREE.BoxGeometry(0.28, 0.2, 0.5),
-        feetMaterial
-    );
-    foot.position.set(side * 0.23, 0.12, 0.15);
-    playerFallback.add(foot);
-}
 
 let playerAnimationMixer = null;
 let playerAnimationLibrary = null;
