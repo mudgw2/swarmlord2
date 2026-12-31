@@ -16,9 +16,9 @@ if(form){
   list.replaceChildren();
   const term=search.value.trim().toLowerCase(), filter=category.value;
   const visible=items.map((item,index)=>({item,index})).filter(({item})=>(!filter||item.category===filter)&&(!term||[item.name,item.category,item.subcategory,item.gender,item.description,item.masterSource].join(' ').toLowerCase().includes(term)));
-  if(!visible.length){list.append($('div','items-empty','No items match this filter.'));return;}
+  if(!visible.length){list.append($('div','item-empty','No items match this filter.'));return;}
   visible.forEach(({item,index})=>{
-   const card=$('article','item-card'),head=$('div','item-card-head'),title=$('div','item-card-title');
+   const card=$('article','item-card'),head=$('div','item-card-head'),title=$('div','item-card-title'); card.dataset.itemIndex=String(index);
    title.append($('h3','',item.name||'Untitled Item'),$('span','item-kind',(categories.find(x=>x[0]===item.category)?.[1]||'Other')+(item.gender?' · '+item.gender:'')));
    const actions=$('div','item-actions'),status=$('label','item-active'),active=$('input');active.type='checkbox';active.checked=item.active!==false;active.dataset.key='active';status.append(active,document.createTextNode(' Active'));
    const remove=$('button','remove-button','Delete');remove.type='button';remove.addEventListener('click',()=>{if(confirm('Delete '+(item.name||'this item')+' from the catalog?')){items.splice(index,1);render();}});
@@ -39,13 +39,12 @@ if(form){
   const cards=[...list.querySelectorAll('.item-card')];
   const filtered=search.value.trim()!==''||category.value!=='';
   if(filtered&&!confirm('The catalog is filtered. Save all items, including hidden items?')){event.preventDefault();return;}
-  // Rebuild edited records from their rendered cards, preserving records hidden by active filters.
+  // Read each card by its stable source index so editing a searchable field cannot shift later records.
   cards.forEach(card=>{
-   const inputs=[...card.querySelectorAll('[data-key]')], visibleIndex=cards.indexOf(card);
-   const visible=items.map((item,index)=>({item,index})).filter(({item})=>(!category.value||item.category===category.value)&&(!search.value.trim()||[item.name,item.category,item.subcategory,item.gender,item.description,item.masterSource].join(' ').toLowerCase().includes(search.value.trim().toLowerCase())));
-   const originalIndex=visible[visibleIndex]?.index;if(originalIndex===undefined)return;
+   const originalIndex=Number(card.dataset.itemIndex);
+   if(!Number.isInteger(originalIndex)||!items[originalIndex])return;
    const updated={...items[originalIndex]};
-   inputs.forEach(el=>{updated[el.dataset.key]=el.type==='checkbox'?el.checked:el.value.trim();});
+   card.querySelectorAll('[data-key]').forEach(el=>{updated[el.dataset.key]=el.type==='checkbox'?el.checked:el.value.trim();});
    if(!updated.id)updated.id='item-'+Date.now()+'-'+originalIndex;
    items[originalIndex]=updated;
   });
