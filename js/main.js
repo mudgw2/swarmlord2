@@ -31,8 +31,8 @@ function startBackgroundMusic() {
     backgroundMusicStarted = true;
     gameAudio.playMusic(BACKGROUND_MUSIC_KEY, { fadeMs: 1800 });
 }
-window.addEventListener("pointerdown", startBackgroundMusic, { once: true, capture: true });
-window.addEventListener("keydown", startBackgroundMusic, { once: true, capture: true });
+document.addEventListener("click", startBackgroundMusic, { once: true });
+document.addEventListener("keydown", startBackgroundMusic, { once: true });
 
 /* =========================================================
    SWARMLORD II
