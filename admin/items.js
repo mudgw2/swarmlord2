@@ -125,61 +125,7 @@ const previewObserver=new IntersectionObserver(entries=>{
   if(entry.isIntersecting&&card.open)loadPreview(host,JSON.parse(host.dataset.appearance||'{}'));
   else if(!entry.isIntersecting)disposePreview(host);
  });
-},{rootMargin:'180px 0px',threshold:0.01});
- const raw=host.dataset.previewPath;
- if(!raw){host.replaceChildren($('span','preview-empty','Model not generated'));return;}
- const url=raw.startsWith('/')?raw:'../'+raw;
- let renderer,scene,camera,raf,model,drag=false,lastX=0,lastY=0,resize;
- try{
-  renderer=new THREE.WebGLRenderer({antialias:true,alpha:true});
-  renderer.setPixelRatio(Math.min(window.devicePixelRatio||1,1.6));
-  renderer.setSize(Math.max(120,host.clientWidth),Math.max(130,host.clientHeight));
-  renderer.outputColorSpace=THREE.SRGBColorSpace;
-  host.replaceChildren(renderer.domElement);
-  scene=new THREE.Scene();scene.background=null;
-  camera=new THREE.PerspectiveCamera(35,host.clientWidth/host.clientHeight,.01,1000);
-  scene.add(new THREE.HemisphereLight(0xffffff,0x6b705f,2));
-  const key=new THREE.DirectionalLight(0xffffff,2.2);key.position.set(3,5,6);scene.add(key);
-  const fill=new THREE.DirectionalLight(0xc8d6ff,.8);fill.position.set(-4,2,-3);scene.add(fill);
-  const applyAppearance=appearance=>{
-   if(!model)return;
-   model.traverse(object=>{
-    if(!object.isMesh)return;
-    const materials=Array.isArray(object.material)?object.material:[object.material];
-    materials.forEach(material=>{
-     if(!material)return;
-     if(!material.userData.itemBaseColor)material.userData.itemBaseColor=material.color?.clone();
-     if(!material.userData.itemBaseEmissive)material.userData.itemBaseEmissive=material.emissive?.clone();
-     if(material.color&&appearance.color){
-      const base=material.userData.itemBaseColor||new THREE.Color(0xffffff);
-      material.color.copy(base).multiply(new THREE.Color(appearance.color));
-     }
-     if(material.emissive&&appearance.emissive)material.emissive.set(appearance.emissive);
-     if(material.emissive&&appearance.emissiveIntensity!==''&&appearance.emissiveIntensity!==undefined)material.emissiveIntensity=Number(appearance.emissiveIntensity)||0;
-     if(material.metalness!==undefined&&appearance.metallic!==undefined&&appearance.metallic!==null&&appearance.metallic!=='')material.metalness=THREE.MathUtils.clamp(Number(appearance.metallic),0,1);
-     if(material.roughness!==undefined&&appearance.roughness!==undefined&&appearance.roughness!==null&&appearance.roughness!=='')material.roughness=THREE.MathUtils.clamp(Number(appearance.roughness),0,1);
-     material.needsUpdate=true;
-    });
-   });
-  };
-  previewControllers.set(host,applyAppearance);
-  new GLTFLoader().load(url,gltf=>{
-   model=gltf.scene;scene.add(model);
-   const box=new THREE.Box3().setFromObject(model),size=box.getSize(new THREE.Vector3()),center=box.getCenter(new THREE.Vector3());
-   const max=Math.max(size.x,size.y,size.z)||1;camera.position.set(center.x+max*1.8,center.y+max*.65,center.z+max*2.8);camera.lookAt(center);
-   camera.near=max/1000;camera.far=max*100;camera.updateProjectionMatrix();
-   host.classList.add('preview-ready');applyAppearance(initialAppearance);
-  },undefined,()=>{host.replaceChildren($('span','preview-error','Preview unavailable'));});
-  const draw=()=>{raf=requestAnimationFrame(draw);renderer.render(scene,camera);};draw();
-  resize=new ResizeObserver(()=>{if(!host.isConnected){cancelAnimationFrame(raf);renderer.dispose();resize.disconnect();previewControllers.delete(host);return;}const w=Math.max(120,host.clientWidth),h=Math.max(130,host.clientHeight);camera.aspect=w/h;camera.updateProjectionMatrix();renderer.setSize(w,h);});resize.observe(host);
-  renderer.domElement.addEventListener('pointerdown',e=>{drag=true;lastX=e.clientX;lastY=e.clientY;renderer.domElement.setPointerCapture(e.pointerId);});
-  renderer.domElement.addEventListener('pointermove',e=>{if(!drag||!model)return;model.rotation.y+=(e.clientX-lastX)*.009;model.rotation.x+=(e.clientY-lastY)*.005;lastX=e.clientX;lastY=e.clientY;});
-  renderer.domElement.addEventListener('pointerup',()=>drag=false);renderer.domElement.addEventListener('pointercancel',()=>drag=false);
-  renderer.domElement.addEventListener('wheel',e=>{e.preventDefault();camera.position.multiplyScalar(e.deltaY>0?1.08:.92);},{passive:false});
-  previewInstances.add({host,renderer,scene});
- }catch(error){host.replaceChildren($('span','preview-error','3D preview unavailable'));}
-}
-const read = id => { try { return JSON.parse(document.getElementById(id)?.textContent || '{}'); } catch { return {}; } };
+},{rootMargin:'180px 0px',threshold:0.01});const read = id => { try { return JSON.parse(document.getElementById(id)?.textContent || '{}'); } catch { return {}; } };
 const form=document.getElementById('items-form');
 if(form){
  const list=document.getElementById('items-list'), search=document.getElementById('item-search'), category=document.getElementById('item-category');
