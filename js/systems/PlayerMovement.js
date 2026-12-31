@@ -16,7 +16,11 @@ export function createCameraRelativeMovement({
     moveVector,
     getMoveSpeed,
     beforeMovement,
-    updateVerticalMovement
+    updateVerticalMovement,
+    resolveHorizontalMovement = (currentX, currentZ, deltaX, deltaZ) => ({
+        x: currentX + deltaX,
+        z: currentZ + deltaZ
+    })
 }) {
     if (!camera || !player || !cameraForward || !cameraRight || !worldUp || !moveVector
         || typeof getMoveSpeed !== "function" || typeof beforeMovement !== "function"
@@ -56,7 +60,15 @@ export function createCameraRelativeMovement({
 
             if (moveVector.lengthSq() > 0) {
                 moveVector.normalize();
-                player.position.addScaledVector(moveVector, getMoveSpeed() * delta);
+                const movementDistance = getMoveSpeed() * delta;
+                const resolvedPosition = resolveHorizontalMovement(
+                    player.position.x,
+                    player.position.z,
+                    moveVector.x * movementDistance,
+                    moveVector.z * movementDistance
+                );
+                player.position.x = resolvedPosition.x;
+                player.position.z = resolvedPosition.z;
                 player.rotation.y = Math.atan2(moveVector.x, moveVector.z);
             }
         }
