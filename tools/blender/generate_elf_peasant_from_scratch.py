@@ -63,7 +63,7 @@ def add_mesh(name, verts, faces, rig, weights, material):
     obj.matrix_world = rig.matrix_world.copy()
     obj.data.materials.append(material)
     groups = {}
-    for group_name in set(weights):
+    for group_name in sorted({name for assignments in weights for name in assignments}):
         groups[group_name] = obj.vertex_groups.new(name=group_name)
     for index, assignments in enumerate(weights):
         for group_name, value in assignments.items():
