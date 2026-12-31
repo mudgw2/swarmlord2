@@ -10,3 +10,23 @@
 .item-card .field-grid{grid-template-columns:repeat(2,minmax(0,1fr))}
 .item-path{grid-column:span 2}
 @media(max-width:760px){.item-card{grid-template-columns:1fr}.item-preview{min-height:210px}.item-preview canvas{min-height:210px}}
+
+/* Item cards: fixed-width preview on the left, editable details on the right. */
+.item-card{
+  grid-template-columns:minmax(0,500px) minmax(0,1fr);
+  grid-template-rows:auto 1fr;
+  column-gap:18px;
+  row-gap:0;
+  padding:3px;
+}
+.item-card-head{grid-column:2;grid-row:1;padding:3px;margin:0 0 10px;box-shadow:none}
+.item-preview{grid-column:1;grid-row:1 / span 2;width:100%;max-width:500px;min-width:0;min-height:260px}
+.item-preview canvas{min-height:260px}
+.item-content{grid-column:2;grid-row:2;min-width:0;padding:3px}
+.item-card .field-grid{padding:3px}
+@media(max-width:900px){
+ .item-card{grid-template-columns:minmax(0,1fr);grid-template-rows:auto}
+ .item-card-head,.item-preview,.item-content{grid-column:1;grid-row:auto}
+ .item-preview{max-width:none;min-height:220px}
+ .item-preview canvas{min-height:220px}
+}
