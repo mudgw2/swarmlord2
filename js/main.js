@@ -5060,7 +5060,7 @@ function capturePlayerAndGear() {
         return captureModelObject(mesh, playerModelRoot);
     });
 
-    const report = {
+    return {
         schema: "swarmlord2.player-gear-capture.v1",
         capturedAt: new Date().toISOString(),
         game: "SwarmLord II",
@@ -5097,36 +5097,55 @@ function capturePlayerAndGear() {
             "Sampled vertex world positions are pre-skinning geometry positions; they are not GPU-deformed vertex readbacks."
         ]
     };
-
-    const json = JSON.stringify(report, null, 2);
-    const blob = new Blob([json], { type: "application/json" });
-    const url = URL.createObjectURL(blob);
-    const link = document.createElement("a");
-    const safeName = String(activeCharacter?.name || "player").trim()
-        .toLowerCase().replace(/[^a-z0-9_-]+/g, "-").replace(/^-+|-+$/g, "") || "player";
-    link.href = url;
-    link.download = "swarmlord2-model-capture-" + safeName + "-" +
-        new Date().toISOString().replace(/[:.]/g, "-") + ".json";
-    document.body.appendChild(link);
-    link.click();
-    link.remove();
-    setTimeout(() => URL.revokeObjectURL(url), 1000);
-
-    console.info("SwarmLord II player and equipped gear model capture created.", report);
-    return report;
 }
 
-const playerGearCaptureButton = document.getElementById("player-gear-capture-button");
-playerGearCaptureButton?.addEventListener("click", () => {
-    const report = capturePlayerAndGear();
-    if (!report) return;
-    playerGearCaptureButton.textContent = "CAPTURED ✓";
-    playerGearCaptureButton.title = "Player and equipped gear diagnostics downloaded";
-    setTimeout(() => {
-        playerGearCaptureButton.textContent = "CAPTURE CHARACTER + GEAR";
-        playerGearCaptureButton.title = "Download player, skeleton, skinning and equipped gear diagnostics";
-    }, 2200);
-});
+async function copyPlayerGearCapture() {
+    const button = document.getElementById("player-gear-capture-button");
+    try {
+        const report = capturePlayerAndGear();
+        if (!report) return null;
+
+        const json = JSON.stringify(report);
+        if (navigator.clipboard?.writeText && window.isSecureContext) {
+            await navigator.clipboard.writeText(json);
+        } else {
+            const textarea = document.createElement("textarea");
+            textarea.value = json;
+            textarea.setAttribute("readonly", "");
+            textarea.style.position = "fixed";
+            textarea.style.opacity = "0";
+            document.body.appendChild(textarea);
+            textarea.select();
+            const copied = document.execCommand("copy");
+            textarea.remove();
+            if (!copied) throw new Error("Clipboard copy was denied by the browser.");
+        }
+
+        console.info("SwarmLord II player and equipped gear capture copied to clipboard.", report);
+        if (button) {
+            button.textContent = "COPIED ✓";
+            button.title = "Player and equipped gear diagnostics copied (" + json.length + " characters)";
+        }
+        return report;
+    } catch (error) {
+        console.warn("Could not copy player and equipped gear capture.", error);
+        if (button) {
+            button.textContent = "COPY FAILED";
+            button.title = "Clipboard access failed. Check browser permissions.";
+        }
+        return null;
+    } finally {
+        if (button) {
+            setTimeout(() => {
+                button.textContent = "CAPTURE CHARACTER + GEAR";
+                button.title = "Copy player, skeleton, skinning and equipped gear diagnostics to clipboard";
+            }, 2200);
+        }
+    }
+}
+
+document.getElementById("player-gear-capture-button")
+    ?.addEventListener("click", copyPlayerGearCapture);
 
 
 const fpsLabel = document.getElementById("fps");
