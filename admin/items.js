@@ -3,11 +3,13 @@ import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
 
 const $ = (tag, className, text) => { const el=document.createElement(tag); if(className) el.className=className; if(text!==undefined) el.textContent=text; return el; };
 const previewInstances=new Set();
-function loadPreview(host){
+const previewControllers=new WeakMap();
+
+function loadPreview(host, initialAppearance={}){
  const raw=host.dataset.previewPath;
  if(!raw){host.replaceChildren($('span','preview-empty','Model not generated'));return;}
- const url=raw.startsWith('/')?raw:(raw.startsWith('public/')?'../'+raw:'../'+raw);
- let renderer,scene,camera,raf,model,drag=false,lastX=0,lastY=0;
+ const url=raw.startsWith('/')?raw:'../'+raw;
+ let renderer,scene,camera,raf,model,drag=false,lastX=0,lastY=0,resize;
  try{
   renderer=new THREE.WebGLRenderer({antialias:true,alpha:true});
   renderer.setPixelRatio(Math.min(window.devicePixelRatio||1,1.6));
@@ -19,15 +21,37 @@ function loadPreview(host){
   scene.add(new THREE.HemisphereLight(0xffffff,0x6b705f,2));
   const key=new THREE.DirectionalLight(0xffffff,2.2);key.position.set(3,5,6);scene.add(key);
   const fill=new THREE.DirectionalLight(0xc8d6ff,.8);fill.position.set(-4,2,-3);scene.add(fill);
+  const applyAppearance=appearance=>{
+   if(!model)return;
+   model.traverse(object=>{
+    if(!object.isMesh)return;
+    const materials=Array.isArray(object.material)?object.material:[object.material];
+    materials.forEach(material=>{
+     if(!material)return;
+     if(!material.userData.itemBaseColor)material.userData.itemBaseColor=material.color?.clone();
+     if(!material.userData.itemBaseEmissive)material.userData.itemBaseEmissive=material.emissive?.clone();
+     if(material.color&&appearance.color){
+      const base=material.userData.itemBaseColor||new THREE.Color(0xffffff);
+      material.color.copy(base).multiply(new THREE.Color(appearance.color));
+     }
+     if(material.emissive&&appearance.emissive)material.emissive.set(appearance.emissive);
+     if(material.emissive&&appearance.emissiveIntensity!==''&&appearance.emissiveIntensity!==undefined)material.emissiveIntensity=Number(appearance.emissiveIntensity)||0;
+     if(material.metalness!==undefined&&appearance.metallic!=='')material.metalness=THREE.MathUtils.clamp(Number(appearance.metallic),0,1);
+     if(material.roughness!==undefined&&appearance.roughness!=='')material.roughness=THREE.MathUtils.clamp(Number(appearance.roughness),0,1);
+     material.needsUpdate=true;
+    });
+   });
+  };
+  previewControllers.set(host,applyAppearance);
   new GLTFLoader().load(url,gltf=>{
    model=gltf.scene;scene.add(model);
    const box=new THREE.Box3().setFromObject(model),size=box.getSize(new THREE.Vector3()),center=box.getCenter(new THREE.Vector3());
    const max=Math.max(size.x,size.y,size.z)||1;camera.position.set(center.x+max*1.8,center.y+max*.65,center.z+max*2.8);camera.lookAt(center);
    camera.near=max/1000;camera.far=max*100;camera.updateProjectionMatrix();
-   host.classList.add('preview-ready');
+   host.classList.add('preview-ready');applyAppearance(initialAppearance);
   },undefined,()=>{host.replaceChildren($('span','preview-error','Preview unavailable'));});
-  const draw=()=>{raf=requestAnimationFrame(draw);if(model&&drag)model.rotation.y+=0;renderer.render(scene,camera);};draw();
-  const resize=new ResizeObserver(()=>{if(!host.isConnected){cancelAnimationFrame(raf);renderer.dispose();resize.disconnect();return;}const w=Math.max(120,host.clientWidth),h=Math.max(130,host.clientHeight);camera.aspect=w/h;camera.updateProjectionMatrix();renderer.setSize(w,h);});resize.observe(host);
+  const draw=()=>{raf=requestAnimationFrame(draw);renderer.render(scene,camera);};draw();
+  resize=new ResizeObserver(()=>{if(!host.isConnected){cancelAnimationFrame(raf);renderer.dispose();resize.disconnect();previewControllers.delete(host);return;}const w=Math.max(120,host.clientWidth),h=Math.max(130,host.clientHeight);camera.aspect=w/h;camera.updateProjectionMatrix();renderer.setSize(w,h);});resize.observe(host);
   renderer.domElement.addEventListener('pointerdown',e=>{drag=true;lastX=e.clientX;lastY=e.clientY;renderer.domElement.setPointerCapture(e.pointerId);});
   renderer.domElement.addEventListener('pointermove',e=>{if(!drag||!model)return;model.rotation.y+=(e.clientX-lastX)*.009;model.rotation.x+=(e.clientY-lastY)*.005;lastX=e.clientX;lastY=e.clientY;});
   renderer.domElement.addEventListener('pointerup',()=>drag=false);renderer.domElement.addEventListener('pointercancel',()=>drag=false);
@@ -47,13 +71,25 @@ if(form){
   else {input=$('input');input.type=type;}
   input.value=value??''; input.dataset.key=key; wrap.append(input); return wrap;
  };
+ const addKeyValueRows=(host,rows,namePlaceholder='Name',valuePlaceholder='Value')=>{
+  const addRow=(entry={name:'',value:''})=>{
+   const row=$('div','item-stat-row'),name=$('input'),value=$('input'),remove=$('button','item-stat-remove','×');
+   name.placeholder=namePlaceholder;name.value=entry.name??'';name.dataset.rowName='1';
+   value.placeholder=valuePlaceholder;value.value=entry.value??'';value.dataset.rowValue='1';
+   remove.type='button';remove.setAttribute('aria-label','Remove row');remove.addEventListener('click',()=>row.remove());
+   row.append(name,value,remove);host.append(row);
+  };
+  (Array.isArray(rows)?rows:[]).forEach(addRow);
+  return addRow;
+ };
  function render(){
   list.replaceChildren();
   const term=search.value.trim().toLowerCase(), filter=category.value;
   const visible=items.map((item,index)=>({item,index})).filter(({item})=>(!filter||item.category===filter)&&(!term||[item.name,item.category,item.subcategory,item.gender,item.description,item.masterSource].join(' ').toLowerCase().includes(term)));
   if(!visible.length){list.append($('div','item-empty','No items match this filter.'));return;}
   visible.forEach(({item,index})=>{
-   const card=$('article','item-card'),preview=$('div','item-preview'),content=$('div','item-content'),head=$('div','item-card-head'),title=$('div','item-card-title'); card.dataset.itemIndex=String(index); preview.dataset.previewPath=item.runtimeModel||item.masterSource||''; preview.append($('span','preview-loading','3D preview'));
+   const card=$('article','item-card'),preview=$('div','item-preview'),content=$('div','item-content'),head=$('div','item-card-head'),title=$('div','item-card-title');
+   card.dataset.itemIndex=String(index);preview.dataset.previewPath=item.runtimeModel||item.masterSource||'';preview.append($('span','preview-loading','3D preview'));
    title.append($('h3','',item.name||'Untitled Item'),$('span','item-kind',(categories.find(x=>x[0]===item.category)?.[1]||'Other')+(item.gender?' · '+item.gender:'')));
    const actions=$('div','item-actions'),status=$('label','item-active'),active=$('input');active.type='checkbox';active.checked=item.active!==false;active.dataset.key='active';status.append(active,document.createTextNode(' Active'));
    const remove=$('button','remove-button','Delete');remove.type='button';remove.addEventListener('click',()=>{if(confirm('Delete '+(item.name||'this item')+' from the catalog?')){items.splice(index,1);render();}});
@@ -63,48 +99,88 @@ if(form){
    const source=field('Protected master source path','masterSource',item.masterSource);source.classList.add('item-path');source.querySelector('input').readOnly=true;grid.append(source);
    const runtime=field('Runtime model path (optional)','runtimeModel',item.runtimeModel);runtime.classList.add('item-path');runtime.querySelector('input').placeholder='/assets/models/...';grid.append(runtime);
    content.append(grid);card.append(preview,content);
-   const statsPanel=$('details','item-stats');
-   const statsSummary=$('summary','item-stats-summary','＋ Item Stats');
-   const statsBody=$('div','item-stats-body');
-   const statsRows=$('div','item-stats-rows');
-   const stats=item.stats&&Array.isArray(item.stats)?item.stats:[];
-   function addStatRow(stat={name:'',value:''}){
-    const row=$('div','item-stat-row');
-    const name=$('input');name.type='text';name.placeholder='Stat name (e.g. Damage)';name.value=stat.name??'';name.dataset.statName='1';
-    const value=$('input');value.type='text';value.placeholder='Value (e.g. 12–18)';value.value=stat.value??'';value.dataset.statValue='1';
-    const removeStat=$('button','item-stat-remove','×');removeStat.type='button';removeStat.setAttribute('aria-label','Remove stat');removeStat.addEventListener('click',()=>row.remove());
-    row.append(name,value,removeStat);statsRows.append(row);
-   }
-   stats.forEach(stat=>addStatRow(stat));
-   const statsActions=$('div','item-stats-actions');
-   const addStat=$('button','item-stat-add','＋ Add Stat');addStat.type='button';addStat.addEventListener('click',()=>{addStatRow();statsPanel.open=true;statsRows.lastElementChild?.querySelector('input')?.focus();});
-   statsActions.append(addStat);statsBody.append(statsRows,statsActions);statsPanel.append(statsSummary,statsBody);
-   card.append(statsPanel);list.append(card);loadPreview(preview);
+
+   const appearance=item.appearance||{};
+   const appearancePanel=$('details','item-editor-panel');
+   appearancePanel.append($('summary','item-editor-summary','＋ Base Appearance'));
+   const appearanceGrid=$('div','item-editor-grid');
+   const color=field('Color tint','appearance.color',appearance.color||'#ffffff','color');
+   const metallic=field('Metallic (0–1)','appearance.metallic',appearance.metallic??'','number');metallic.querySelector('input').min=0;metallic.querySelector('input').max=1;metallic.querySelector('input').step=.05;
+   const roughness=field('Roughness (0–1)','appearance.roughness',appearance.roughness??'','number');roughness.querySelector('input').min=0;roughness.querySelector('input').max=1;roughness.querySelector('input').step=.05;
+   const emissive=field('Emissive color','appearance.emissive',appearance.emissive||'#000000','color');
+   const emissiveIntensity=field('Glow intensity','appearance.emissiveIntensity',appearance.emissiveIntensity??'','number');emissiveIntensity.querySelector('input').min=0;emissiveIntensity.querySelector('input').step=.1;
+   appearanceGrid.append(color,metallic,roughness,emissive,emissiveIntensity);appearancePanel.append(appearanceGrid);card.append(appearancePanel);
+
+   const statsPanel=$('details','item-stats');statsPanel.append($('summary','item-stats-summary','＋ Item Stats'));
+   const statsBody=$('div','item-stats-body'),statsRows=$('div','item-stats-rows');
+   const addStat=addKeyValueRows(statsRows,item.stats,'Stat name (e.g. Damage)','Value (e.g. 12–18)');
+   const statsActions=$('div','item-stats-actions'),addStatButton=$('button','item-stat-add','＋ Add Stat');addStatButton.type='button';addStatButton.addEventListener('click',()=>{addStat();statsPanel.open=true;statsRows.lastElementChild?.querySelector('input')?.focus();});
+   statsActions.append(addStatButton);statsBody.append(statsRows,statsActions);statsPanel.append(statsBody);card.append(statsPanel);
+
+   const variationsPanel=$('details','item-variations');
+   variationsPanel.append($('summary','item-variations-summary','＋ Variations ('+(Array.isArray(item.variations)?item.variations.length:0)+')'));
+   const variationsBody=$('div','item-variations-body'),variationsList=$('div','item-variations-list');
+   const variations=Array.isArray(item.variations)?item.variations:[];
+   const renderVariation=(variation,variationIndex)=>{
+    const box=$('section','item-variation'),bar=$('div','item-variation-head'),name=$('input');name.type='text';name.placeholder='Variation name (e.g. Blood Iron)';name.value=variation.name||'';name.dataset.variationName='1';
+    const del=$('button','item-stat-remove','×');del.type='button';del.setAttribute('aria-label','Remove variation');del.addEventListener('click',()=>{if(confirm('Remove this variation?')){variations.splice(variationIndex,1);render();}});
+    bar.append(name,del);box.append(bar);
+    const vapp=variation.appearance||{},vgrid=$('div','item-editor-grid');
+    const vcolor=field('Color override (blank inherits)','color',vapp.color||'','color');
+    const vmetal=field('Metallic override','metallic',vapp.metallic??'','number');vmetal.querySelector('input').min=0;vmetal.querySelector('input').max=1;vmetal.querySelector('input').step=.05;
+    const vrough=field('Roughness override','roughness',vapp.roughness??'','number');vrough.querySelector('input').min=0;vrough.querySelector('input').max=1;vrough.querySelector('input').step=.05;
+    const vemissive=field('Emissive override','emissive',vapp.emissive||'','color');
+    const vintensity=field('Glow intensity override','emissiveIntensity',vapp.emissiveIntensity??'','number');vintensity.querySelector('input').min=0;vintensity.querySelector('input').step=.1;
+    vgrid.append(vcolor,vmetal,vrough,vemissive,vintensity);box.append(vgrid);
+    const vst=$('details','item-variation-data');vst.append($('summary','item-variation-summary','＋ Stat Overrides'));
+    const vstRows=$('div','item-stats-rows'),addVStat=addKeyValueRows(vstRows,variation.stats,'Stat name','Override value');
+    const vstAction=$('div','item-stats-actions'),vstAdd=$('button','item-stat-add','＋ Add / Override Stat');vstAdd.type='button';vstAdd.addEventListener('click',()=>{addVStat();vst.open=true;});vstAction.append(vstAdd);vst.append(vstRows,vstAction);box.append(vst);
+    const chars=$('details','item-variation-data');chars.append($('summary','item-variation-summary','＋ Additional Characteristics'));
+    const charRows=$('div','item-stats-rows'),addChar=addKeyValueRows(charRows,variation.characteristics,'Characteristic','Value');
+    const charAction=$('div','item-stats-actions'),charAdd=$('button','item-stat-add','＋ Add Characteristic');charAdd.type='button';charAdd.addEventListener('click',()=>{addChar();chars.open=true;});charAction.append(charAdd);chars.append(charRows,charAction);box.append(chars);
+    variationsList.append(box);
+   };
+   variations.forEach(renderVariation);
+   const variationActions=$('div','item-stats-actions'),addVariation=$('button','item-stat-add','＋ Add Variation');addVariation.type='button';
+   addVariation.addEventListener('click',()=>{variations.push({id:'variation-'+Date.now(),name:'New Variation',appearance:{},stats:[],characteristics:[]});item.variations=variations;render();const panel=list.querySelector('[data-item-index="'+index+'"] .item-variations');if(panel)panel.open=true;});
+   variationActions.append(addVariation);variationsBody.append(variationsList,variationActions);variationsPanel.append(variationsBody);card.append(variationsPanel);
+   list.append(card);
+   loadPreview(preview,appearance);
+   [color,metallic,roughness,emissive,emissiveIntensity].forEach(wrap=>wrap.querySelector('input').addEventListener('input',()=>{
+    const next={};appearanceGrid.querySelectorAll('[data-key^="appearance."]').forEach(input=>{next[input.dataset.key.split('.')[1]]=input.value;});
+    const apply=previewControllers.get(preview);if(apply)apply(next);
+   }));
   });
  }
  document.getElementById('add-item').addEventListener('click',()=>{
-  items.push({id:'item-'+Date.now(),name:'New Item',category:'gear',subcategory:'',gender:'',description:'',masterSource:'',runtimeModel:'',active:true});render();
+  items.push({id:'item-'+Date.now(),name:'New Item',category:'gear',subcategory:'',gender:'',description:'',masterSource:'',runtimeModel:'',active:true,appearance:{},stats:[],variations:[]});render();
   list.lastElementChild?.scrollIntoView({behavior:'smooth',block:'center'});
  });
  search.addEventListener('input',render);category.addEventListener('change',render);
  form.addEventListener('submit',event=>{
-  const cards=[...list.querySelectorAll('.item-card')];
-  const filtered=search.value.trim()!==''||category.value!=='';
+  const cards=[...list.querySelectorAll('.item-card')],filtered=search.value.trim()!==''||category.value!=='';
   if(filtered&&!confirm('The catalog is filtered. Save all items, including hidden items?')){event.preventDefault();return;}
-  // Read each card by its stable source index so editing a searchable field cannot shift later records.
   cards.forEach(card=>{
-   const originalIndex=Number(card.dataset.itemIndex);
-   if(!Number.isInteger(originalIndex)||!items[originalIndex])return;
+   const originalIndex=Number(card.dataset.itemIndex);if(!Number.isInteger(originalIndex)||!items[originalIndex])return;
    const updated={...items[originalIndex]};
-   card.querySelectorAll('[data-key]').forEach(el=>{updated[el.dataset.key]=el.type==='checkbox'?el.checked:el.value.trim();});
+   card.querySelectorAll('[data-key]').forEach(el=>{
+    const key=el.dataset.key;
+    if(key.startsWith('appearance.')){updated.appearance=updated.appearance||{};updated.appearance[key.split('.')[1]]=el.value;}
+    else updated[key]=el.type==='checkbox'?el.checked:el.value.trim();
+   });
    if(!updated.id)updated.id='item-'+Date.now()+'-'+originalIndex;
-   updated.stats=[...card.querySelectorAll('.item-stat-row')].map(row=>({
-    name:row.querySelector('[data-stat-name]')?.value.trim()||'',
-    value:row.querySelector('[data-stat-value]')?.value.trim()||''
-   })).filter(stat=>stat.name!==''||stat.value!=='');
+   updated.stats=[...card.querySelectorAll('.item-stats:not(.item-variation-data) > .item-stats-body .item-stat-row')].map(row=>({name:row.querySelector('[data-row-name]')?.value.trim()||'',value:row.querySelector('[data-row-value]')?.value.trim()||''})).filter(x=>x.name||x.value);
+   const variationBoxes=[...card.querySelectorAll('.item-variation')];
+   updated.variations=variationBoxes.map((box,i)=>{
+    const old=(updated.variations||[])[i]||{},appearance={};
+    box.querySelectorAll('.item-editor-grid input').forEach(input=>{const key=input.dataset.key;if(key)appearance[key]=input.value;});
+    const readRows=container=>[...container.querySelectorAll('.item-stat-row')].map(row=>({name:row.querySelector('[data-row-name]')?.value.trim()||'',value:row.querySelector('[data-row-value]')?.value.trim()||''})).filter(x=>x.name||x.value);
+    const groups=box.querySelectorAll('.item-variation-data');
+    return {...old,name:box.querySelector('[data-variation-name]')?.value.trim()||'Unnamed Variation',appearance,stats:readRows(groups[0]),characteristics:readRows(groups[1])};
+   });
    items[originalIndex]=updated;
   });
-  form.querySelector('[name=payload]').value=JSON.stringify({schemaVersion:1,items});
+  form.querySelector('[name=payload]').value=JSON.stringify({schemaVersion:2,items});
  });
  render();
 }
