@@ -160,7 +160,7 @@ function renderCharacter(item={}){
   const quantityLabel=$('label','field','Quantity');quantityLabel.append(quantity);
   row.append(title,quantityLabel,button('Remove','remove-button',()=>row.remove()));inventoryList.append(row);
  }
- (Array.isArray(item.inventory)?item.inventory:[]).forEach(addInventoryItem);
+ (Array.isArray(item.inventory)?item.inventory:[]).filter(entry=>entry&&typeof entry==='object'&&!Array.isArray(entry)).forEach(addInventoryItem);
  const inventorySection=$('section','character-inventory');inventorySection.append(inventoryHeading,inventoryHelp,inventoryControls,inventoryList);card.append(inventorySection);
  const secondaryHeading=$('div','subheading','Additional Minion Choices'),secondaryList=$('div','character-secondary-list');
  function addSecondary(choice={}){const row=$('div','character-secondary-row'),typeSelect=$('select'),stageSelect=$('select'),amount=$('input');
