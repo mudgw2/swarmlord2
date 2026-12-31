@@ -5586,6 +5586,18 @@ const fpsLabel = document.getElementById("fps");
     if (healthFill) healthFill.style.height = (Math.max(0, Math.min(1, health / maxHealth)) * 100) + "%";
     if (manaFill) manaFill.style.height = (Math.max(0, Math.min(1, mana / maxMana)) * 100) + "%";
 
+    const staminaTrack = document.getElementById("stamina-track");
+    const staminaFill = document.getElementById("stamina-fill");
+    const staminaPercent = Math.max(0, Math.min(1, playerStamina / MAX_PLAYER_STAMINA));
+    const staminaValue = Math.round(playerStamina);
+    const staminaTooltip = "Stamina: " + staminaValue + "/" + MAX_PLAYER_STAMINA;
+    if (staminaFill) staminaFill.style.height = (staminaPercent * 100) + "%";
+    if (staminaTrack) {
+        staminaTrack.title = staminaTooltip;
+        staminaTrack.setAttribute("aria-label", staminaTooltip);
+        staminaTrack.setAttribute("aria-valuenow", String(staminaValue));
+    }
+
     const xpTrack = document.querySelector(".future-xp-track");
     const xpFill = document.getElementById("hud-xp-fill");
     const xpValue = document.getElementById("hud-xp-value");
