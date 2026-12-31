@@ -93,6 +93,25 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
                     $config = $newConfig;
                     $notice = 'World settings saved. Reload the game to regenerate the world.';
                 }
+            } elseif ($action === 'save-item') {
+                $submitted = json_decode((string)($_POST['payload'] ?? ''), true);
+                $itemId = (string)($_POST['itemId'] ?? '');
+                $item = $submitted['item'] ?? null;
+                $current = readJsonFile($definitions['items']['file'], ['schemaVersion'=>2,'items'=>[]]);
+                if (!is_array($item) || $itemId === '' || (string)($item['id'] ?? '') !== $itemId) {
+                    $error = 'The item could not be saved because its information was incomplete.';
+                } else {
+                    $found = false;
+                    foreach ($current['items'] as $index => $existing) {
+                        if ((string)($existing['id'] ?? '') === $itemId) {
+                            $current['items'][$index] = $item; $found = true; break;
+                        }
+                    }
+                    if (!$found) $current['items'][] = $item;
+                    $encoded = json_encode($current, JSON_PRETTY_PRINT | JSON_UNESCAPED_SLASHES);
+                    if ($encoded === false || file_put_contents($definitions['items']['file'], $encoded . PHP_EOL, LOCK_EX) === false) $error = 'Could not save this item. Check file permissions.';
+                    else $notice = (string)($item['name'] ?? 'Item') . ' saved successfully.';
+                }
             } elseif (isset($definitions[$action])) {
                 $payload = json_decode((string)($_POST['payload'] ?? ''), true);
                 $rootKey = $definitions[$action]['root'];
@@ -168,9 +187,9 @@ $world = $config['world'] ?? [];
 <section class="panel" data-panel="characters"><div class="section-heading"><div><h2>Player Characters</h2><p>Each character combines one playable race and one player class, with individual progression and starting minion groups.</p></div><button type="button" class="add-button" id="add-character">＋ Add Character</button></div><form method="post" class="data-form" data-kind="characters"><input type="hidden" name="csrf" value="<?=h($csrf)?>"><input type="hidden" name="action" value="characters"><input type="hidden" name="payload"><div id="character-list" class="card-list"></div><div class="form-actions sticky-actions"><span>Choose one active test character. Character records are saved separately from class templates.</span><button type="submit">Save Characters</button></div></form></section>
 <section class="panel" data-panel="items">
 <div class="section-heading"><div><h2>Item Catalog</h2><p>Manage outfits now, with weapons, armor, accessories, and other gear supported by the same catalog.</p></div><button type="button" class="add-button" id="add-item">＋ Add Item</button></div>
-<form method="post" class="items-form" id="items-form"><input type="hidden" name="csrf" value="<?=h($csrf)?>"><input type="hidden" name="action" value="items"><input type="hidden" name="payload">
+<form method="post" class="items-form" id="items-form"><input type="hidden" name="csrf" value="<?=h($csrf)?>"><input type="hidden" name="action" value="save-item"><input type="hidden" name="itemId"><input type="hidden" name="payload">
 <div class="items-toolbar"><label class="field">Search items<input type="search" id="item-search" placeholder="Search name, type, or description"></label><label class="field">Category<select id="item-category"><option value="">All Items</option><option value="outfit">Outfits</option><option value="weapon">Weapons</option><option value="armor">Armor</option><option value="accessory">Accessories</option><option value="gear">Other Gear</option></select></label></div>
-<div id="items-list" class="items-list"></div><div class="form-actions sticky-actions"><span>Master source assets are references only. Runtime model paths are separate.</span><button type="submit">Save Items</button></div></form></section>
+<div id="items-list" class="items-list"></div></form></section>
 <script type="application/json" id="items-data"><?=json_encode($itemData, JSON_HEX_TAG|JSON_HEX_AMP|JSON_HEX_APOS|JSON_HEX_QUOT)?></script>
 <script type="application/json" id="character-data"><?=json_encode($characterData, JSON_HEX_TAG|JSON_HEX_AMP|JSON_HEX_APOS|JSON_HEX_QUOT)?></script>
 <script type="application/json" id="minion-data"><?=json_encode($minionData, JSON_HEX_TAG|JSON_HEX_AMP|JSON_HEX_APOS|JSON_HEX_QUOT)?></script>
