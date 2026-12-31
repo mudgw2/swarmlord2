@@ -2266,7 +2266,7 @@ const PLAYER_MODEL_PATHS = {
         female: "../public/assets/models/races/Human_Female.glb"
     },
     elf: {
-        male: "../public/assets/models/races/Elf_Male.glb",
+        male: "../public/assets/models/races/Elf_Male_Modular.glb",
         female: "../public/assets/models/races/Elf_Female.glb"
     },
     darkelf: {
@@ -2351,7 +2351,7 @@ function applyCharacterAppearance(model, character, raceId) {
     model.traverse(object => {
         if (!object.isMesh) return;
         const name = String(object.name || "").toLowerCase();
-        if (name.includes("body")) {
+        if (name.includes("body") || name.includes("head")) {
             tintMesh(object, appearance.skinTone?.color, isDarkElf);
         } else if (name.includes("hair")) {
             tintMesh(object, appearance.hairColor?.color, isDarkElf);
@@ -2380,6 +2380,19 @@ async function loadPlayerModel() {
         playerAnimationLibrary = animationAsset;
 
         const model = modelAsset.scene;
+        if (selection.race === "elf" && selection.gender === "male") {
+            const modularParts = new Set();
+            model.traverse(object => {
+                if (object.isSkinnedMesh) modularParts.add(object.name);
+            });
+            if (!modularParts.has("Elf_Male_Body") || !modularParts.has("Elf_Male_Head")) {
+                throw new Error(
+                    "Elf Male modular model is missing its separate body or head mesh. Found: " +
+                    Array.from(modularParts).join(", ")
+                );
+            }
+            console.info("Elf Male modular meshes verified.", Array.from(modularParts));
+        }
         applyCharacterAppearance(model, activeCharacter, selection.race);
         model.updateMatrixWorld(true);
         const bounds = new THREE.Box3().setFromObject(model);
