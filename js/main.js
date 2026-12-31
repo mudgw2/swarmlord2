@@ -23,7 +23,7 @@ const BACKGROUND_MUSIC_KEY = "ancient-requiem";
 gameAudio.register(
     BACKGROUND_MUSIC_KEY,
     "/swarmlord2/storage/Ancient%20Requiem%20(320%20kbps).mp3",
-    { channel: "music", loop: true, preload: true, html5: true }
+    { channel: "music", loop: true, preload: true }
 );
 let backgroundMusicStarted = false;
 function startBackgroundMusic() {
