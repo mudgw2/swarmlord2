@@ -4465,25 +4465,18 @@ function characterXpForNextLevel(level) {
 }
 
 function saveActivePlayerCharacter() {
-    if (!activeCharacter) return;
+    if (!activeCharacter?.id) return;
     try {
-        if (String(activeCharacter.id || "").startsWith("player-")) {
-            localStorage.setItem("swarmlord2.playerCharacter", JSON.stringify(activeCharacter));
-        } else {
-            const stats = activeCharacter.stats || {};
-            localStorage.setItem("swarmlord2.characterProgress." + activeCharacter.id, JSON.stringify({
-                level: activeCharacter.level,
-                xp: activeCharacter.xp,
-                attributes: activeCharacter.attributes || {},
-                attributePoints: activeCharacter.attributePoints || 0,
-                specializationId: activeCharacter.specializationId || null,
-                inventory: Array.isArray(activeCharacter.inventory) ? activeCharacter.inventory : [],
-                equipment: activeCharacter.equipment || {},
-                stats: { maxMana: stats.maxMana, mana: stats.mana, maxHp: stats.maxHp, hp: stats.hp, attack: stats.attack, defense: stats.defense, speed: stats.speed }
-            }));
-        }
+        const stats = activeCharacter.stats || {};
+        localStorage.setItem("swarmlord2.characterProgress." + activeCharacter.id, JSON.stringify({
+            level: activeCharacter.level,
+            xp: activeCharacter.xp,
+            attributes: activeCharacter.attributes || {},
+            attributePoints: activeCharacter.attributePoints || 0,
+            specializationId: activeCharacter.specializationId || null
+        }));
     } catch (error) {
-        console.warn("Could not save character progression.", error);
+        console.warn("Could not save local character progression.", error);
     }
 }
 
