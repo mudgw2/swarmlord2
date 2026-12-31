@@ -126,10 +126,10 @@ if(form){
     const del=$('button','item-stat-remove','×');del.type='button';del.setAttribute('aria-label','Remove variation');del.addEventListener('click',()=>{if(confirm('Remove this variation?')){variations.splice(variationIndex,1);render();}});
     bar.append(name,del);box.append(bar);
     const vapp=variation.appearance||{},vgrid=$('div','item-editor-grid');
-    const vcolor=field('Color override (blank inherits)','color',vapp.color||'','color');
+    const vcolor=field('Color override (blank inherits)','color',vapp.color||'','text');vcolor.querySelector('input').placeholder='#RRGGBB or blank to inherit';
     const vmetal=field('Metallic override','metallic',vapp.metallic??'','number');vmetal.querySelector('input').min=0;vmetal.querySelector('input').max=1;vmetal.querySelector('input').step=.05;
     const vrough=field('Roughness override','roughness',vapp.roughness??'','number');vrough.querySelector('input').min=0;vrough.querySelector('input').max=1;vrough.querySelector('input').step=.05;
-    const vemissive=field('Emissive override','emissive',vapp.emissive||'','color');
+    const vemissive=field('Emissive override (blank inherits)','emissive',vapp.emissive||'','text');vemissive.querySelector('input').placeholder='#RRGGBB or blank to inherit';
     const vintensity=field('Glow intensity override','emissiveIntensity',vapp.emissiveIntensity??'','number');vintensity.querySelector('input').min=0;vintensity.querySelector('input').step=.1;
     vgrid.append(vcolor,vmetal,vrough,vemissive,vintensity);box.append(vgrid);
     const vst=$('details','item-variation-data');vst.append($('summary','item-variation-summary','＋ Stat Overrides'));
@@ -163,7 +163,7 @@ if(form){
   cards.forEach(card=>{
    const originalIndex=Number(card.dataset.itemIndex);if(!Number.isInteger(originalIndex)||!items[originalIndex])return;
    const updated={...items[originalIndex]};
-   card.querySelectorAll('[data-key]').forEach(el=>{
+   card.querySelectorAll('.item-content [data-key], .item-editor-panel [data-key], .item-active [data-key]').forEach(el=>{
     const key=el.dataset.key;
     if(key.startsWith('appearance.')){updated.appearance=updated.appearance||{};updated.appearance[key.split('.')[1]]=el.value;}
     else updated[key]=el.type==='checkbox'?el.checked:el.value.trim();
