@@ -15,17 +15,11 @@ declare(strict_types=1);
         <header class="topbar">
             <div class="brand">SWARMLORD <span>II</span></div>
             <div class="topbar-tools"><div class="prototype-label">ISOMETRIC PROTOTYPE</div><button type="button" id="scene-capture-button" class="effect-toggle scene-capture-button" title="Download scene performance diagnostics">CAPTURE SCENE</button><button type="button" id="player-gear-capture-button" class="effect-toggle player-gear-capture-button" title="Download player, skeleton, skinning and equipped gear diagnostics">CAPTURE CHARACTER + GEAR</button></div>
-        </header>
-
-        <section class="hud-panel status-panel">
-            <div class="panel-heading" id="commander-name">COMMANDER</div>
+        </header><section class="hud-panel army-panel">
+            <div class="panel-heading">ARMY PERFORMANCE TEST</div>
             <div class="stat-row"><span>Level</span><strong id="commander-level">1</strong></div>
             <div class="stat-row"><span>Minions</span><strong id="minion-count">0</strong></div>
             <div class="stat-row"><span>FPS</span><strong id="fps">--</strong></div>
-        </section>
-
-        <section class="hud-panel army-panel">
-            <div class="panel-heading">ARMY PERFORMANCE TEST</div>
             <div class="army-buttons">
                 <button type="button" data-minions="100">100</button>
                 <button type="button" data-minions="500">500</button>
