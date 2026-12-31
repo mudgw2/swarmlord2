@@ -318,8 +318,7 @@ def main():
             mesh.modifiers.remove(mesh.modifiers[0])
         mesh.parent = None
         mesh.matrix_world = target_rig.matrix_world.copy()
-        records.append(fit_mesh(mesh, tree, center, args.gap, args.depth,
-                                 args.reach, args.steps))
+        records.append(fit_mesh(mesh, tree, args.gap, args.reach, args.steps))
         modifier = mesh.modifiers.new(name="SwarmLord_Target_Armature", type="ARMATURE")
         modifier.object = target_rig
         modifier.use_vertex_groups = True
