@@ -4546,7 +4546,7 @@ function playEquippedOutfitAnimation(name, options = {}) {
 
 async function applyEquippedOutfit() {
     const outfit = activeCharacter?.equipment?.outfit;
-    if (!outfit || getOutfitModelKey(outfit) !== "peasant-outfit" || !playerModelRoot) return;
+    if (!outfit || getOutfitModelKey(outfit) !== "peasant-outfit" || !playerModelRoot || !playerVisualRoot) return;
 
     const selection = getPlayerModelSelection(activeCharacter);
     if (selection.race !== "elf" || selection.gender !== "male") {
@@ -4564,8 +4564,8 @@ async function applyEquippedOutfit() {
         }
 
         const outfitAsset = await peasantOutfitLoadPromise;
-        const targetRoot = playerModelRoot;
-        if (!targetRoot || targetRoot !== playerModelRoot ||
+        const targetRoot = playerVisualRoot;
+        if (!targetRoot || targetRoot !== playerVisualRoot || !playerModelRoot ||
             activeCharacter?.equipment?.outfit !== outfit) return;
 
         removeEquippedOutfit();
@@ -4574,7 +4574,7 @@ async function applyEquippedOutfit() {
         // Hide only the Elf body; the original Peasant GLB supplies the
         // clothed torso, arms, legs and feet with its own authored skinning.
         const hiddenMeshes = [];
-        targetRoot.traverse(object => {
+        playerModelRoot.traverse(object => {
             if (!object.isSkinnedMesh) return;
             const name = String(object.name || "").toLowerCase();
             if (name.includes("body") && !name.includes("head") && !name.includes("horn") && !name.includes("arm")) {
