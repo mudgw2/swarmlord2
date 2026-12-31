@@ -112,7 +112,7 @@ let natureAssets = null;
 
 // Change this when procedural terrain/biome generation rules change. The
 // cache scope includes this version, world seed and chunk dimensions.
-const WORLD_GENERATOR_VERSION = 18;
+const WORLD_GENERATOR_VERSION = 19;
 // Vegetation controls affect completed chunk snapshots too. Include their
 // normalized values in the cache scope so changing World Settings cannot
 // silently restore trees generated with the previous settings.
@@ -1248,14 +1248,26 @@ async function buildWorldChunk(cx, cz) {
             const rockParts = natureAssets
                 ? natureAssets.get("Rock_Medium_" + rockVariant)
                 : null;
-            const rockMinY = rockParts?.length
-                ? Math.min(...rockParts.map(part => {
+            let rockMinY = 0;
+            let rockMaxY = 0;
+            if (rockParts?.length) {
+                rockMinY = Infinity;
+                rockMaxY = -Infinity;
+                for (const part of rockParts) {
                     if (!part.geometry.boundingBox) part.geometry.computeBoundingBox();
-                    return part.geometry.boundingBox.min.y;
-                }))
-                : 0;
+                    rockMinY = Math.min(rockMinY, part.geometry.boundingBox.min.y);
+                    rockMaxY = Math.max(rockMaxY, part.geometry.boundingBox.max.y);
+                }
+            }
+
+            // A lowest-vertex-only placement leaves many rounded boulders
+            // visibly perched on the surface. Deliberately embed 28% of the
+            // transformed model height so the terrain intersects the lower
+            // body of the rock rather than merely touching an underside point.
+            const rockHeight = Math.max(0, rockMaxY - rockMinY) * object.scale.y;
+            const rockEmbedDepth = natureAssets ? rockHeight * 0.28 : 0;
             const groundOffset = natureAssets
-                ? -rockMinY * object.scale.y
+                ? -rockMinY * object.scale.y - rockEmbedDepth
                 : 0;
 
             // Raycaster operates in world space. Rock coordinates and instance
