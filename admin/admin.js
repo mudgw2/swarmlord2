@@ -2,6 +2,7 @@ import { mountMinionPreview } from "../js/minion-preview.js";
 (()=>{
 const parse=id=>JSON.parse(document.getElementById(id)?.textContent||'{}');
 const minionData=parse('minion-data'),classData=parse('class-data'),raceData=parse('race-data'),titleData=parse('title-data'),characterData=parse('character-data');
+const itemData=parse('items-data'),catalogItems=Array.isArray(itemData.items)?itemData.items.filter(item=>item&&item.active!==false):[];
 const $=(tag,cls,text)=>{const n=document.createElement(tag);if(cls)n.className=cls;if(text!==undefined)n.textContent=text;return n};
 const input=(label,value,type='text',cls='')=>{const wrap=$('label','field '+cls,label),el=$('input');el.type=type;el.value=value??'';wrap.append(el);return wrap};
 const select=(label,value,options,cls='')=>{const wrap=$('label','field '+cls,label),el=$('select');options.forEach(o=>{const op=$('option','',o.label);op.value=o.value;el.append(op)});el.value=value??'';wrap.append(el);return wrap};
@@ -131,6 +132,35 @@ function renderCharacter(item={}){
  primary.querySelector('select').addEventListener('change',updatePrimaryStages);updatePrimaryStages();
  classSelect.addEventListener('change',()=>{const template=playerClasses.find(entry=>entry.id===classSelect.value);if(!template)return;if(template.primaryMinionType)primary.querySelector('select').value=template.primaryMinionType;updatePrimaryStages();if(template.startingStage)stage.querySelector('select').value=template.startingStage;if(Number.isFinite(Number(template.startingQuantity)))qty.querySelector('input').value=template.startingQuantity;});
  card.append(primaryHeading,primaryGrid);
+ const inventoryHeading=$('div','subheading','Character Inventory');
+ const inventoryHelp=$('p','inline-note','Add items from the shared item catalog. Quantities are stored on this character and do not change the catalog.');
+ const inventoryList=$('div','character-inventory-list');
+ const inventoryControls=$('div','character-inventory-controls');
+ const inventorySelect=$('select');
+ const availableItems=catalogItems;
+ availableItems.forEach(entry=>{const option=$('option','',entry.name||entry.id);option.value=entry.id;inventorySelect.append(option);});
+ if(!availableItems.length){const option=$('option','','No active catalog items available');option.value='';inventorySelect.append(option);inventorySelect.disabled=true;}
+ const inventoryAmount=$('input');inventoryAmount.type='number';inventoryAmount.min='1';inventoryAmount.step='1';inventoryAmount.value='1';
+ const inventoryAdd=button('＋ Add Item','add-button',()=>{
+  const selected=availableItems.find(entry=>entry.id===inventorySelect.value);if(!selected)return;
+  const amount=Math.max(1,Math.floor(Number(inventoryAmount.value)||1));
+  const existing=[...inventoryList.querySelectorAll('[data-inventory]')].find(row=>row.dataset.itemId===selected.id);
+  if(existing){const quantity=existing.querySelector('[data-inventory-quantity]');quantity.value=String(Math.max(1,Number(quantity.value)||1)+amount);}
+  else addInventoryItem({id:selected.id,name:selected.name||selected.id,quantity:amount});
+ });
+ const itemLabel=$('label','field','Catalog item');itemLabel.append(inventorySelect);
+ const amountLabel=$('label','field','Quantity');amountLabel.append(inventoryAmount);
+ inventoryControls.append(itemLabel,amountLabel,inventoryAdd);
+ function addInventoryItem(entry={}){
+  const row=$('div','character-inventory-row');row.dataset.inventory='1';row.dataset.itemId=String(entry.id||'');
+  const name=entry.name||availableItems.find(candidate=>candidate.id===entry.id)?.name||entry.id||'Unknown item';
+  const title=$('span','character-inventory-name',name);
+  const quantity=$('input');quantity.type='number';quantity.min='1';quantity.step='1';quantity.value=String(Math.max(1,Math.floor(Number(entry.quantity)||1)));quantity.dataset.inventoryQuantity='1';
+  const quantityLabel=$('label','field','Quantity');quantityLabel.append(quantity);
+  row.append(title,quantityLabel,button('Remove','remove-button',()=>row.remove()));inventoryList.append(row);
+ }
+ (Array.isArray(item.inventory)?item.inventory:[]).forEach(addInventoryItem);
+ const inventorySection=$('section','character-inventory');inventorySection.append(inventoryHeading,inventoryHelp,inventoryControls,inventoryList);card.append(inventorySection);
  const secondaryHeading=$('div','subheading','Additional Minion Choices'),secondaryList=$('div','character-secondary-list');
  function addSecondary(choice={}){const row=$('div','character-secondary-row'),typeSelect=$('select'),stageSelect=$('select'),amount=$('input');
  typeOptions.forEach(o=>{const option=$('option','',o.label);option.value=o.value;typeSelect.append(option)});typeSelect.value=choice.typeId||typeOptions[0]?.value||'';
@@ -166,7 +196,7 @@ if(kind==='races'){
  const characters=cards.map(card=>{const v=Object.fromEntries([...card.querySelectorAll('[data-key]')].map(el=>[el.dataset.key,el.type==='number'?Number(el.value):el.value]));
  v.level=Math.max(1,Math.floor(v.level||1));v.xp=Math.max(0,v.xp||0);v.startingQuantity=Math.max(0,Math.floor(v.startingQuantity||0));
  v.stats={maxHp:v.maxHp,hp:v.hp,attack:v.attack,defense:v.defense,speed:v.speed,maxMana:v.maxMana,mana:v.mana};delete v.maxHp;delete v.hp;delete v.attack;delete v.defense;delete v.speed;delete v.maxMana;delete v.mana;
- v.secondaryMinions=[...card.querySelectorAll('[data-secondary]')].map(row=>({typeId:row.children[0].querySelector('select').value,stageId:row.children[1].querySelector('select').value,quantity:Math.max(0,Number(row.children[2].querySelector('input').value)||0)}));return v;});
+ v.secondaryMinions=[...card.querySelectorAll('[data-secondary]')].map(row=>({typeId:row.children[0].querySelector('select').value,stageId:row.children[1].querySelector('select').value,quantity:Math.max(0,Number(row.children[2].querySelector('input').value)||0)}));v.inventory=[...card.querySelectorAll('[data-inventory]')].map(row=>{const id=row.dataset.itemId,entry=catalogItems.find(item=>item.id===id);return {id,name:entry?.name||row.querySelector('.character-inventory-name')?.textContent||id,quantity:Math.max(1,Math.floor(Number(row.querySelector('[data-inventory-quantity]')?.value)||1))};});return v;});
  const active=cards.find(card=>card.querySelector('[data-active]:checked'));
  data={schemaVersion:1,activeCharacterId:active?.querySelector('[data-key="id"]')?.value||characters[0]?.id||'',characters};
 }else if(kind==='minion-titles'){
