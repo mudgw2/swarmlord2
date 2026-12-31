@@ -794,3 +794,35 @@ body.menu-open .help-hint { opacity:.25; }
     color: #fff0ed;
     background: rgba(145, 48, 39, .38);
 }
+
+
+/* Auto-fit organization panel to its actual dot-grid content. */
+.organization-panel {
+    height: auto !important;
+    min-height: 0 !important;
+    max-height: calc(100vh - 94px);
+    bottom: auto !important;
+    resize: none;
+    overflow: hidden;
+}
+.organization-panel .org-scroll {
+    flex: 0 1 auto;
+    height: auto;
+    min-height: 0;
+    max-height: calc(100vh - 164px);
+    overflow-x: hidden;
+    overflow-y: auto;
+}
+.organization-panel .org-spacer {
+    min-height: 0;
+}
+@media (max-width:700px) {
+    .organization-panel {
+        height: auto !important;
+        max-height: calc(100vh - 82px);
+        bottom: auto !important;
+    }
+    .organization-panel .org-scroll {
+        max-height: calc(100vh - 150px);
+    }
+}
