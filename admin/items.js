@@ -46,16 +46,22 @@ function loadPreview(host, initialAppearance={}){
  }
  const raw=(host.dataset.previewPath||'').trim();
  if(!raw){host.replaceChildren($('span','preview-empty','Model not generated'));return;}
- // Catalog paths are stored relative to the project root (public/...), not
- // relative to the current admin page. Resolve them from the admin module's
- // project root so every catalog entry uses the same URL convention.
+ // Item paths in saved catalogs have existed in three forms:
+ // public/assets/..., /public/assets/... and /assets/...
+ // Resolve all local forms against the project root (not the admin URL or
+ // web-server document root). Preserve explicit external URLs unchanged.
  const projectRoot=new URL('../',import.meta.url);
- const cleanPath=raw.replace(/^\.\//,'').replace(/^\/+/, '');
- const url=/^(https?:)?\/\//i.test(raw)
-  ? raw
-  : raw.startsWith('/')
-   ? new URL(raw,document.baseURI).href
-   : new URL(cleanPath,projectRoot).href;
+ let cleanPath=raw.trim().replace(/\\\\/g,'/').replace(/^\.\//,'');
+ const external=/^(https?:)?\/\//i.test(cleanPath);
+ if(!external){
+  cleanPath=cleanPath.replace(/^\/+/, '');
+  const projectPrefix=new URL(projectRoot).pathname.replace(/^\/+|\/+$/g,'');
+  if(projectPrefix&&cleanPath.startsWith(projectPrefix+'/'))cleanPath=cleanPath.slice(projectPrefix.length+1);
+  if(cleanPath.startsWith('assets/'))cleanPath='public/'+cleanPath;
+  if(cleanPath.startsWith('public/')){}
+  else if(!cleanPath.startsWith('public/'))cleanPath='public/'+cleanPath;
+ }
+ const url=external?cleanPath:new URL(cleanPath,projectRoot).href;
  const state={disposed:false,appearance:initialAppearance};
  previewStates.set(host,state);
  let renderer,scene,camera,model,drag=false,lastX=0,lastY=0;
