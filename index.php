@@ -178,7 +178,13 @@ declare(strict_types=1);
             </div>
         </section>
 
-        <div class="help-hint">WASD / Arrow Keys: Move <span>•</span> Mouse wheel: Zoom</div>
+        <div id="minion-command-wheel" class="minion-command-wheel" role="menu" aria-label="Minion commands" hidden>
+            <button type="button" role="menuitem" data-swarm-command="move">Move Here</button>
+            <button type="button" role="menuitem" data-swarm-command="stay">Stay Here</button>
+            <button type="button" role="menuitem" data-swarm-command="return">Return</button>
+            <button type="button" role="menuitem" data-swarm-command="attack" hidden>Attack</button>
+        </div>
+        <div class="help-hint">WASD / Arrow Keys: Move <span>•</span> Left-click and hold: Attack <span>•</span> Right-click: Minion commands <span>•</span> Mouse wheel: Zoom</div>
         <div id="loading-message">Preparing the world…</div>
     </main>
 
