@@ -676,6 +676,15 @@ body.menu-open .help-hint { opacity:.25; }
     background: rgba(48, 112, 61, .82);
 }
 
+.player-gear-capture-button {
+    color: #e5d9f2;
+    background: rgba(74, 48, 104, .68);
+}
+
+.player-gear-capture-button:hover {
+    background: rgba(105, 69, 148, .86);
+}
+
 @media (max-width: 700px) {
     .topbar-tools { gap: 5px; }
     .scene-capture-button { font-size: 9px; padding: 7px 5px; }
