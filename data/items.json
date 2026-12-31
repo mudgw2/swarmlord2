@@ -713,14 +713,14 @@
       ],
       "equipmentSlot": "weapon",
       "attachment": {
-        "bone": "RightHand",
+        "bone": "hand_r",
         "position": [
           0,
           0,
           0
         ],
         "rotation": [
-          0,
+          1.570796,
           0,
           0
         ],
