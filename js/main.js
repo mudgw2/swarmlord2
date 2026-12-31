@@ -4609,9 +4609,10 @@ async function applyEquippedOutfit() {
         targetRoot.updateMatrixWorld(true);
         targetBodyMesh.updateMatrixWorld(true);
 
-        // This asset has already been converted and surface-fitted offline
-        // against the Elf Male rest body. Do not run bind-space conversion or
-        // surface displacement again at runtime.
+        // This is the original Quaternius Male Peasant master export, packed
+        // into GLB without changing its geometry or skin weights. Its 65-joint
+        // rig is mapped by bone name to the live modular Elf Male skeleton;
+        // no surface fitting or geometry displacement is performed here.
         const targetRootInverse = targetRoot.matrixWorld.clone().invert();
         const targetArmature = targetSkeleton.bones[0]?.parent;
         if (!targetArmature) {
@@ -4623,9 +4624,8 @@ async function applyEquippedOutfit() {
         const additions = [];
 
         outfitAsset.scene.traverse(sourceMesh => {
-            // The master Quaternius build contains the complete Elf character
-            // plus the outfit. Attach only the four Male_Peasant garment meshes;
-            // never duplicate the character body meshes from the source GLB.
+            // The source master contains the four garment meshes and their
+            // source armature. Attach only the Male_Peasant garment meshes.
             if (!sourceMesh.isSkinnedMesh || !sourceMesh.skeleton ||
                 !String(sourceMesh.name || "").startsWith("Male_Peasant_")) return;
 
@@ -4679,9 +4679,8 @@ async function applyEquippedOutfit() {
 
             const mesh = sourceMesh.clone(false);
             mesh.geometry = fittedGeometry;
-            // The procedural generator builds vertices directly in the target
-            // armature's local rest space, so bind in the armature frame rather
-            // than borrowing the body mesh's potentially different local frame.
+            // Bind the unchanged master geometry in the live armature frame.
+            // The outfit and Elf master exports use the same named 65-joint rig.
             mesh.bind(targetSkeleton, targetArmatureWorld.clone());
             targetArmatureRelativeMatrix.decompose(mesh.position, mesh.quaternion, mesh.scale);
             mesh.updateMatrix();
