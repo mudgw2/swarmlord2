@@ -35,6 +35,19 @@ export function createAudioManager() {
     HowlerGlobal.autoUnlock = true;
     HowlerGlobal.volume(settings.master);
 
+    function unlock() {
+        const context = HowlerGlobal.ctx;
+        if (!context || context.state === "running") return Promise.resolve(true);
+
+        // Call resume immediately from the user's trusted input event.
+        // Chrome requires this call to happen inside the gesture handler.
+        try {
+            return context.resume().then(() => context.state === "running");
+        } catch (error) {
+            return Promise.reject(error);
+        }
+    }
+
     function persistSettings() {
         try { localStorage.setItem(STORAGE_KEY, JSON.stringify(settings)); }
         catch (error) { console.warn("Audio settings could not be saved.", error); }
@@ -136,6 +149,7 @@ export function createAudioManager() {
     return Object.freeze({
         channels: CHANNELS,
         register,
+        unlock,
         play,
         playMusic,
         stopMusic,
