@@ -171,7 +171,8 @@ $world = $config['world'] ?? [];
 <form method="post" class="items-form" id="items-form"><input type="hidden" name="csrf" value="<?=h($csrf)?>"><input type="hidden" name="action" value="items"><input type="hidden" name="payload">
 <div class="items-toolbar"><label class="field">Search items<input type="search" id="item-search" placeholder="Search name, type, or description"></label><label class="field">Category<select id="item-category"><option value="">All Items</option><option value="outfit">Outfits</option><option value="weapon">Weapons</option><option value="armor">Armor</option><option value="accessory">Accessories</option><option value="gear">Other Gear</option></select></label></div>
 <div id="items-list" class="items-list"></div><div class="form-actions sticky-actions"><span>Master source assets are references only. Runtime model paths are separate.</span><button type="submit">Save Items</button></div></form></section>
-<script type="application/json" id="items-data"><?=json_encode($itemData, JSON_HEX_TAG|JSON_HEX_AMP|JSON_HEX_APOS|JSON_HEX_QUOT)?></script>\n<script type="application/json" id="character-data"><?=json_encode($characterData, JSON_HEX_TAG|JSON_HEX_AMP|JSON_HEX_APOS|JSON_HEX_QUOT)?></script>
+<script type="application/json" id="items-data"><?=json_encode($itemData, JSON_HEX_TAG|JSON_HEX_AMP|JSON_HEX_APOS|JSON_HEX_QUOT)?></script>
+<script type="application/json" id="character-data"><?=json_encode($characterData, JSON_HEX_TAG|JSON_HEX_AMP|JSON_HEX_APOS|JSON_HEX_QUOT)?></script>
 <script type="application/json" id="minion-data"><?=json_encode($minionData, JSON_HEX_TAG|JSON_HEX_AMP|JSON_HEX_APOS|JSON_HEX_QUOT)?></script>
 <script type="application/json" id="title-data"><?=json_encode($titleData, JSON_HEX_TAG|JSON_HEX_AMP|JSON_HEX_APOS|JSON_HEX_QUOT)?></script>
 <script type="application/json" id="race-data"><?=json_encode($raceData, JSON_HEX_TAG|JSON_HEX_AMP|JSON_HEX_APOS|JSON_HEX_QUOT)?></script>
