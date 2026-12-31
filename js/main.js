@@ -4565,7 +4565,7 @@ async function applyEquippedOutfit() {
     try {
         if (!peasantOutfitLoadPromise) {
             const modelUrl = new URL(
-                "../public/assets/models/outfits/Elf_Male_Peasant.glb",
+                "../public/assets/models/outfits/Elf_Male_Peasant_Procedural.glb",
                 import.meta.url
             );
             peasantOutfitLoadPromise = new GLTFLoader().loadAsync(modelUrl.href);
@@ -4600,13 +4600,17 @@ async function applyEquippedOutfit() {
         // against the Elf Male rest body. Do not run bind-space conversion or
         // surface displacement again at runtime.
         const targetRootInverse = targetRoot.matrixWorld.clone().invert();
-        const targetMeshRelativeMatrix = targetRootInverse
-            .multiply(targetBodyMesh.matrixWorld);
+        const targetArmature = targetSkeleton.bones[0]?.parent;
+        if (!targetArmature) {
+            throw new Error("The live player armature root could not be resolved from its skeleton.");
+        }
+        targetArmature.updateMatrixWorld(true);
+        const targetArmatureWorld = targetArmature.matrixWorld.clone();
+        const targetArmatureRelativeMatrix = targetRootInverse.multiply(targetArmatureWorld);
         const additions = [];
 
         outfitAsset.scene.traverse(sourceMesh => {
-            if (!sourceMesh.isSkinnedMesh ||
-                !/^Male_Peasant_(Arms|Body|Feet|Legs)$/i.test(sourceMesh.name)) return;
+            if (!sourceMesh.isSkinnedMesh || !sourceMesh.skeleton) return;
 
             const sourceSkeleton = sourceMesh.skeleton;
             const sourceGeometry = sourceMesh.geometry;
@@ -4644,11 +4648,11 @@ async function applyEquippedOutfit() {
 
             const mesh = sourceMesh.clone(false);
             mesh.geometry = fittedGeometry;
-            mesh.bind(targetSkeleton, targetBodyMesh.bindMatrix.clone());
-
-            // The offline tool exports the clothing in the target race's
-            // armature-local rest space. Reuse the live body's mesh frame.
-            targetMeshRelativeMatrix.decompose(mesh.position, mesh.quaternion, mesh.scale);
+            // The procedural generator builds vertices directly in the target
+            // armature's local rest space, so bind in the armature frame rather
+            // than borrowing the body mesh's potentially different local frame.
+            mesh.bind(targetSkeleton, targetArmatureWorld.clone());
+            targetArmatureRelativeMatrix.decompose(mesh.position, mesh.quaternion, mesh.scale);
             mesh.updateMatrix();
 
             mesh.castShadow = true;
@@ -4660,7 +4664,7 @@ async function applyEquippedOutfit() {
         });
 
         if (!additions.length) {
-            throw new Error("No fitted Peasant Outfit meshes were found in Elf_Male_Peasant.glb.");
+            throw new Error("No skinned procedural outfit meshes were found in Elf_Male_Peasant_Procedural.glb.");
         }
 
         for (const oldMesh of equippedOutfitMeshes) oldMesh.parent?.remove(oldMesh);
