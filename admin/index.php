@@ -17,7 +17,8 @@ $definitions = [
     'player-classes' => ['file' => $dataDirectory . '/player-classes.json', 'label' => 'Player Classes', 'root' => 'classes'],
     'races' => ['file' => $dataDirectory . '/races.json', 'label' => 'Races', 'root' => 'races'],
     'minion-titles' => ['file' => $dataDirectory . '/minion-titles.json', 'label' => 'Minion Titles', 'root' => 'titles'],
-    'characters' => ['file' => $dataDirectory . '/characters.json', 'label' => 'Characters', 'root' => 'characters']
+    'characters' => ['file' => $dataDirectory . '/characters.json', 'label' => 'Characters', 'root' => 'characters'],
+    'items' => ['file' => $dataDirectory . '/items.json', 'label' => 'Items', 'root' => 'items']
 ];
 function h(string $value): string { return htmlspecialchars($value, ENT_QUOTES | ENT_SUBSTITUTE, 'UTF-8'); }
 function readJsonFile(string $file, array $fallback): array {
@@ -113,6 +114,7 @@ $classData = readJsonFile($definitions['player-classes']['file'], ['schemaVersio
 $raceData = readJsonFile($definitions['races']['file'], ['schemaVersion'=>1,'races'=>[]]);
 $titleData = readJsonFile($definitions['minion-titles']['file'], ['schemaVersion'=>1,'titles'=>[]]);
 $characterData = readJsonFile($definitions['characters']['file'], ['schemaVersion'=>1,'activeCharacterId'=>'','characters'=>[]]);
+$itemData = readJsonFile($definitions['items']['file'], ['schemaVersion'=>1,'items'=>[]]);
 $config = readJsonFile($configFile, $config);
 $game = $config['game'] ?? [];
 $world = $config['world'] ?? [];
@@ -121,7 +123,7 @@ $world = $config['world'] ?? [];
 <html lang="en">
 <head>
 <meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
-<title>SwarmLord II — Administration</title><link rel="stylesheet" href="admin.css">
+<title>SwarmLord II — Administration</title><link rel="stylesheet" href="admin.css"><link rel="stylesheet" href="items.css">
 </head>
 <body>
 <main class="admin-shell">
@@ -132,7 +134,7 @@ $world = $config['world'] ?? [];
 <?php else:?>
 <section class="page-intro"><p class="eyebrow">CONTROL CENTER</p><h1>Game Administration</h1><p>Manage game settings, minion species, evolution stages, and player classes using simple forms.</p></section>
 <?php if($error!==''):?><div class="message error"><?=h($error)?></div><?php endif;?><?php if($notice!==''):?><div class="message success"><?=h($notice)?></div><?php endif;?>
-<nav class="tabs"><button class="tab active" data-tab="settings" type="button">Game Settings</button><button class="tab" data-tab="world" type="button">World Settings</button><button class="tab" data-tab="minions" type="button">Minion Types & Stages</button><button class="tab" data-tab="races" type="button">Races</button><button class="tab" data-tab="classes" type="button">Player Classes</button><button class="tab" data-tab="titles" type="button">Minion Titles</button><button class="tab" data-tab="characters" type="button">Characters</button></nav>
+<nav class="tabs"><button class="tab active" data-tab="settings" type="button">Game Settings</button><button class="tab" data-tab="world" type="button">World Settings</button><button class="tab" data-tab="minions" type="button">Minion Types & Stages</button><button class="tab" data-tab="races" type="button">Races</button><button class="tab" data-tab="classes" type="button">Player Classes</button><button class="tab" data-tab="titles" type="button">Minion Titles</button><button class="tab" data-tab="characters" type="button">Characters</button><button class="tab" data-tab="items" type="button">Items</button></nav>
 <section class="panel active" data-panel="settings"><div class="section-heading"><div><h2>General Settings</h2><p>Change the private game configuration.</p></div></div>
 <form method="post" class="settings-form"><input type="hidden" name="csrf" value="<?=h($csrf)?>"><input type="hidden" name="action" value="save-config">
 <div class="form-grid">
@@ -164,7 +166,12 @@ $world = $config['world'] ?? [];
 <div id="class-list" class="card-list"></div><div class="form-actions sticky-actions"><span>Changes are written to the player class definitions.</span><button type="submit">Save Player Classes</button></div></form></section>
 <section class="panel" data-panel="titles"><div class="section-heading"><div><h2>Minion Leadership Titles</h2><p>Select a minion type, then define its three leadership titles. Existing definitions are listed below.</p></div></div><form method="post" class="data-form" data-kind="minion-titles"><input type="hidden" name="csrf" value="<?=h($csrf)?>"><input type="hidden" name="action" value="minion-titles"><input type="hidden" name="payload"><div class="title-add-bar"><label class="field">TYPE<select id="title-type-select"></select></label><button type="button" class="add-button" id="add-title-set">Add Titles</button></div><div id="title-list" class="title-table"></div></form></section>
 <section class="panel" data-panel="characters"><div class="section-heading"><div><h2>Player Characters</h2><p>Each character combines one playable race and one player class, with individual progression and starting minion groups.</p></div><button type="button" class="add-button" id="add-character">＋ Add Character</button></div><form method="post" class="data-form" data-kind="characters"><input type="hidden" name="csrf" value="<?=h($csrf)?>"><input type="hidden" name="action" value="characters"><input type="hidden" name="payload"><div id="character-list" class="card-list"></div><div class="form-actions sticky-actions"><span>Choose one active test character. Character records are saved separately from class templates.</span><button type="submit">Save Characters</button></div></form></section>
-<script type="application/json" id="character-data"><?=json_encode($characterData, JSON_HEX_TAG|JSON_HEX_AMP|JSON_HEX_APOS|JSON_HEX_QUOT)?></script>
+<section class="panel" data-panel="items">
+<div class="section-heading"><div><h2>Item Catalog</h2><p>Manage outfits now, with weapons, armor, accessories, and other gear supported by the same catalog.</p></div><button type="button" class="add-button" id="add-item">＋ Add Item</button></div>
+<form method="post" class="data-form" id="items-form" data-kind="items"><input type="hidden" name="csrf" value="<?=h($csrf)?>"><input type="hidden" name="action" value="items"><input type="hidden" name="payload">
+<div class="items-toolbar"><label class="field">Search items<input type="search" id="item-search" placeholder="Search name, type, or description"></label><label class="field">Category<select id="item-category"><option value="">All Items</option><option value="outfit">Outfits</option><option value="weapon">Weapons</option><option value="armor">Armor</option><option value="accessory">Accessories</option><option value="gear">Other Gear</option></select></label></div>
+<div id="items-list" class="items-list"></div><div class="form-actions sticky-actions"><span>Master source assets are references only. Runtime model paths are separate.</span><button type="submit">Save Items</button></div></form></section>
+<script type="application/json" id="items-data"><?=json_encode($itemData, JSON_HEX_TAG|JSON_HEX_AMP|JSON_HEX_APOS|JSON_HEX_QUOT)?></script>\n<script type="application/json" id="character-data"><?=json_encode($characterData, JSON_HEX_TAG|JSON_HEX_AMP|JSON_HEX_APOS|JSON_HEX_QUOT)?></script>
 <script type="application/json" id="minion-data"><?=json_encode($minionData, JSON_HEX_TAG|JSON_HEX_AMP|JSON_HEX_APOS|JSON_HEX_QUOT)?></script>
 <script type="application/json" id="title-data"><?=json_encode($titleData, JSON_HEX_TAG|JSON_HEX_AMP|JSON_HEX_APOS|JSON_HEX_QUOT)?></script>
 <script type="application/json" id="race-data"><?=json_encode($raceData, JSON_HEX_TAG|JSON_HEX_AMP|JSON_HEX_APOS|JSON_HEX_QUOT)?></script>
@@ -172,5 +179,5 @@ $world = $config['world'] ?? [];
 <?php endif;?>
 <footer>SwarmLord II · Administration</footer></main>
 <script type="importmap">{"imports":{"three":"/swarmlord2/node_modules/three/build/three.module.js","three/addons/":"/swarmlord2/node_modules/three/examples/jsm/"}}</script>
-<script type="module" src="admin.js"></script>
+<script type="module" src="admin.js"></script><script type="module" src="items.js"></script>
 </body></html>
