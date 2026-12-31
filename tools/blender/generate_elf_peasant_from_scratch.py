@@ -60,6 +60,7 @@ def add_mesh(name, verts, faces, rig, weights, material):
     mesh.update()
     obj = bpy.data.objects.new(name, mesh)
     bpy.context.collection.objects.link(obj)
+    obj.matrix_world = rig.matrix_world.copy()
     obj.data.materials.append(material)
     groups = {}
     for group_name in set(weights):
@@ -265,6 +266,7 @@ def main():
         toe.name = "Peasant_Boot_Toe_"+side
         toe.scale = (0.105, 0.145, 0.065)
         bpy.ops.object.transform_apply(location=False, rotation=False, scale=True)
+        toe.matrix_world = rig.matrix_world @ toe.matrix_world
         toe.data.materials.append(leather)
         group = toe.vertex_groups.new(name="foot_"+side.lower())
         group.add(list(range(len(toe.data.vertices))), 1.0, "REPLACE")
@@ -297,6 +299,7 @@ def main():
     buckle.name = "Peasant_Belt_Buckle"
     buckle.scale = (0.095, 0.025, 0.075)
     bpy.ops.object.transform_apply(location=False, rotation=False, scale=True)
+    buckle.matrix_world = rig.matrix_world @ buckle.matrix_world
     buckle.data.materials.append(iron)
     vg = buckle.vertex_groups.new(name="spine_01")
     vg.add(list(range(len(buckle.data.vertices))), 1.0, "REPLACE")
