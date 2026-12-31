@@ -2,10 +2,130 @@ import * as THREE from 'three';
 import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
 
 const $ = (tag, className, text) => { const el=document.createElement(tag); if(className) el.className=className; if(text!==undefined) el.textContent=text; return el; };
-const previewInstances=new Set();
 const previewControllers=new WeakMap();
+const previewStates=new WeakMap();
+const activePreviewHosts=new Set();
+const MAX_ACTIVE_PREVIEWS=2;
+
+function disposePreview(host){
+ const state=previewStates.get(host);
+ if(!state)return;
+ state.disposed=true;
+ if(state.raf)cancelAnimationFrame(state.raf);
+ state.resizeObserver?.disconnect();
+ state.renderer?.setAnimationLoop(null);
+ if(state.model){
+  state.model.traverse(object=>{
+   if(!object.isMesh)return;
+   object.geometry?.dispose();
+   const materials=Array.isArray(object.material)?object.material:[object.material];
+   materials.forEach(material=>{
+    if(!material)return;
+    ['map','normalMap','roughnessMap','metalnessMap','emissiveMap','aoMap','alphaMap','bumpMap','displacementMap'].forEach(key=>material[key]?.dispose());
+    material.dispose();
+   });
+  });
+ }
+ if(state.renderer){
+  state.renderer.dispose();
+  state.renderer.forceContextLoss();
+  state.renderer.domElement.remove();
+ }
+ activePreviewHosts.delete(host);
+ previewControllers.delete(host);
+ previewStates.delete(host);
+ host.classList.remove('preview-ready');
+ if(host.isConnected)host.replaceChildren($('span','preview-loading','Expand item to load preview'));
+}
 
 function loadPreview(host, initialAppearance={}){
+ if(previewStates.has(host)||!host.isConnected)return;
+ if(activePreviewHosts.size>=MAX_ACTIVE_PREVIEWS){
+  const oldest=activePreviewHosts.values().next().value;
+  if(oldest)disposePreview(oldest);
+ }
+ const raw=host.dataset.previewPath;
+ if(!raw){host.replaceChildren($('span','preview-empty','Model not generated'));return;}
+ const url=raw.startsWith('/')?raw:'../'+raw;
+ const state={disposed:false,appearance:initialAppearance};
+ previewStates.set(host,state);
+ let renderer,scene,camera,model,drag=false,lastX=0,lastY=0;
+ try{
+  renderer=new THREE.WebGLRenderer({antialias:true,alpha:true,powerPreference:'low-power'});
+  state.renderer=renderer;
+  activePreviewHosts.add(host);
+  renderer.setPixelRatio(Math.min(window.devicePixelRatio||1,1.25));
+  renderer.setSize(Math.max(120,host.clientWidth),Math.max(130,host.clientHeight));
+  renderer.outputColorSpace=THREE.SRGBColorSpace;
+  host.replaceChildren(renderer.domElement);
+  scene=new THREE.Scene();scene.background=null;state.scene=scene;
+  camera=new THREE.PerspectiveCamera(35,host.clientWidth/host.clientHeight,.01,1000);state.camera=camera;
+  scene.add(new THREE.HemisphereLight(0xffffff,0x6b705f,2));
+  const key=new THREE.DirectionalLight(0xffffff,2.2);key.position.set(3,5,6);scene.add(key);
+  const fill=new THREE.DirectionalLight(0xc8d6ff,.8);fill.position.set(-4,2,-3);scene.add(fill);
+  const applyAppearance=appearance=>{
+   state.appearance=appearance||{};
+   if(!model)return;
+   model.traverse(object=>{
+    if(!object.isMesh)return;
+    const materials=Array.isArray(object.material)?object.material:[object.material];
+    materials.forEach(material=>{
+     if(!material)return;
+     if(!material.userData.itemBaseColor)material.userData.itemBaseColor=material.color?.clone();
+     if(material.color&&appearance.color){
+      material.color.copy(material.userData.itemBaseColor||new THREE.Color(0xffffff)).multiply(new THREE.Color(appearance.color));
+     }
+     if(material.emissive&&appearance.emissive)material.emissive.set(appearance.emissive);
+     if(material.emissive&&appearance.emissiveIntensity!==''&&appearance.emissiveIntensity!==undefined)material.emissiveIntensity=Number(appearance.emissiveIntensity)||0;
+     if(material.metalness!==undefined&&appearance.metallic!==undefined&&appearance.metallic!==null&&appearance.metallic!=='')material.metalness=THREE.MathUtils.clamp(Number(appearance.metallic),0,1);
+     if(material.roughness!==undefined&&appearance.roughness!==undefined&&appearance.roughness!==null&&appearance.roughness!=='')material.roughness=THREE.MathUtils.clamp(Number(appearance.roughness),0,1);
+     material.needsUpdate=true;
+    });
+   });
+   if(renderer&&scene&&camera)renderer.render(scene,camera);
+  };
+  previewControllers.set(host,applyAppearance);
+  new GLTFLoader().load(url,gltf=>{
+   if(state.disposed||!host.isConnected){
+    gltf.scene.traverse(object=>{if(object.isMesh){object.geometry?.dispose();const mats=Array.isArray(object.material)?object.material:[object.material];mats.forEach(material=>material?.dispose());}});
+    return;
+   }
+   model=gltf.scene;state.model=model;scene.add(model);
+   const box=new THREE.Box3().setFromObject(model),size=box.getSize(new THREE.Vector3()),center=box.getCenter(new THREE.Vector3());
+   const max=Math.max(size.x,size.y,size.z)||1;
+   camera.position.set(center.x+max*1.8,center.y+max*.65,center.z+max*2.8);camera.lookAt(center);
+   camera.near=max/1000;camera.far=max*100;camera.updateProjectionMatrix();
+   host.classList.add('preview-ready');applyAppearance(state.appearance);
+  },undefined,()=>{if(!state.disposed&&host.isConnected)host.replaceChildren($('span','preview-error','Preview unavailable'));});
+  const draw=()=>{if(state.disposed||!host.isConnected)return;state.raf=requestAnimationFrame(draw);if(model)renderer.render(scene,camera);};
+  draw();
+  state.resizeObserver=new ResizeObserver(()=>{
+   if(state.disposed||!host.isConnected)return;
+   const w=Math.max(120,host.clientWidth),h=Math.max(130,host.clientHeight);
+   camera.aspect=w/h;camera.updateProjectionMatrix();renderer.setSize(w,h);
+   if(model)renderer.render(scene,camera);
+  });
+  state.resizeObserver.observe(host);
+  renderer.domElement.addEventListener('pointerdown',e=>{drag=true;lastX=e.clientX;lastY=e.clientY;renderer.domElement.setPointerCapture(e.pointerId);});
+  renderer.domElement.addEventListener('pointermove',e=>{if(!drag||!model)return;model.rotation.y+=(e.clientX-lastX)*.009;model.rotation.x+=(e.clientY-lastY)*.005;lastX=e.clientX;lastY=e.clientY;});
+  renderer.domElement.addEventListener('pointerup',()=>drag=false);
+  renderer.domElement.addEventListener('pointercancel',()=>drag=false);
+  renderer.domElement.addEventListener('wheel',e=>{e.preventDefault();camera.position.multiplyScalar(e.deltaY>0?1.08:.92);},{passive:false});
+ }catch(error){
+  if(renderer){renderer.dispose();renderer.forceContextLoss();}
+  activePreviewHosts.delete(host);previewStates.delete(host);
+  host.replaceChildren($('span','preview-error','3D preview unavailable'));
+ }
+}
+
+const previewObserver=new IntersectionObserver(entries=>{
+ entries.forEach(entry=>{
+  const host=entry.target,card=host.closest('.item-card');
+  if(!card)return;
+  if(entry.isIntersecting&&card.open)loadPreview(host,JSON.parse(host.dataset.appearance||'{}'));
+  else if(!entry.isIntersecting)disposePreview(host);
+ });
+},{rootMargin:'180px 0px',threshold:0.01});
  const raw=host.dataset.previewPath;
  if(!raw){host.replaceChildren($('span','preview-empty','Model not generated'));return;}
  const url=raw.startsWith('/')?raw:'../'+raw;
@@ -83,17 +203,20 @@ if(form){
   return addRow;
  };
  function render(){
+  list.querySelectorAll('.item-preview').forEach(host=>{previewObserver.unobserve(host);disposePreview(host);});
   list.replaceChildren();
   const term=search.value.trim().toLowerCase(), filter=category.value;
   const visible=items.map((item,index)=>({item,index})).filter(({item})=>(!filter||item.category===filter)&&(!term||[item.name,item.category,item.subcategory,item.gender,item.description,item.masterSource].join(' ').toLowerCase().includes(term)));
   if(!visible.length){list.append($('div','item-empty','No items match this filter.'));return;}
   visible.forEach(({item,index})=>{
-   const card=$('article','item-card'),preview=$('div','item-preview'),content=$('div','item-content'),head=$('div','item-card-head'),title=$('div','item-card-title');
-   card.dataset.itemIndex=String(index);preview.dataset.previewPath=item.runtimeModel||item.masterSource||'';preview.append($('span','preview-loading','3D preview'));
+   const card=$('details','item-card'),preview=$('div','item-preview'),content=$('div','item-content'),head=$('summary','item-card-head'),title=$('div','item-card-title');
+   card.dataset.itemIndex=String(index);preview.dataset.previewPath=item.runtimeModel||item.masterSource||'';preview.dataset.appearance=JSON.stringify(item.appearance||{});preview.append($('span','preview-loading','Expand item to load preview'));
    title.append($('h3','',item.name||'Untitled Item'),$('span','item-kind',(categories.find(x=>x[0]===item.category)?.[1]||'Other')+(item.gender?' · '+item.gender:'')));
-   const actions=$('div','item-actions'),status=$('label','item-active'),active=$('input');active.type='checkbox';active.checked=item.active!==false;active.dataset.key='active';status.append(active,document.createTextNode(' Active'));
-   const remove=$('button','remove-button','Delete');remove.type='button';remove.addEventListener('click',()=>{if(confirm('Delete '+(item.name||'this item')+' from the catalog?')){items.splice(index,1);render();}});
-   actions.append(status,remove);head.append(title,actions);card.append(head);
+   const actions=$('div','item-actions'),status=$('label','item-active'),active=$('input');
+   active.addEventListener('click',event=>event.stopPropagation());active.type='checkbox';active.checked=item.active!==false;active.dataset.key='active';status.append(active,document.createTextNode(' Active'));
+   const remove=$('button','remove-button','Delete');remove.type='button';remove.addEventListener('click',event=>{event.stopPropagation();if(confirm('Delete '+(item.name||'this item')+' from the catalog?')){items.splice(index,1);render();}});
+   const summaryMeta=$('span','item-summary-meta',[item.subcategory,item.gender,item.description].filter(Boolean).join(' · ')||'No additional details');
+   title.append(summaryMeta);actions.append(status,remove);head.append(title,actions);card.append(head);
    const grid=$('div','field-grid');
    grid.append(field('Item name','name',item.name),field('Category','category',item.category||'gear','text',categories),field('Subcategory / set','subcategory',item.subcategory),field('Gender / variant','gender',item.gender),field('Description','description',item.description));
    const source=field('Protected master source path','masterSource',item.masterSource);source.classList.add('item-path');source.querySelector('input').readOnly=true;grid.append(source);
@@ -145,10 +268,11 @@ if(form){
    addVariation.addEventListener('click',()=>{variations.push({id:'variation-'+Date.now(),name:'New Variation',appearance:{},stats:[],characteristics:[]});item.variations=variations;render();const panel=list.querySelector('[data-item-index="'+index+'"] .item-variations');if(panel)panel.open=true;});
    variationActions.append(addVariation);variationsBody.append(variationsList,variationActions);variationsPanel.append(variationsBody);card.append(variationsPanel);
    list.append(card);
-   loadPreview(preview,appearance);
+   previewObserver.observe(preview);
+   card.addEventListener('toggle',()=>{if(card.open){if(preview.getBoundingClientRect().bottom>=0&&preview.getBoundingClientRect().top<=window.innerHeight)loadPreview(preview,appearance);}else disposePreview(preview);});
    [color,metallic,roughness,emissive,emissiveIntensity].forEach(wrap=>wrap.querySelector('input').addEventListener('input',()=>{
     const next={};appearanceGrid.querySelectorAll('[data-key^="appearance."]').forEach(input=>{next[input.dataset.key.split('.')[1]]=input.value;});
-    const apply=previewControllers.get(preview);if(apply)apply(next);
+    const apply=previewControllers.get(preview);if(apply)apply(next);preview.dataset.appearance=JSON.stringify(next);
    }));
   });
  }
