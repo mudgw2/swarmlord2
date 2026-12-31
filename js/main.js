@@ -4598,7 +4598,8 @@ async function applyEquippedOutfit() {
             if (!sourceMesh.isSkinnedMesh || !/^Male_Peasant_(Arms|Body|Feet|Legs)$/i.test(sourceMesh.name)) return;
 
             const bones = [];
-            const boneInverses = sourceMesh.skeleton.boneInverses.map(inverse => inverse.clone());
+            const targetBoneInverses = targetBodyMesh.skeleton.boneInverses;
+            const boneInverses = [];
 
             for (const sourceBone of sourceMesh.skeleton.bones) {
                 const targetBone = targetBones.get(sourceBone.name);
@@ -4608,11 +4609,18 @@ async function applyEquippedOutfit() {
                 }
 
                 bones.push(targetBone);
+
+                const targetBoneIndex = targetBodyMesh.skeleton.bones.indexOf(targetBone);
+                if (targetBoneIndex < 0 || !targetBoneInverses[targetBoneIndex]) {
+                    throw new Error("The player body skeleton has no inverse-bind matrix for bone: " + sourceBone.name);
+                }
+                boneInverses.push(targetBoneInverses[targetBoneIndex].clone());
             }
 
-            // Use the original Quaternius outfit geometry, weights and
-            // inverse-bind data unchanged. Only connect its named bones to
-            // the live character skeleton so it follows the player.
+            // Preserve the original outfit geometry and skin weights, but
+            // bind them against the player's actual rest-pose inverse matrices.
+            // This avoids subtle deformation offsets where the source outfit
+            // and race rig have slightly different bind poses.
             const mesh = sourceMesh.clone(false);
             mesh.skeleton = new THREE.Skeleton(bones, boneInverses);
 
