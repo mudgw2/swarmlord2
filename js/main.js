@@ -2372,7 +2372,6 @@ async function loadPlayerModel() {
         player.add(visualRoot);
         playerVisualRoot = visualRoot;
         playerModelRoot = model;
-        playerFallback.visible = false;
 
         playerAnimationMixer = new THREE.AnimationMixer(model);
         playerAnimationMixer.addEventListener("finished", event => {
