@@ -826,3 +826,109 @@ body.menu-open .help-hint { opacity:.25; }
         max-height: calc(100vh - 150px);
     }
 }
+
+
+/* =========================================================
+   3D GLASS RESOURCE ORBS + PHYSICALLY-INSPIRED FLUID
+   ========================================================= */
+.resource-orb {
+    border: 2px solid rgba(225, 235, 232, .88);
+    background:
+        radial-gradient(ellipse at 32% 18%, rgba(255,255,255,.24), transparent 42%),
+        linear-gradient(145deg, rgba(20,28,32,.96), rgba(2,5,8,.98));
+    box-shadow:
+        0 8px 24px rgba(0,0,0,.78),
+        0 0 12px rgba(190,220,230,.12),
+        inset 0 2px 5px rgba(255,255,255,.42),
+        inset 0 -8px 16px rgba(0,0,0,.82);
+}
+.orb-liquid {
+    left: -14%;
+    right: -14%;
+    bottom: -7%;
+    transform-origin: 50% 50%;
+    transform: translate3d(var(--slosh-x, 0px), 0, 0) rotate(var(--slosh-tilt, 0deg)) scale(1.12);
+    transition: none;
+    will-change: transform;
+    filter: saturate(1.12);
+    overflow: visible;
+}
+.orb-liquid::before,
+.orb-liquid::after {
+    content: "";
+    position: absolute;
+    left: -5%;
+    width: 110%;
+    height: 16px;
+    top: -8px;
+    border-radius: 46%;
+    pointer-events: none;
+}
+.orb-liquid::before {
+    background: rgba(255,255,255,.34);
+    box-shadow: 0 -2px 7px rgba(255,255,255,.16);
+    animation: orb-fluid-wave 3.4s ease-in-out infinite alternate;
+}
+.orb-liquid::after {
+    top: -5px;
+    height: 12px;
+    background: rgba(255,255,255,.13);
+    animation: orb-fluid-wave 2.6s ease-in-out infinite alternate-reverse;
+}
+.health-orb .orb-liquid {
+    background:
+        radial-gradient(ellipse at 35% 20%, rgba(255,190,170,.48), transparent 48%),
+        linear-gradient(145deg, #f45b57 0%, #b51c2b 58%, #570b18 100%);
+    box-shadow: inset 0 8px 18px rgba(255,170,160,.18);
+}
+.mana-orb .orb-liquid {
+    background:
+        radial-gradient(ellipse at 35% 20%, rgba(190,235,255,.52), transparent 48%),
+        linear-gradient(145deg, #62d2ff 0%, #216dd1 58%, #111d70 100%);
+    box-shadow: inset 0 8px 18px rgba(170,225,255,.2);
+}
+.health-orb .orb-liquid::before { background: rgba(255,205,195,.34); }
+.mana-orb .orb-liquid::before { background: rgba(205,245,255,.4); }
+.orb-glass {
+    z-index: 2;
+    overflow: hidden;
+    background:
+        radial-gradient(ellipse at 27% 13%, rgba(255,255,255,.62) 0%, rgba(255,255,255,.2) 13%, transparent 35%),
+        radial-gradient(ellipse at 78% 82%, rgba(210,235,255,.13), transparent 40%),
+        linear-gradient(145deg, rgba(255,255,255,.2), transparent 35%, rgba(0,0,0,.28));
+    box-shadow:
+        inset 0 0 0 2px rgba(255,255,255,.26),
+        inset 0 0 12px rgba(235,248,255,.2),
+        inset 0 -8px 16px rgba(0,0,0,.28);
+    pointer-events: none;
+}
+.orb-glass::before {
+    content: "";
+    position: absolute;
+    width: 46%;
+    height: 18%;
+    left: 12%;
+    top: 8%;
+    border-radius: 50%;
+    background: linear-gradient(180deg, rgba(255,255,255,.72), rgba(255,255,255,.04));
+    filter: blur(1px);
+    transform: rotate(-32deg);
+}
+.orb-glass::after {
+    content: "";
+    position: absolute;
+    width: 13%;
+    height: 42%;
+    right: 10%;
+    top: 25%;
+    border-radius: 50%;
+    background: linear-gradient(90deg, transparent, rgba(255,255,255,.23), transparent);
+    transform: rotate(-18deg);
+}
+@keyframes orb-fluid-wave {
+    from { transform: translateX(-5%) rotate(-2deg) scaleY(.82); }
+    to { transform: translateX(5%) rotate(2deg) scaleY(1.12); }
+}
+@media (prefers-reduced-motion: reduce) {
+    .orb-liquid::before, .orb-liquid::after { animation: none; }
+}
