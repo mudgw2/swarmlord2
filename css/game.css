@@ -747,3 +747,48 @@ body.menu-open .help-hint { opacity:.25; }
 .inventory-unequip {
     margin-left: auto;
 }
+
+
+/* CONTEXTUAL MINION COMMAND WHEEL */
+.minion-command-wheel {
+    position: absolute;
+    z-index: 50;
+    display: grid;
+    gap: 4px;
+    min-width: 142px;
+    padding: 7px;
+    transform: translate(-50%, -50%);
+    background: linear-gradient(145deg, rgba(35, 42, 35, .97), rgba(8, 12, 9, .98));
+    box-shadow: 0 10px 32px rgba(0, 0, 0, .72), inset 0 0 18px rgba(190, 163, 99, .08);
+    backdrop-filter: blur(12px);
+    pointer-events: auto;
+}
+.minion-command-wheel[hidden],
+.minion-command-wheel button[hidden] {
+    display: none !important;
+}
+.minion-command-wheel button {
+    min-height: 35px;
+    padding: 7px 13px;
+    color: #e8e4d8;
+    background: rgba(255, 255, 255, .045);
+    text-align: left;
+    font: inherit;
+    font-size: 11px;
+    font-weight: 700;
+    letter-spacing: .04em;
+    cursor: pointer;
+}
+.minion-command-wheel button:hover,
+.minion-command-wheel button:focus-visible {
+    color: #fff0c1;
+    background: rgba(164, 132, 65, .3);
+}
+.minion-command-wheel button[data-swarm-command="attack"] {
+    color: #f0aaa0;
+}
+.minion-command-wheel button[data-swarm-command="attack"]:hover,
+.minion-command-wheel button[data-swarm-command="attack"]:focus-visible {
+    color: #fff0ed;
+    background: rgba(145, 48, 39, .38);
+}
