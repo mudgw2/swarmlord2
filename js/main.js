@@ -4565,7 +4565,7 @@ async function applyEquippedOutfit() {
     try {
         if (!peasantOutfitLoadPromise) {
             const modelUrl = new URL(
-                "../public/assets/models/outfits/Elf_Male_Peasant_Procedural.glb",
+                "../public/assets/models/outfits/Elf_Male_Peasant_Master.glb",
                 import.meta.url
             );
             peasantOutfitLoadPromise = new GLTFLoader().loadAsync(modelUrl.href);
@@ -4610,7 +4610,11 @@ async function applyEquippedOutfit() {
         const additions = [];
 
         outfitAsset.scene.traverse(sourceMesh => {
-            if (!sourceMesh.isSkinnedMesh || !sourceMesh.skeleton) return;
+            // The master Quaternius build contains the complete Elf character
+            // plus the outfit. Attach only the four Male_Peasant garment meshes;
+            // never duplicate the character body meshes from the source GLB.
+            if (!sourceMesh.isSkinnedMesh || !sourceMesh.skeleton ||
+                !String(sourceMesh.name || "").startsWith("Male_Peasant_")) return;
 
             const sourceSkeleton = sourceMesh.skeleton;
             const sourceGeometry = sourceMesh.geometry;
@@ -4678,7 +4682,7 @@ async function applyEquippedOutfit() {
         });
 
         if (!additions.length) {
-            throw new Error("No skinned procedural outfit meshes were found in Elf_Male_Peasant_Procedural.glb.");
+            throw new Error("No skinned Male_Peasant garment meshes were found in Elf_Male_Peasant_Master.glb.");
         }
 
         for (const oldMesh of equippedOutfitMeshes) oldMesh.parent?.remove(oldMesh);
