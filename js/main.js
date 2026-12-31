@@ -4602,14 +4602,14 @@ function isWeaponInventoryItem(item) {
     return /dagger|knife|sword|axe|bow|staff|spear|mace|club|crossbow/.test(name);
 }
 
-function findRightHandBone() {
+function findRightHandBone(preferredName = "RightHand") {
     if (!playerModelRoot) return null;
     const bones = [];
     playerModelRoot.traverse(object => {
         if (object.isBone) bones.push(object);
     });
     const exactNames = [
-        "RightHand", "rightHand", "hand.R", "Hand.R", "mixamorig:RightHand",
+        preferredName, "RightHand", "rightHand", "hand.R", "Hand.R", "mixamorig:RightHand",
         "mixamorigRightHand", "Right_Hand", "right_hand", "hand_r", "r_hand",
         "Elf_Male_Hand_R", "Hand_R"
     ];
@@ -4633,7 +4633,7 @@ async function ensureWeaponAsset(definition) {
     return weaponAssetPromises.get(modelPath);
 }
 
-async function ensurePeasantOutfitInventory(character) {
+function ensurePeasantOutfitInventory(character) {
     if (!character) return false;
     character.inventory = Array.isArray(character.inventory) ? character.inventory : [];
     character.equipment ||= {};
@@ -4908,7 +4908,8 @@ async function applyEquippedWeapon() {
     if (!definition || String(definition.category || "").toLowerCase() !== "weapon") {
         throw new Error("The equipped item is not defined as a weapon in data/items.json.");
     }
-    const handBone = findRightHandBone();
+    const preferredHandBone = String(definition.attachment?.bone || "RightHand");
+    const handBone = findRightHandBone(preferredHandBone);
     if (!handBone) {
         const boneNames = [];
         playerModelRoot.traverse(object => { if (object.isBone) boneNames.push(object.name); });
@@ -5430,7 +5431,23 @@ function capturePlayerAndGear() {
         gear: {
             meshes: gearMeshes,
             skeletons: Array.from(gearSkeletons.values())
-        }
+        },
+        weapon: equippedWeaponRoot ? {
+            name: equippedWeaponRoot.name,
+            handBone: equippedWeaponBone?.name || null,
+            position: captureVector(equippedWeaponRoot.position),
+            rotation: equippedWeaponRoot.rotation.toArray().map(value => Number(value.toFixed(4))),
+            scale: captureVector(equippedWeaponRoot.scale),
+            bounds: (() => {
+                equippedWeaponRoot.updateMatrixWorld(true);
+                const bounds = new THREE.Box3().setFromObject(equippedWeaponRoot);
+                return {
+                    min: captureVector(bounds.min),
+                    max: captureVector(bounds.max),
+                    size: captureVector(bounds.getSize(new THREE.Vector3()))
+                };
+            })()
+        } : null
     };
 }
 
