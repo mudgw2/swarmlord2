@@ -8,7 +8,7 @@
         "chunkSize": 128,
         "subdivisions": 96,
         "loadRadius": 4,
-        "unloadRadius": 5,
+        "unloadRadius": 4,
         "seed": 824731
     }
 }
