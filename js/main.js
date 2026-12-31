@@ -1622,7 +1622,9 @@ async function buildWorldChunk(cx, cz) {
         worldOutcropMaterial
     );
 
-    outcrops.castShadow = true;
+    // Geological outcrops sit directly on the terrain and remain visible,
+    // but must not project detached-looking shadows across distant surfaces.
+    outcrops.castShadow = false;
     outcrops.receiveShadow = true;
 
     group.add(outcrops);
@@ -2016,7 +2018,9 @@ function createWorldChunkFromSnapshot(cx, cz, snapshot) {
 
     const outcropGeometry = restoreGeometry(snapshot.outcrops);
     const outcrops = new THREE.Mesh(outcropGeometry, worldOutcropMaterial);
-    outcrops.castShadow = true;
+    // Match freshly generated chunks: visible geological formations do not
+    // cast shadows that can appear detached from the terrain.
+    outcrops.castShadow = false;
     outcrops.receiveShadow = true;
     group.add(outcrops);
 
