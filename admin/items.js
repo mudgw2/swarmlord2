@@ -1,6 +1,22 @@
 import * as THREE from 'three';
 import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
 
+function reportItemsError(error, context='Items admin') {
+ console.error(`[${context}]`, error);
+ const list=document.getElementById('items-list');
+ if(list){
+  const message=document.createElement('div');
+  message.className='item-empty item-error';
+  message.setAttribute('role','alert');
+  message.textContent='Items could not be displayed: '+(error?.message||String(error));
+  list.replaceChildren(message);
+ }
+}
+window.addEventListener('error',event=>reportItemsError(event.error||event.message,'Items JavaScript error'));
+window.addEventListener('unhandledrejection',event=>reportItemsError(event.reason,'Items promise error'));
+
+try {
+
 const $ = (tag, className, text) => { const el=document.createElement(tag); if(className) el.className=className; if(text!==undefined) el.textContent=text; return el; };
 const previewControllers=new WeakMap();
 const previewStates=new WeakMap();
@@ -322,4 +338,6 @@ if(form){
   }
  });
  render();
+} catch(error) {
+ reportItemsError(error,'Items initialization failed');
 }
