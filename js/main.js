@@ -2241,6 +2241,7 @@ let playerAttackHeld = false;
 let playerAttackTarget = null;
 let playerAttackNextAt = 0;
 let playerAttackAnimationName = null;
+let playerUpperBodyAttackAction = null;
 let playerAttackAnimationPlaying = false;
 let playerAttackHitApplied = false;
 
@@ -2453,7 +2454,7 @@ async function loadPlayerModel() {
                 playerCrouchAnimationTransition = "";
             } else if (event.action === playerAnimationActions.get("Crouch_Exit")) {
                 playerCrouchAnimationTransition = "";
-            } else if (event.action === playerAnimationActions.get(playerAttackAnimationName)) {
+            } else if (event.action === playerUpperBodyAttackAction) {
                 playerAttackAnimationPlaying = false;
                 if (!playerAttackHeld) playerAttackTarget = null;
             }
@@ -2472,7 +2473,43 @@ async function loadPlayerModel() {
                 /attack|melee|slash|swing|strike/i.test(name)
             )
             || null;
-        if (!playerAttackAnimationName) {
+
+        // Build a masked attack clip containing only upper-body bone tracks.
+        // Locomotion remains the full-body base action, so its leg tracks keep
+        // evaluating while this action layers over the spine and arms.
+        playerUpperBodyAttackAction = null;
+        if (playerAttackAnimationName) {
+            const sourceAttackClip = playerAnimationActions.get(playerAttackAnimationName).getClip();
+            const upperBodyTrackPattern = /spine|chest|neck|head|clavicle|shoulder|arm|forearm|elbow|wrist|hand|finger|thumb/i;
+            const upperBodyTracks = sourceAttackClip.tracks.filter(track => {
+                try {
+                    const parsed = THREE.PropertyBinding.parseTrackName(track.name);
+                    const nodeName = String(parsed.nodeName || "");
+                    const bone = model.getObjectByName(nodeName);
+                    return Boolean(bone?.isBone && upperBodyTrackPattern.test(nodeName));
+                } catch {
+                    return false;
+                }
+            });
+            if (upperBodyTracks.length) {
+                const upperBodyClip = new THREE.AnimationClip(
+                    sourceAttackClip.name + "_UpperBody",
+                    sourceAttackClip.duration,
+                    upperBodyTracks.map(track => track.clone())
+                );
+                playerUpperBodyAttackAction = playerAnimationMixer.clipAction(upperBodyClip);
+                console.info("Upper-body attack mask created.", {
+                    sourceClip: sourceAttackClip.name,
+                    includedTracks: upperBodyTracks.length,
+                    totalTracks: sourceAttackClip.tracks.length
+                });
+            } else {
+                console.warn("The attack clip had no matching upper-body bone tracks. Check the character skeleton and UAL1 track names.", {
+                    sourceClip: sourceAttackClip.name,
+                    sampleTracks: sourceAttackClip.tracks.slice(0, 12).map(track => track.name)
+                });
+            }
+        } else {
             console.warn("No melee attack clip was found in the loaded animation library; weapon damage will still resolve while the left button is held.");
         }
 
@@ -2553,6 +2590,20 @@ function playPlayerAnimation(name, options = {}) {
     return true;
 }
 
+function playUpperBodyAttack() {
+    const action = playerUpperBodyAttackAction;
+    if (!action) return false;
+    action.reset();
+    action.enabled = true;
+    action.setLoop(THREE.LoopOnce, 1);
+    action.clampWhenFinished = true;
+    action.setEffectiveTimeScale(1);
+    action.setEffectiveWeight(1);
+    action.fadeIn(0.08).play();
+    playerAttackAnimationPlaying = true;
+    return true;
+}
+
 function updatePlayerAnimation(delta) {
     if (!playerAnimationMixer || !playerModelLoaded) return;
 
@@ -2566,7 +2617,7 @@ function updatePlayerAnimation(delta) {
     let desiredName;
     let oneShot = false;
 
-    const attackAction = playerAnimationActions.get(playerAttackAnimationName);
+    const attackAction = playerUpperBodyAttackAction;
     if (playerJumpAnimationPhase && playerAttackAnimationPlaying) {
         attackAction?.fadeOut(0.08);
         playerAttackAnimationPlaying = false;
@@ -2580,13 +2631,10 @@ function updatePlayerAnimation(delta) {
             0.75,
             1.5
         );
-        playerAttackAnimationPlaying = playPlayerAnimation(playerAttackAnimationName, {
-            once: true,
-            restart: true,
-            fade: 0.08
-        });
         playerAttackHitApplied = false;
-        playerAttackNextAt = elapsedTime + attackDuration + (0.18 / attackSpeed);
+        if (playUpperBodyAttack()) {
+            playerAttackNextAt = elapsedTime + attackDuration + (0.18 / attackSpeed);
+        }
     }
 
     if (playerJumpAnimationPhase === "start") {
@@ -2596,9 +2644,6 @@ function updatePlayerAnimation(delta) {
         desiredName = "Jump_Loop";
     } else if (playerJumpAnimationPhase === "land") {
         desiredName = "Jump_Land";
-        oneShot = true;
-    } else if (playerAttackAnimationPlaying && playerAttackAnimationName) {
-        desiredName = playerAttackAnimationName;
         oneShot = true;
     } else if (playerCrouchAnimationTransition && playerAnimationActions.has(playerCrouchAnimationTransition)) {
         desiredName = playerCrouchAnimationTransition;
