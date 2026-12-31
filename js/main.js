@@ -4616,10 +4616,15 @@ function createUpperBodyOnlyMesh(sourceMesh) {
     const legInfluence = vertexIndex => {
         let total = 0;
         for (let slot = 0; slot < 4; slot++) {
-            const boneIndex = skinIndices.getComponent(vertexIndex, slot);
-            if (legBoneIndices.has(boneIndex)) {
-                total += skinWeights.getComponent(vertexIndex, slot);
-            }
+            const boneIndex = slot === 0 ? skinIndices.getX(vertexIndex)
+                : slot === 1 ? skinIndices.getY(vertexIndex)
+                : slot === 2 ? skinIndices.getZ(vertexIndex)
+                : skinIndices.getW(vertexIndex);
+            const weight = slot === 0 ? skinWeights.getX(vertexIndex)
+                : slot === 1 ? skinWeights.getY(vertexIndex)
+                : slot === 2 ? skinWeights.getZ(vertexIndex)
+                : skinWeights.getW(vertexIndex);
+            if (legBoneIndices.has(boneIndex)) total += weight;
         }
         return total;
     };
