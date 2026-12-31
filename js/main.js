@@ -4560,9 +4560,6 @@ async function applyEquippedOutfit() {
 
     try {
         if (!peasantOutfitLoadPromise) {
-            // The Human Male GLB remains the shared garment geometry/weight
-            // source. Its original bind matrices must not be reused with a
-            // different character rig.
             const modelUrl = new URL(
                 "../public/assets/models/outfits/Human_Male_Peasant_TEST.glb",
                 import.meta.url
@@ -4575,8 +4572,30 @@ async function applyEquippedOutfit() {
         if (!targetRoot || targetRoot !== playerModelRoot || activeCharacter?.equipment?.outfit !== outfit) return;
 
         const targetBones = new Map();
+        let targetBindSkeleton = null;
+
+        // The character's body mesh owns the authoritative inverse-bind data
+        // for this rig. Do not calculate inverses from the live animated pose.
         targetRoot.traverse(object => {
-            if (object.isBone && !targetBones.has(object.name)) targetBones.set(object.name, object);
+            if (!object.isBone && object.isSkinnedMesh) {
+                const name = String(object.name || "").toLowerCase();
+                if (!targetBindSkeleton && name.includes("body") && object.skeleton) {
+                    targetBindSkeleton = object.skeleton;
+                }
+            }
+            if (object.isBone && !targetBones.has(object.name)) {
+                targetBones.set(object.name, object);
+            }
+        });
+
+        if (!targetBindSkeleton) {
+            throw new Error("The player body skinning skeleton could not be found.");
+        }
+
+        const targetInverseByName = new Map();
+        targetBindSkeleton.bones.forEach((bone, index) => {
+            const inverse = targetBindSkeleton.boneInverses[index];
+            if (bone && inverse) targetInverseByName.set(bone.name, inverse);
         });
 
         outfitAsset.scene.updateMatrixWorld(true);
@@ -4588,17 +4607,32 @@ async function applyEquippedOutfit() {
         outfitAsset.scene.traverse(sourceMesh => {
             if (!sourceMesh.isSkinnedMesh || !/^Male_Peasant_(Arms|Body|Feet|Legs)$/i.test(sourceMesh.name)) return;
 
-            const bones = sourceMesh.skeleton.bones.map(bone => targetBones.get(bone.name));
-            if (bones.some(bone => !bone)) {
-                throw new Error("The player rig is missing one or more Peasant Outfit bones.");
+            const bones = [];
+            const boneInverses = [];
+
+            for (const sourceBone of sourceMesh.skeleton.bones) {
+                const targetBone = targetBones.get(sourceBone.name);
+                const targetInverse = targetInverseByName.get(sourceBone.name);
+
+                if (!targetBone || !targetInverse) {
+                    throw new Error("The player body rig is missing bind data for bone: " + sourceBone.name);
+                }
+
+                bones.push(targetBone);
+                boneInverses.push(targetInverse.clone());
             }
 
             const mesh = sourceMesh.clone(false);
-            mesh.skeleton = new THREE.Skeleton(bones);
+            mesh.skeleton = new THREE.Skeleton(bones, boneInverses);
+
+            // Preserve the garment's authored bind-space transforms. They map
+            // its vertices into the outfit rig's bind space; replacing them
+            // with the target mesh transform changes the garment's skinning.
+            mesh.bindMode = sourceMesh.bindMode;
+            mesh.bindMatrix.copy(sourceMesh.bindMatrix);
+            mesh.bindMatrixInverse.copy(sourceMesh.bindMatrixInverse);
 
             // Keep the garment's authored placement relative to its GLB scene.
-            // The new bind pose is calculated from the actual target character
-            // bones, not copied from the Human Male source outfit.
             const relativeMatrix = sourceRootInverse.clone().multiply(sourceMesh.matrixWorld);
             relativeMatrix.decompose(mesh.position, mesh.quaternion, mesh.scale);
             mesh.updateMatrix();
@@ -4618,19 +4652,10 @@ async function applyEquippedOutfit() {
 
         for (const mesh of additions) targetRoot.add(mesh);
         targetRoot.updateMatrixWorld(true);
-
-        // Calculate inverse bind matrices only after the outfit is parented
-        // beside the target rig, so they capture the target's current bind pose.
-        for (const mesh of additions) {
-            mesh.updateMatrixWorld(true);
-            mesh.skeleton.calculateInverses();
-            mesh.bind(mesh.skeleton, mesh.matrixWorld.clone());
-        }
     } catch (error) {
         console.error("Could not equip Peasant Outfit.", error);
     }
 }
-
 function removeEquippedOutfit() {
     for (const mesh of equippedOutfitMeshes) mesh.parent?.remove(mesh);
     equippedOutfitMeshes = [];
