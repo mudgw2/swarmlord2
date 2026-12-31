@@ -64,3 +64,15 @@
   border:0!important;
   box-shadow:none!important;
 }
+
+
+/* Character inventory editor */
+.character-inventory{margin:18px 0 22px;padding:16px 0;box-shadow:inset 0 1px 0 #ffffff18}
+.character-inventory-controls{display:grid;grid-template-columns:minmax(180px,1fr) 110px auto;gap:12px;align-items:end;margin:12px 0}
+.character-inventory-controls .field{min-width:0}
+.character-inventory-controls .add-button{min-height:38px}
+.character-inventory-list{display:grid;gap:8px;margin-top:12px}
+.character-inventory-row{display:grid;grid-template-columns:minmax(0,1fr) 110px auto;gap:12px;align-items:end;padding:9px 0;box-shadow:inset 0 1px 0 #ffffff12}
+.character-inventory-name{align-self:center;color:#e8dfc8;font-size:13px}
+.character-inventory-row .field{min-width:0}
+@media(max-width:720px){.character-inventory-controls{grid-template-columns:1fr 90px}.character-inventory-controls .add-button{grid-column:1/-1;justify-self:start}.character-inventory-row{grid-template-columns:1fr 90px}.character-inventory-row .remove-button{grid-column:1/-1;justify-self:start}}
