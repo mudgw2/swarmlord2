@@ -4429,8 +4429,58 @@ window.addEventListener("keyup", event => {
    ========================================================= */
 
 const moveVector = new THREE.Vector3();
+
 let playerIsMoving = false;
 let playerWaterRippleTimer = 0;
+const resourceOrbMotion = {
+    previousX: null,
+    previousZ: null,
+    previousVelocityX: 0,
+    previousVelocityZ: 0,
+    offset: 0,
+    offsetVelocity: 0,
+    tilt: 0,
+    tiltVelocity: 0
+};
+
+function updateResourceOrbMotion(delta, previousX, previousZ) {
+    const safeDelta = Math.max(0.001, Math.min(0.05, delta));
+    const state = resourceOrbMotion;
+    const dx = player.position.x - previousX;
+    const dz = player.position.z - previousZ;
+    const velocityX = dx / safeDelta;
+    const velocityZ = dz / safeDelta;
+    const accelerationX = (velocityX - state.previousVelocityX) / safeDelta;
+    const accelerationZ = (velocityZ - state.previousVelocityZ) / safeDelta;
+    state.previousVelocityX = velocityX;
+    state.previousVelocityZ = velocityZ;
+
+    // A damped spring makes the fluid lag behind starts, stops and turns.
+    const targetOffset = THREE.MathUtils.clamp(-accelerationX * 0.035, -5.5, 5.5);
+    const targetTilt = THREE.MathUtils.clamp(
+        -(accelerationX * 0.72 + accelerationZ * 0.42),
+        -9,
+        9
+    );
+    const spring = 34;
+    const damping = 9.5;
+    state.offsetVelocity += ((targetOffset - state.offset) * spring - state.offsetVelocity * damping) * safeDelta;
+    state.tiltVelocity += ((targetTilt - state.tilt) * spring - state.tiltVelocity * damping) * safeDelta;
+    state.offset += state.offsetVelocity * safeDelta;
+    state.tilt += state.tiltVelocity * safeDelta;
+
+    if (!playerIsMoving && Math.abs(velocityX) + Math.abs(velocityZ) < 0.05) {
+        state.offsetVelocity *= 0.985;
+        state.tiltVelocity *= 0.985;
+    }
+
+    const offset = state.offset.toFixed(2) + "px";
+    const tilt = state.tilt.toFixed(2) + "deg";
+    for (const orb of document.querySelectorAll(".resource-orb")) {
+        orb.style.setProperty("--slosh-x", offset);
+        orb.style.setProperty("--slosh-tilt", tilt);
+    }
+}
 
 function resolvePlayerObstacleMovement(currentX, currentZ, deltaX, deltaZ) {
     const targetX = currentX + deltaX;
@@ -6026,7 +6076,10 @@ function animate() {
 
     elapsedTime += delta;
 
+    const movementStartX = player.position.x;
+    const movementStartZ = player.position.z;
     updateMovement(delta);
+    updateResourceOrbMotion(delta, movementStartX, movementStartZ);
     updatePlayerAnimation(delta);
     updateCamera();
     updateWorld(delta);
