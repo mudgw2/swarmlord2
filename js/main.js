@@ -4941,162 +4941,115 @@ function captureMatrix(matrix) {
     return matrix ? matrix.elements.map(value => Number(value.toFixed(8))) : null;
 }
 
-function captureModelObject(object) {
-    const entry = {
-        name: object.name || "(unnamed)",
-        type: object.type,
-        parent: object.parent?.name || null,
-        visible: object.visible,
-        position: captureVector(object.position),
-        quaternion: object.quaternion?.toArray().map(value => Number(value.toFixed(6))) || null,
-        scale: captureVector(object.scale),
-        matrixWorld: captureMatrix(object.matrixWorld)
+function captureCompactSkinMesh(mesh) {
+    const geometry = mesh.geometry;
+    const position = geometry?.getAttribute("position");
+    const skinIndex = geometry?.getAttribute("skinIndex");
+    const skinWeight = geometry?.getAttribute("skinWeight");
+    const vertexCount = position?.count || 0;
+    const sampleIndices = [...new Set([0, Math.floor(vertexCount / 2), Math.max(0, vertexCount - 1)])]
+        .filter(index => index < vertexCount);
+
+    return {
+        n: mesh.name || "(unnamed)",
+        v: vertexCount,
+        bindMode: mesh.bindMode,
+        bind: captureMatrix(mesh.bindMatrix)?.map(value => Number(value.toFixed(4))),
+        bindInv: captureMatrix(mesh.bindMatrixInverse)?.map(value => Number(value.toFixed(4))),
+        skinAttrs: Boolean(skinIndex && skinWeight),
+        bones: mesh.skeleton?.bones.length || 0,
+        samples: sampleIndices.map(index => ({
+            i: index,
+            p: captureVector(new THREE.Vector3().fromBufferAttribute(position, index)),
+            si: skinIndex ? [
+                skinIndex.getX(index), skinIndex.getY(index),
+                skinIndex.getZ(index), skinIndex.getW(index)
+            ] : null,
+            sw: skinWeight ? [
+                Number(skinWeight.getX(index).toFixed(3)),
+                Number(skinWeight.getY(index).toFixed(3)),
+                Number(skinWeight.getZ(index).toFixed(3)),
+                Number(skinWeight.getW(index).toFixed(3))
+            ] : null
+        }))
     };
+}
 
-    if (object.isSkinnedMesh) {
-        const geometry = object.geometry;
-        const position = geometry?.getAttribute("position");
-        const skinIndex = geometry?.getAttribute("skinIndex");
-        const skinWeight = geometry?.getAttribute("skinWeight");
-        const sampleCount = Math.min(position?.count || 0, 6);
-        const samples = [];
+function captureCompactSkeleton(skeleton) {
+    const bones = skeleton?.bones || [];
+    const wanted = /^(root|pelvis|hips|spine|spine1|spine2|neck|head|leftarm|rightarm|leftforearm|rightforearm|lefthand|righthand|leftupleg|rightupleg|leftleg|rightleg|leftfoot|rightfoot)$/i;
+    const selected = [];
 
-        for (let index = 0; index < sampleCount; index++) {
-            samples.push({
-                index,
-                position: captureVector(new THREE.Vector3().fromBufferAttribute(position, index)),
-                skinIndices: skinIndex ? [
-                    skinIndex.getX(index), skinIndex.getY(index),
-                    skinIndex.getZ(index), skinIndex.getW(index)
-                ] : null,
-                skinWeights: skinWeight ? [
-                    Number(skinWeight.getX(index).toFixed(4)),
-                    Number(skinWeight.getY(index).toFixed(4)),
-                    Number(skinWeight.getZ(index).toFixed(4)),
-                    Number(skinWeight.getW(index).toFixed(4))
-                ] : null
-            });
-        }
+    bones.forEach((bone, index) => {
+        if (!wanted.test(bone.name)) return;
+        selected.push({
+            i: index,
+            n: bone.name,
+            p: bone.parent?.isBone ? bone.parent.name : null,
+            w: captureMatrix(bone.matrixWorld)?.map(value => Number(value.toFixed(3))),
+            inv: captureMatrix(skeleton.boneInverses[index])?.map(value => Number(value.toFixed(3)))
+        });
+    });
 
-        entry.skinning = {
-            bindMode: object.bindMode,
-            bindMatrix: captureMatrix(object.bindMatrix),
-            bindMatrixInverse: captureMatrix(object.bindMatrixInverse),
-            vertexCount: position?.count || 0,
-            skinIndexPresent: Boolean(skinIndex),
-            skinWeightPresent: Boolean(skinWeight),
-            skeletonBoneCount: object.skeleton?.bones.length || 0,
-            sampledVertices: samples
-        };
-    } else if (object.isMesh) {
-        const position = object.geometry?.getAttribute("position");
-        entry.geometry = {
-            vertexCount: position?.count || 0,
-            indexCount: object.geometry?.index?.count || 0
-        };
-    }
-
-    return entry;
+    return {
+        count: bones.length,
+        names: bones.map(bone => bone.name),
+        key: selected
+    };
 }
 
 function capturePlayerAndGear() {
     if (!playerModelRoot) return null;
 
-    // Update only the player hierarchy; never walk/update the entire game scene.
+    // Keep this diagnostic deliberately small: no scene traversal, per-object matrices,
+    // bounding boxes, or full vertex dumps.
     playerModelRoot.updateMatrixWorld(true);
 
-    const selection = getPlayerModelSelection(activeCharacter);
-    const objects = [];
-    const armatures = [];
-    const meshes = [];
-    const skeletons = new Map();
+    const playerMeshes = [];
+    const playerSkeletons = new Map();
+    playerModelRoot.traverse(object => {
+        if (!object.isSkinnedMesh) return;
+        playerMeshes.push(captureCompactSkinMesh(object));
+        if (object.skeleton && !playerSkeletons.has(object.skeleton)) {
+            object.skeleton.update();
+            playerSkeletons.set(object.skeleton, captureCompactSkeleton(object.skeleton));
+        }
+    });
 
-    const captureHierarchy = root => {
-        root.traverse(object => {
-            if (object.isSkinnedMesh && object.skeleton && !skeletons.has(object.skeleton)) {
-                const skeleton = object.skeleton;
-                skeleton.update();
-                skeletons.set(skeleton, {
-                    boneCount: skeleton.bones.length,
-                    bones: skeleton.bones.map((bone, index) => ({
-                        index,
-                        name: bone.name,
-                        parent: bone.parent?.isBone ? bone.parent.name : null,
-                        worldMatrix: captureMatrix(bone.matrixWorld),
-                        inverseBindMatrix: captureMatrix(skeleton.boneInverses[index])
-                    }))
-                });
-            }
-
-            objects.push(captureModelObject(object));
-            if (object.isBone) {
-                armatures.push({
-                    name: object.name,
-                    parent: object.parent?.isBone ? object.parent.name : null
-                });
-            }
-            if (object.isMesh) meshes.push(object.name || object.uuid);
-        });
-    };
-
-    captureHierarchy(playerModelRoot);
-
-    const gear = [];
+    const gearMeshes = [];
+    const gearSkeletons = new Map();
     for (const mesh of equippedOutfitMeshes || []) {
         mesh.updateMatrixWorld(true);
-        gear.push(captureModelObject(mesh));
-        if (mesh.isSkinnedMesh && mesh.skeleton && !skeletons.has(mesh.skeleton)) {
-            const skeleton = mesh.skeleton;
-            skeleton.update();
-            skeletons.set(skeleton, {
-                boneCount: skeleton.bones.length,
-                bones: skeleton.bones.map((bone, index) => ({
-                    index,
-                    name: bone.name,
-                    parent: bone.parent?.isBone ? bone.parent.name : null,
-                    worldMatrix: captureMatrix(bone.matrixWorld),
-                    inverseBindMatrix: captureMatrix(skeleton.boneInverses[index])
-                }))
-            });
+        if (mesh.isSkinnedMesh && mesh.skeleton && !gearSkeletons.has(mesh.skeleton)) {
+            mesh.skeleton.update();
+            gearSkeletons.set(mesh.skeleton, captureCompactSkeleton(mesh.skeleton));
         }
+        gearMeshes.push(captureCompactSkinMesh(mesh));
     }
 
     return {
-        schema: "swarmlord2.player-gear-capture.v2",
-        capturedAt: new Date().toISOString(),
-        game: "SwarmLord II",
-        character: {
+        s: "swarmlord2.player-gear-capture.v3",
+        t: new Date().toISOString(),
+        c: {
             id: activeCharacter?.id ?? null,
-            name: activeCharacter?.name ?? null,
-            raceId: activeCharacter?.raceId ?? null,
-            genderId: activeCharacter?.genderId ?? activeCharacter?.gender ?? activeCharacter?.sex ?? null,
-            level: activeCharacter?.level ?? null,
-            selectedModel: selection ?? null,
+            race: activeCharacter?.raceId ?? null,
+            gender: activeCharacter?.genderId ?? activeCharacter?.gender ?? activeCharacter?.sex ?? null,
+            model: getPlayerModelSelection(activeCharacter) ?? null,
             equipment: activeCharacter?.equipment ?? null
         },
-        playerRoot: {
-            name: playerModelRoot.name,
-            position: captureVector(playerModelRoot.position),
-            quaternion: playerModelRoot.quaternion.toArray().map(value => Number(value.toFixed(6))),
-            scale: captureVector(playerModelRoot.scale),
-            matrixWorld: captureMatrix(playerModelRoot.matrixWorld)
+        root: {
+            p: captureVector(playerModelRoot.position),
+            q: playerModelRoot.quaternion.toArray().map(value => Number(value.toFixed(4))),
+            s: captureVector(playerModelRoot.scale)
         },
         player: {
-            objectCount: objects.length,
-            meshNames: meshes,
-            armatureBones: armatures,
-            objects
+            meshes: playerMeshes,
+            skeletons: Array.from(playerSkeletons.values())
         },
-        skeletons: Array.from(skeletons.values()),
-        equippedGear: {
-            meshCount: gear.length,
-            meshes: gear
-        },
-        notes: [
-            "Skeleton matrices are recorded once per unique skeleton.",
-            "Only six sample vertices per skinned mesh are included.",
-            "Capture updates only the player hierarchy, not the full game scene."
-        ]
+        gear: {
+            meshes: gearMeshes,
+            skeletons: Array.from(gearSkeletons.values())
+        }
     };
 }
 
