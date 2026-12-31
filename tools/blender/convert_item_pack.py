@@ -144,6 +144,13 @@ def export_one(source_path):
         if handle.read(4) != b"glTF":
             raise RuntimeError("Export does not have a valid GLB header.")
 
+    # Round-trip the exported GLB through Blender before it is catalogued.
+    clear_scene()
+    bpy.ops.import_scene.gltf(filepath=str(output_path))
+    roundtrip_meshes = [obj for obj in bpy.context.scene.objects if obj.type == "MESH"]
+    if not roundtrip_meshes:
+        raise RuntimeError("Exported GLB could not be re-imported with mesh geometry.")
+
     category, subcategory = classify(source_path.stem)
     item_id = "item-" + re.sub(r"[^a-z0-9]+", "-", source_path.stem.lower()).strip("-")
     model_path = MASTER_WEB_PREFIX + "/" + output_path.name
@@ -163,7 +170,7 @@ def export_one(source_path):
         "CONVERTED: {} -> {} | meshes={} objects={} bytes={}".format(
             source_path.name,
             output_path.name,
-            len(meshes),
+            len(roundtrip_meshes),
             len(imported),
             output_path.stat().st_size,
         )
