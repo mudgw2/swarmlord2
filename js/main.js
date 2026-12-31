@@ -4988,14 +4988,14 @@ async function equipInventoryItem(slotIndex) {
         return;
     }
 
+    activeCharacter.equipment ||= {};
+    const previousWeapon = activeCharacter.equipment.weapon || null;
     try {
         const definition = await getItemCatalogDefinition(item);
         if (!definition || String(definition.category || "").toLowerCase() !== "weapon") {
             console.warn("This inventory item does not currently have an equipment integration.", item);
             return;
         }
-        activeCharacter.equipment ||= {};
-        const previousWeapon = activeCharacter.equipment.weapon || null;
         activeCharacter.equipment.weapon = item;
         inventory[slotIndex] = previousWeapon;
         await applyEquippedWeapon();
@@ -5003,7 +5003,11 @@ async function equipInventoryItem(slotIndex) {
         void persistCharacterEquipment();
         renderCharacterScreen();
     } catch (error) {
+        activeCharacter.equipment.weapon = previousWeapon;
+        if (!previousWeapon) delete activeCharacter.equipment.weapon;
+        inventory[slotIndex] = item;
         console.error("Could not equip inventory weapon.", error);
+        renderCharacterScreen();
         window.alert(error.message || "The weapon could not be equipped.");
     }
 }
