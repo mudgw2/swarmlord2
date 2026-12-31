@@ -112,7 +112,7 @@ let natureAssets = null;
 
 // Change this when procedural terrain/biome generation rules change. The
 // cache scope includes this version, world seed and chunk dimensions.
-const WORLD_GENERATOR_VERSION = 17;
+const WORLD_GENERATOR_VERSION = 18;
 // Vegetation controls affect completed chunk snapshots too. Include their
 // normalized values in the cache scope so changing World Settings cannot
 // silently restore trees generated with the previous settings.
@@ -1258,15 +1258,19 @@ async function buildWorldChunk(cx, cz) {
                 ? -rockMinY * object.scale.y
                 : 0;
 
-            // Sample the actual triangulated terrain mesh, not the continuous
-            // procedural height function. The rendered terrain lies between
-            // its grid vertices, so the procedural sample can sit above it.
+            // Raycaster operates in world space. Rock coordinates and instance
+            // matrices are chunk-local, so transform the ray origin into world
+            // space and convert the hit point back into the chunk's local space.
+            // The chunk has not been added to the scene yet, so update its world
+            // matrices explicitly before asking Three.js to intersect the terrain.
+            group.updateMatrixWorld(true);
             rockGroundRayOrigin.set(x, 10000, z);
+            group.localToWorld(rockGroundRayOrigin);
             rockGroundRaycaster.set(rockGroundRayOrigin, rockGroundRayDirection);
             const groundHit = rockGroundRaycaster.intersectObject(groundMesh, false)[0];
             const groundSurfaceY = groundHit
-                ? groundHit.point.y
-                : terrainHeight(wx, wz);
+                ? group.worldToLocal(groundHit.point.clone()).y
+                : terrainHeight(wx, wz) - group.position.y;
 
             object.position.set(
                 x,
