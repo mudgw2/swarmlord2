@@ -2258,6 +2258,7 @@ let playerModelLoaded = false;
 let playerVisualRoot = null;
 let playerModelRoot = null;
 let equippedOutfitMeshes = [];
+let equippedOutfitHiddenMeshes = [];
 let peasantOutfitLoadPromise = null;
 
 const PLAYER_MODEL_PATHS = {
@@ -4571,7 +4572,7 @@ async function applyEquippedOutfit() {
 
     const selection = getPlayerModelSelection(activeCharacter);
     if (selection.race !== "elf" || selection.gender !== "male") {
-        console.warn("The fitted Peasant outfit is currently available only for Elf Male.");
+        console.warn("The Peasant outfit is currently available only for Elf Male.");
         return;
     }
 
@@ -4586,131 +4587,56 @@ async function applyEquippedOutfit() {
 
         const outfitAsset = await peasantOutfitLoadPromise;
         const targetRoot = playerModelRoot;
-        if (!targetRoot || targetRoot !== playerModelRoot || activeCharacter?.equipment?.outfit !== outfit) return;
+        if (!targetRoot || targetRoot !== playerModelRoot ||
+            activeCharacter?.equipment?.outfit !== outfit) return;
 
-        let targetBodyMesh = null;
+        // Use the supplied Quaternius outfit exactly as authored. Do not
+        // rebind its skeleton, remap weights, alter transforms, scale it,
+        // or move its geometry. The source and Elf models share the same
+        // character origin, so the original outfit scene is attached intact.
+        removeEquippedOutfit();
+
+        const hiddenMeshes = [];
         targetRoot.traverse(object => {
-            if (object.isSkinnedMesh && !targetBodyMesh &&
-                String(object.name || "").toLowerCase().includes("body")) {
-                targetBodyMesh = object;
+            if (!object.isSkinnedMesh) return;
+            const name = String(object.name || "").toLowerCase();
+            // Keep the Elf head and any separately authored arm meshes.
+            // The Peasant outfit supplies the replacement clothed body.
+            if (name.includes("body") && !name.includes("head") && !name.includes("arm")) {
+                hiddenMeshes.push({ mesh: object, visible: object.visible });
+                object.visible = false;
             }
         });
 
-        if (!targetBodyMesh?.skeleton) {
-            throw new Error("The player body skinning skeleton could not be found.");
-        }
+        const outfitScene = outfitAsset.scene;
+        outfitScene.name = "Equipped_Male_Peasant_Master";
+        outfitScene.userData.swarmlordEquippedOutfit = true;
+        targetRoot.add(outfitScene);
+        outfitScene.updateMatrixWorld(true);
 
-        const targetSkeleton = targetBodyMesh.skeleton;
-        const targetJointIndices = new Map(
-            targetSkeleton.bones.map((bone, index) => [bone.name, index])
-        );
+        equippedOutfitMeshes = [outfitScene];
+        equippedOutfitHiddenMeshes = hiddenMeshes;
 
-        outfitAsset.scene.updateMatrixWorld(true);
-        targetRoot.updateMatrixWorld(true);
-        targetBodyMesh.updateMatrixWorld(true);
-
-        // This is the original Quaternius Male Peasant master export, packed
-        // into GLB without changing its geometry or skin weights. Its 65-joint
-        // rig is mapped by bone name to the live modular Elf Male skeleton;
-        // no surface fitting or geometry displacement is performed here.
-        const targetRootInverse = targetRoot.matrixWorld.clone().invert();
-        const targetArmature = targetSkeleton.bones[0]?.parent;
-        if (!targetArmature) {
-            throw new Error("The live player armature root could not be resolved from its skeleton.");
-        }
-        targetArmature.updateMatrixWorld(true);
-        const targetArmatureWorld = targetArmature.matrixWorld.clone();
-        const targetArmatureRelativeMatrix = targetRootInverse.multiply(targetArmatureWorld);
-        const additions = [];
-
-        outfitAsset.scene.traverse(sourceMesh => {
-            // The source master contains the four garment meshes and their
-            // source armature. Attach only the Male_Peasant garment meshes.
-            if (!sourceMesh.isSkinnedMesh || !sourceMesh.skeleton ||
-                !String(sourceMesh.name || "").startsWith("Male_Peasant_")) return;
-
-            const sourceSkeleton = sourceMesh.skeleton;
-            const sourceGeometry = sourceMesh.geometry;
-            const skinIndex = sourceGeometry.getAttribute("skinIndex");
-            const skinWeight = sourceGeometry.getAttribute("skinWeight");
-
-            if (!skinIndex || !skinWeight) {
-                throw new Error("The fitted Peasant mesh is missing skinning attributes: " + sourceMesh.name);
-            }
-
-            const fittedGeometry = sourceGeometry.clone();
-            const fittedSkinIndex = fittedGeometry.getAttribute("skinIndex");
-            const jointArray = fittedSkinIndex.array;
-            const jointStride = fittedSkinIndex.itemSize;
-            const sourceToTargetJoints = sourceSkeleton.bones.map(sourceBone =>
-                targetJointIndices.get(sourceBone.name) ?? -1
-            );
-
-            // GLTF exports can include helper/root bones that are present in
-            // the exported armature but absent from the live body skin. Only
-            // require a target equivalent when a vertex actually gives that
-            // source joint a non-zero influence.
-            for (let vertex = 0; vertex < fittedSkinIndex.count; vertex++) {
-                for (let slot = 0; slot < jointStride; slot++) {
-                    const attributeIndex = vertex * jointStride + slot;
-                    const sourceIndex = Number(jointArray[attributeIndex]) || 0;
-                    const sourceBone = sourceSkeleton.bones[sourceIndex];
-                    if (!sourceBone) {
-                        throw new Error("The fitted outfit references an invalid source joint index: " + sourceIndex);
-                    }
-
-                    const targetIndex = sourceToTargetJoints[sourceIndex];
-                    const influence = Number(skinWeight.array[attributeIndex]) || 0;
-                    if (targetIndex < 0 && influence > 1e-8) {
-                        throw new Error(
-                            "The live player rig is missing a weighted outfit bone: " + sourceBone.name
-                        );
-                    }
-
-                    // A zero-weight slot has no effect on deformation. Map it
-                    // to a valid target joint so every skinIndex remains valid.
-                    jointArray[attributeIndex] = targetIndex >= 0 ? targetIndex : 0;
-                }
-            }
-
-            fittedSkinIndex.needsUpdate = true;
-            fittedGeometry.computeBoundingBox();
-            fittedGeometry.computeBoundingSphere();
-
-            const mesh = sourceMesh.clone(false);
-            mesh.geometry = fittedGeometry;
-            // Bind the unchanged master geometry in the live armature frame.
-            // The outfit and Elf master exports use the same named 65-joint rig.
-            mesh.bind(targetSkeleton, targetArmatureWorld.clone());
-            targetArmatureRelativeMatrix.decompose(mesh.position, mesh.quaternion, mesh.scale);
-            mesh.updateMatrix();
-
-            mesh.castShadow = true;
-            mesh.receiveShadow = true;
-            mesh.frustumCulled = false;
-            mesh.userData.swarmlordEquippedOutfit = true;
-            mesh.userData.swarmlordOutfitRace = selection.race;
-            additions.push(mesh);
+        console.info("Original Male Peasant outfit attached without modification.", {
+            meshes: ["Male_Peasant_Arms", "Male_Peasant_Body", "Male_Peasant_Feet", "Male_Peasant_Legs"],
+            elfBodyHidden: hiddenMeshes.length,
+            elfHeadAndArmsPreserved: true
         });
-
-        if (!additions.length) {
-            throw new Error("No skinned Male_Peasant garment meshes were found in Elf_Male_Peasant_Master.glb.");
-        }
-
-        for (const oldMesh of equippedOutfitMeshes) oldMesh.parent?.remove(oldMesh);
-        equippedOutfitMeshes = additions;
-
-        for (const mesh of additions) targetRoot.add(mesh);
-        targetRoot.updateMatrixWorld(true);
     } catch (error) {
-        console.error("Could not equip fitted Peasant Outfit.", error);
+        console.error("Could not equip original Peasant Outfit.", error);
+        removeEquippedOutfit();
     }
 }
-function removeEquippedOutfit() {
-    for (const mesh of equippedOutfitMeshes) mesh.parent?.remove(mesh);
-    equippedOutfitMeshes = [];
-}
 
+function removeEquippedOutfit() {
+    for (const object of equippedOutfitMeshes) object.parent?.remove(object);
+    equippedOutfitMeshes = [];
+
+    for (const entry of equippedOutfitHiddenMeshes) {
+        if (entry.mesh) entry.mesh.visible = entry.visible;
+    }
+    equippedOutfitHiddenMeshes = [];
+}
 function equipInventoryItem(slotIndex) {
     if (!activeCharacter) return;
     const inventory = Array.isArray(activeCharacter.inventory) ? activeCharacter.inventory : (activeCharacter.inventory = []);
