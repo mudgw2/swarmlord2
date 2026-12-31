@@ -194,7 +194,6 @@ declare(strict_types=1);
             "three": "/swarmlord2/node_modules/three/build/three.module.js",
             "idb": "/swarmlord2/node_modules/idb/build/index.js",
             "lru-cache": "/swarmlord2/node_modules/lru-cache/dist/esm/index.js",
-            "howler": "/swarmlord2/node_modules/howler/dist/howler.js",
             "three/addons/": "/swarmlord2/node_modules/three/examples/jsm/"
         }
     }
