@@ -168,6 +168,7 @@ let playerClasses = { classes: [] };
 let playerRaces = { races: [] };
 let minionSimulationFrame = 0;
 let nextMinionWaterRippleTime = 0;
+let wildlifeUpdateAccumulator = 0;
 let swarmCommand = { mode: "follow", x: 0, z: 0, target: null };
 
 /* =========================================================
@@ -1741,13 +1742,15 @@ async function buildWorldChunk(cx, cz) {
 
     group.add(lakes);
 
-    // Small ambient herds use instanced meshes and low-frequency movement updates.
-    const wildlife = createWildlifeChunk(group, cx, cz, size, terrainHeight, getBiome);
+    // Wildlife is created lazily only for chunks near the player.
+    const wildlife = null;
 
     scene.add(group);
 
     return {
         group,
+        cx,
+        cz,
         geometry,
         trees,
         trunks,
@@ -1960,9 +1963,10 @@ function createWorldChunkFromSnapshot(cx, cz, snapshot) {
     const obstacles = snapshot.obstacles.map(item => ({ ...item }));
     for (const obstacle of obstacles) registerWorldObstacle(obstacle);
 
-    const wildlife = createWildlifeChunk(group, cx, cz, WORLD.chunkSize, terrainHeight, getBiome);
+    // Wildlife is created lazily only for chunks near the player.
+    const wildlife = null;
     scene.add(group);
-    return { group, geometry, trees, trunks, rocks, natureBatches, vegetationGroup, currentNatureLod: -1, outcrops, outcropGeometry,
+    return { group, cx, cz, geometry, trees, trunks, rocks, natureBatches, vegetationGroup, currentNatureLod: -1, outcrops, outcropGeometry,
         lakes, lakeGeometry, riverGeometry, grass, wildlife, obstacles };
 }
 
@@ -2069,7 +2073,34 @@ function getVisibleWorldBounds() {
 // The previous ranges left most loaded chunks at full detail. These shorter
 // bands make the reduced tree meshes active much closer to the player.
 const NATURE_LOD_DISTANCES = [75, 170, 360];
+const WILDLIFE_ACTIVE_RADIUS = 150;
+const WILDLIFE_RELEASE_RADIUS = 190;
 let nextNatureVisibilityUpdate = 0;
+let nextWildlifeChunkSync = 0;
+
+function updateWorldWildlife(now = performance.now()) {
+    if (now < nextWildlifeChunkSync) return;
+    nextWildlifeChunkSync = now + 750;
+
+    const playerX = player.position.x;
+    const playerZ = player.position.z;
+    const chunkRadius = WORLD.chunkSize * 0.7072;
+
+    for (const chunk of WORLD.chunks.values()) {
+        const dx = chunk.group.position.x - playerX;
+        const dz = chunk.group.position.z - playerZ;
+        const distance = Math.max(0, Math.hypot(dx, dz) - chunkRadius);
+
+        if (!chunk.wildlife && distance <= WILDLIFE_ACTIVE_RADIUS) {
+            chunk.wildlife = createWildlifeChunk(
+                chunk.group, chunk.cx, chunk.cz, WORLD.chunkSize, terrainHeight, getBiome
+            );
+        } else if (chunk.wildlife && distance > WILDLIFE_RELEASE_RADIUS) {
+            disposeWildlifeChunk(chunk.wildlife);
+            chunk.wildlife = null;
+        }
+    }
+}
 
 function updateNatureChunkVisibility(now = performance.now()) {
     if (now < nextNatureVisibilityUpdate) return;
@@ -2105,6 +2136,7 @@ function updateNatureChunkVisibility(now = performance.now()) {
 
 function updateWorld(frameDelta = 0) {
     updateNatureChunkVisibility();
+    updateWorldWildlife();
     const bounds = getVisibleWorldBounds();
     if (!bounds) return;
     const size = WORLD.chunkSize;
@@ -5169,7 +5201,9 @@ async function captureScenePerformance() {
     const shadow = { casters: 0, receivers: 0 };
 
     scene.traverse(object => {
-        if (!object.visible) return;
+        for (let ancestor = object; ancestor; ancestor = ancestor.parent) {
+            if (!ancestor.visible) return;
+        }
         if (object.isMesh) {
             visibleObjects.meshes++;
             if (object.isInstancedMesh) {
@@ -5203,6 +5237,7 @@ async function captureScenePerformance() {
         nature.chunks++;
         if (chunk.vegetationGroup?.visible) nature.visibleChunks++;
         if (chunk.grass?.visible) nature.grassVisibleChunks++;
+        if (!chunk.vegetationGroup?.visible) continue;
         for (const batch of chunk.natureBatches || []) {
             nature.batches++;
             const lod = Number(batch.lod ?? chunk.currentNatureLod);
@@ -5609,8 +5644,13 @@ function animate() {
     updatePlayerAnimation(delta);
     updateCamera();
     updateWorld(delta);
-    for (const chunk of WORLD.chunks.values()) {
-        if (chunk.wildlife) updateWildlifeChunk(chunk.wildlife, delta, player.position, terrainHeight);
+    wildlifeUpdateAccumulator += delta;
+    if (wildlifeUpdateAccumulator >= 0.08) {
+        const wildlifeDelta = wildlifeUpdateAccumulator;
+        wildlifeUpdateAccumulator = 0;
+        for (const chunk of WORLD.chunks.values()) {
+            if (chunk.wildlife) updateWildlifeChunk(chunk.wildlife, wildlifeDelta, player.position, terrainHeight);
+        }
     }
     worldEnvironment.update(delta, elapsedTime, player.position, playerIsMoving);
     playerWaterRippleTimer -= delta;
