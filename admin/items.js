@@ -36,8 +36,8 @@ function loadPreview(host, initialAppearance={}){
      }
      if(material.emissive&&appearance.emissive)material.emissive.set(appearance.emissive);
      if(material.emissive&&appearance.emissiveIntensity!==''&&appearance.emissiveIntensity!==undefined)material.emissiveIntensity=Number(appearance.emissiveIntensity)||0;
-     if(material.metalness!==undefined&&appearance.metallic!=='')material.metalness=THREE.MathUtils.clamp(Number(appearance.metallic),0,1);
-     if(material.roughness!==undefined&&appearance.roughness!=='')material.roughness=THREE.MathUtils.clamp(Number(appearance.roughness),0,1);
+     if(material.metalness!==undefined&&appearance.metallic!==undefined&&appearance.metallic!==null&&appearance.metallic!=='')material.metalness=THREE.MathUtils.clamp(Number(appearance.metallic),0,1);
+     if(material.roughness!==undefined&&appearance.roughness!==undefined&&appearance.roughness!==null&&appearance.roughness!=='')material.roughness=THREE.MathUtils.clamp(Number(appearance.roughness),0,1);
      material.needsUpdate=true;
     });
    });
