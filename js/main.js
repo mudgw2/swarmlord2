@@ -101,7 +101,7 @@ const chunkDataCache = await createChunkDataCache({
 const CONFIG = {
     worldSize: 144,
     cellSize: 2,
-    playerSpeed: 9,
+    playerSpeed: 5.5,
     cameraZoom: 1,
     minZoom: 0.035,
     maxZoom: 1.62,
@@ -2567,6 +2567,11 @@ function updatePlayerAnimation(delta) {
     let oneShot = false;
 
     const attackAction = playerAnimationActions.get(playerAttackAnimationName);
+    if (playerJumpAnimationPhase && playerAttackAnimationPlaying) {
+        attackAction?.fadeOut(0.08);
+        playerAttackAnimationPlaying = false;
+        playerAttackTarget = null;
+    }
     if (playerAttackHeld && !playerAttackAnimationPlaying && attackAction &&
         elapsedTime >= playerAttackNextAt && playerJumpAnimationPhase === "") {
         const attackDuration = Math.max(0.35, attackAction.getClip().duration);
