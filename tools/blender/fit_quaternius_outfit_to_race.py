@@ -118,9 +118,16 @@ def contact(tree, point, center, reach):
     result = tree.find_nearest(point, reach)
     if result is None:
         return None
+
     location, normal, _face_index, distance = result
+
+    # Blender can return a four-item result with None values when no
+    # surface is found within the requested maximum distance.
+    if location is None or normal is None or distance is None:
+        return None
     if normal.length_squared == 0:
         return None
+
     normal = normal.normalized()
     # Imported glTF body normals should be outward. This radial check corrects
     # a globally reversed surface orientation without changing local topology.
