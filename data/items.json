@@ -716,7 +716,7 @@
         "bone": "hand_r",
         "position": [
           0,
-          0,
+          0.045,
           0
         ],
         "rotation": [
