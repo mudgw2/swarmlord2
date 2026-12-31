@@ -238,7 +238,7 @@ if(form){
  });
  search.addEventListener('input',render);category.addEventListener('change',render);tagFilter.addEventListener('change',render);
  form.addEventListener('submit',event=>{
-  const cards=[...list.querySelectorAll('.item-card')],filtered=search.value.trim()!==''||category.value!=='';
+  const cards=[...list.querySelectorAll('.item-card')],filtered=search.value.trim()!==''||category.value!==''||tagFilter.value!=='';
   if(filtered&&!confirm('The catalog is filtered. Save all items, including hidden items?')){event.preventDefault();return;}
   cards.forEach(card=>{
    const originalIndex=Number(card.dataset.itemIndex);if(!Number.isInteger(originalIndex)||!items[originalIndex])return;
