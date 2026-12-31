@@ -932,3 +932,70 @@ body.menu-open .help-hint { opacity:.25; }
 @media (prefers-reduced-motion: reduce) {
     .orb-liquid::before, .orb-liquid::after { animation: none; }
 }
+
+
+
+/* Character-linked glass orbs: make the liquid surface visibly respond to motion. */
+.resource-orb {
+    perspective: 700px;
+    contain: paint;
+}
+.resource-orb .orb-liquid {
+    transform-origin: 50% 50%;
+    transform: translate3d(var(--slosh-x, 0px), 0, 0) rotate(var(--slosh-tilt, 0deg)) scale(1.12);
+    transition: height .16s ease-out;
+    will-change: height, transform;
+}
+.resource-orb .orb-liquid::before,
+.resource-orb .orb-liquid::after {
+    left: -9%;
+    width: 118%;
+    height: 19px;
+    top: -10px;
+    border-radius: 48%;
+    transform-origin: 50% 50%;
+}
+.resource-orb .orb-liquid::before {
+    background: linear-gradient(180deg, rgba(255,255,255,.48), rgba(255,255,255,.13) 55%, transparent);
+    box-shadow: 0 -3px 9px rgba(255,255,255,.18);
+    animation: orb-fluid-surface var(--wave-duration, 2.9s) ease-in-out infinite alternate;
+}
+.resource-orb .orb-liquid::after {
+    top: -6px;
+    height: 14px;
+    opacity: .72;
+    background: linear-gradient(180deg, rgba(255,255,255,.28), transparent);
+    animation: orb-fluid-undertow calc(var(--wave-duration, 2.9s) * .72) ease-in-out infinite alternate-reverse;
+}
+@keyframes orb-fluid-surface {
+    0% {
+        transform: translateX(calc(var(--wave-shift, 0px) - 7%))
+            rotate(calc(var(--wave-angle, 0deg) - 3deg))
+            scaleY(calc(var(--wave-amplitude, 1) * .78));
+    }
+    100% {
+        transform: translateX(calc(var(--wave-shift, 0px) + 7%))
+            rotate(calc(var(--wave-angle, 0deg) + 3deg))
+            scaleY(calc(var(--wave-amplitude, 1) * 1.22));
+    }
+}
+@keyframes orb-fluid-undertow {
+    0% { transform: translateX(calc(var(--wave-shift, 0px) + 6%)) rotate(4deg) scaleY(.8); }
+    100% { transform: translateX(calc(var(--wave-shift, 0px) - 6%)) rotate(-4deg) scaleY(1.18); }
+}
+.health-orb .orb-liquid {
+    background:
+        radial-gradient(ellipse at 35% 18%, rgba(255,190,170,.48), transparent 48%),
+        linear-gradient(145deg, #f45b57 0%, #b51c2b 58%, #570b18 100%);
+}
+.mana-orb .orb-liquid {
+    background:
+        radial-gradient(ellipse at 35% 18%, rgba(190,235,255,.54), transparent 48%),
+        linear-gradient(145deg, #62d2ff 0%, #216dd1 58%, #111d70 100%);
+}
+@media (prefers-reduced-motion: reduce) {
+    .resource-orb .orb-liquid::before,
+    .resource-orb .orb-liquid::after {
+        animation-duration: 5s;
+    }
+}
