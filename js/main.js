@@ -2442,6 +2442,13 @@ function applyCharacterAppearance(model, character, raceId) {
 async function loadPlayerModel() {
     const loader = new GLTFLoader();
     const selection = getPlayerModelSelection(activeCharacter);
+    console.info("Loading the 3D player model from the active server character.", {
+        characterId: activeCharacter?.id ?? null,
+        characterName: activeCharacter?.name ?? null,
+        raceId: activeCharacter?.raceId ?? null,
+        genderId: activeCharacter?.genderId ?? activeCharacter?.gender ?? "male",
+        model: selection.path
+    });
     const modelUrl = new URL(selection.path, import.meta.url);
     const animationUrl = new URL("../public/assets/models/animations/UAL1_Standard.glb", import.meta.url);
 
@@ -6201,30 +6208,9 @@ async function initializeGame() {
         activeCharacter = serverCharacters.find(character => character.id === characterData.activeCharacterId)
             || serverCharacters[0]
             || null;
-        if (activeCharacter && !String(activeCharacter.id || "").startsWith("player-")) {
-            try {
-                const progress = JSON.parse(localStorage.getItem("swarmlord2.characterProgress." + activeCharacter.id) || "null");
-                if (progress) {
-                    activeCharacter.level = Math.max(1, Number(progress.level) || 1);
-                    activeCharacter.xp = Math.max(0, Number(progress.xp) || 0);
-                    activeCharacter.stats ||= {};
-                    if (progress.attributes && typeof progress.attributes === "object") {
-                        activeCharacter.attributes = { ...progress.attributes };
-                    }
-                    if (Number.isFinite(Number(progress.attributePoints))) {
-                        activeCharacter.attributePoints = Math.max(0, Math.floor(Number(progress.attributePoints)));
-                    }
-                    if (typeof progress.specializationId === "string" && progress.specializationId) {
-                        activeCharacter.specializationId = progress.specializationId;
-                    }
-                    // Inventory, equipment and administrator-defined stats always
-                    // come from data/characters.json. Browser storage is limited
-                    // to progression-only fields until server-side progression exists.
-                }
-            } catch (error) {
-                console.warn("Saved character progression could not be restored.", error);
-            }
-        }
+        // The selected server character record is authoritative. Do not let a
+        // stale browser copy replace administrator-edited race, gender, stats or level.
+
     } catch (error) {
         console.warn("Character data could not be loaded; using the fallback test setup.", error);
     }
