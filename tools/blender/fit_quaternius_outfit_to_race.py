@@ -114,28 +114,49 @@ def build_body_bvh(body_meshes, target_world_to_local, depsgraph):
     return tree, center, len(vertices), len(polygons)
 
 
-def contact(tree, point, center, reach):
+def ray_inside(tree, point):
+    """Classify a point by majority vote across three non-axis-aligned rays."""
+    directions = (
+        Vector((1.0, 0.371, 0.529)).normalized(),
+        Vector((-0.217, 1.0, 0.613)).normalized(),
+        Vector((0.457, -0.319, 1.0)).normalized(),
+    )
+    votes = []
+    for direction in directions:
+        origin = point.copy()
+        hits = 0
+        for _ in range(256):
+            location, _normal, _face, distance = tree.ray_cast(origin, direction)
+            if location is None or distance is None:
+                break
+            hits += 1
+            origin = location + direction * 1e-5
+        votes.append(hits % 2 == 1)
+    return sum(votes) >= 2
+
+
+def contact(tree, point, reach):
     result = tree.find_nearest(point, reach)
     if result is None:
         return None
-
     location, normal, _face_index, distance = result
-
-    # Blender can return a four-item result with None values when no
-    # surface is found within the requested maximum distance.
-    if location is None or normal is None or distance is None:
-        return None
-    if normal.length_squared == 0:
+    if location is None or normal is None or distance is None or normal.length_squared == 0:
         return None
 
     normal = normal.normalized()
-    # Imported glTF body normals should be outward. This radial check corrects
-    # a globally reversed surface orientation without changing local topology.
-    if normal.dot(location - center) < 0:
-        normal.negate()
-    signed_depth = (point - location).dot(normal)
-    return location, normal, signed_depth, distance
-
+    inside = ray_inside(tree, point)
+    offset = point - location
+    # Use the local face normal and a closed-mesh inside/outside test.
+    # Never orient normals using the character-wide radial center.
+    if inside:
+        if normal.dot(offset) > 0:
+            normal.negate()
+        signed_depth = -distance
+    else:
+        if normal.dot(offset) < 0:
+            normal.negate()
+        signed_depth = distance
+    return location, normal, signed_depth, distance, inside
 
 def vertex_adjacency(mesh):
     linked = [set() for _ in mesh.data.vertices]
@@ -146,77 +167,65 @@ def vertex_adjacency(mesh):
     return [tuple(values) for values in linked]
 
 
-def fit_mesh(mesh, tree, center, gap, depth, reach, steps):
-    # The caller has already baked source-armature REST evaluation into the
-    # target armature's local space and removed the source Armature modifier.
+def fit_mesh(mesh, tree, gap, reach, steps):
+    # Work on baked target-rig-local rest geometry. Each correction uses the
+    # closest local body face plus a ray-parity inside/outside classification.
     base = [vertex.co.copy() for vertex in mesh.data.vertices]
-
-    adjacency = vertex_adjacency(mesh)
-    shifts = [Vector((0.0, 0.0, 0.0)) for _ in base]
+    points = [point.copy() for point in base]
     touched = set()
 
-    # Iterative relaxation mirrors the reference fitter: solve penetration,
-    # then smooth neighboring displacements to avoid isolated spikes.
+    # Do not average displacement vectors across anatomical boundaries:
+    # that was smoothing corrections back through the body at knees, feet,
+    # and armpits. Re-evaluate contacts after every correction instead.
     for _step in range(steps):
-        for index, original in enumerate(base):
-            current = original + shifts[index]
-            hit = contact(tree, current, center, reach)
+        changed = 0
+        for index, point in enumerate(points):
+            hit = contact(tree, point, reach)
             if hit is None:
                 continue
-            _location, normal, signed_depth, _distance = hit
-            # Do not ignore deep penetrations. The previous depth cutoff
-            # skipped vertices already buried farther than --depth inside
-            # the body, which is exactly where the worst clipping occurs.
-            if signed_depth >= gap:
-                continue
-            amount = gap - signed_depth
-            shifts[index] += normal * amount
-            touched.add(index)
+            _location, normal, signed_depth, distance, inside = hit
+            if inside or signed_depth < gap:
+                amount = (distance + gap) if inside else (gap - signed_depth)
+                if amount > 0:
+                    point += normal * amount
+                    touched.add(index)
+                    changed += 1
+        if changed == 0:
+            break
 
-        next_shifts = []
-        for index, shift in enumerate(shifts):
-            neighbors = adjacency[index]
-            if not neighbors:
-                next_shifts.append(shift.copy())
-                continue
-            total = shift.copy()
-            for other in neighbors:
-                total += shifts[other]
-            next_shifts.append(total / (len(neighbors) + 1))
-        shifts = next_shifts
-
-    # Final clearance pass after smoothing.
-    moved = []
+    # Final independent clearance passes; no smoothing is applied afterward.
+    unresolved = 0
+    max_penetration = 0.0
     max_shift = 0.0
     total_shift = 0.0
-    for index, original in enumerate(base):
-        point = original + shifts[index]
-        hit = contact(tree, point, center, reach)
+    moved = 0
+    for index, point in enumerate(points):
+        hit = contact(tree, point, reach)
         if hit is not None:
-            _location, normal, signed_depth, _distance = hit
-            if signed_depth < gap:
-                point += normal * (gap - signed_depth)
-        delta = (point - original).length
+            _location, _normal, signed_depth, distance, inside = hit
+            violation = (distance + gap) if inside else max(0.0, gap - signed_depth)
+            max_penetration = max(max_penetration, violation)
+            if inside or signed_depth < gap:
+                unresolved += 1
+        delta = (point - base[index]).length
+        if delta > 1e-8:
+            moved += 1
         max_shift = max(max_shift, delta)
         total_shift += delta
-        moved.append(point)
-
-    # The mesh is parented to the target armature with identity local transform
-    # relative to that armature; store target-armature-local vertex positions.
-    for vertex, point in zip(mesh.data.vertices, moved):
-        vertex.co = point
+        mesh.data.vertices[index].co = point
 
     return {
         "mesh": mesh.name,
         **weight_report(mesh),
-        "vertices_near_body": len(touched),
-        "vertices_moved": sum(1 for value in shifts if value.length > 1e-8),
+        "vertices_contacted": len(touched),
+        "vertices_moved": moved,
+        "vertices_unresolved_after_fit": unresolved,
+        "maximum_remaining_penetration_or_clearance_deficit": round(max_penetration, 7),
         "maximum_displacement": round(max_shift, 7),
-        "average_displacement": round(total_shift / max(len(moved), 1), 7),
+        "average_displacement": round(total_shift / max(len(points), 1), 7),
         "topology_preserved": True,
         "vertex_groups_and_weights_preserved": True,
     }
-
 
 def main():
     args = arguments()
@@ -271,7 +280,7 @@ def main():
         raise RuntimeError("Target armature has a non-invertible world transform.")
     target_world_to_local = target_rig.matrix_world.inverted()
     depsgraph = bpy.context.evaluated_depsgraph_get()
-    tree, center, body_vertex_count, body_polygon_count = build_body_bvh(
+    tree, _center, body_vertex_count, body_polygon_count = build_body_bvh(
         body_meshes, target_world_to_local, depsgraph
     )
 
@@ -368,7 +377,7 @@ def main():
         },
         "notes": [
             "The output contains the fitted outfit and target skeleton, not a duplicate body mesh.",
-            "The fit is performed in target armature-local rest-pose space.",
+            "The fit is performed in target armature-local rest-pose space.",\n            "Penetration classification uses three-ray majority parity against the target body BVH.",\n            "No cross-vertex displacement smoothing is applied; unresolved contacts are reported per mesh.",
             "Review the generated GLB in neutral pose and representative animations before production use.",
             "The source and target assets are never overwritten.",
         ],
