@@ -965,18 +965,18 @@ body.menu-open .help-hint { opacity:.25; }
     height: 14px;
     opacity: .72;
     background: linear-gradient(180deg, rgba(255,255,255,.28), transparent);
-    animation: orb-fluid-undertow calc(var(--wave-duration, 2.9s) * .72) ease-in-out infinite alternate-reverse;
+    animation: orb-fluid-undertow 1.9s ease-in-out infinite alternate-reverse;
 }
 @keyframes orb-fluid-surface {
     0% {
         transform: translateX(calc(var(--wave-shift, 0px) - 7%))
             rotate(calc(var(--wave-angle, 0deg) - 3deg))
-            scaleY(calc(var(--wave-amplitude, 1) * .78));
+            scaleY(.78);
     }
     100% {
         transform: translateX(calc(var(--wave-shift, 0px) + 7%))
             rotate(calc(var(--wave-angle, 0deg) + 3deg))
-            scaleY(calc(var(--wave-amplitude, 1) * 1.22));
+            scaleY(var(--wave-amplitude, 1.22));
     }
 }
 @keyframes orb-fluid-undertow {
