@@ -129,6 +129,10 @@ const previewObserver=new IntersectionObserver(entries=>{
 const form=document.getElementById('items-form');
 if(form){
  const list=document.getElementById('items-list'), search=document.getElementById('item-search'), category=document.getElementById('item-category');
+ const tagFilterLabel=$('label','field','Tag');
+ const tagFilter=$('select');tagFilter.id='item-tag-filter';
+ tagFilterLabel.append(tagFilter);
+ document.querySelector('.items-toolbar')?.append(tagFilterLabel);
  let items=Array.isArray(read('items-data').items)?read('items-data').items:[];
  const categories=[['outfit','Outfit'],['weapon','Weapon'],['armor','Armor'],['accessory','Accessory'],['gear','Other Gear']];
  const field=(label,key,value,type='text',options=null)=>{
@@ -151,8 +155,13 @@ if(form){
  function render(){
   list.querySelectorAll('.item-preview').forEach(host=>{previewObserver.unobserve(host);disposePreview(host);});
   list.replaceChildren();
-  const term=search.value.trim().toLowerCase(), filter=category.value;
-  const visible=items.map((item,index)=>({item,index})).filter(({item})=>(!filter||item.category===filter)&&(!term||[item.name,item.category,item.subcategory,item.gender,item.description,item.masterSource].join(' ').toLowerCase().includes(term)));
+  const term=search.value.trim().toLowerCase(), filter=category.value, selectedTag=tagFilter.value;
+  const allTags=[...new Set(items.flatMap(item=>Array.isArray(item.tags)?item.tags:[]).map(tag=>String(tag).trim().toLowerCase()).filter(Boolean))].sort();
+  const previousTag=tagFilter.value;
+  tagFilter.replaceChildren($('option','','All Tags'));
+  allTags.forEach(tag=>{const option=$('option','',tag);option.value=tag;tagFilter.append(option);});
+  tagFilter.value=allTags.includes(previousTag)?previousTag:'';
+  const visible=items.map((item,index)=>({item,index})).filter(({item})=>(!filter||item.category===filter)&&(!tagFilter.value||(Array.isArray(item.tags)&&item.tags.some(tag=>String(tag).toLowerCase()===tagFilter.value)))&&(!term||[item.name,item.category,item.subcategory,item.gender,item.description,item.masterSource,(Array.isArray(item.tags)?item.tags.join(' '):'')].join(' ').toLowerCase().includes(term)));
   if(!visible.length){list.append($('div','item-empty','No items match this filter.'));return;}
   visible.forEach(({item,index})=>{
    const card=$('details','item-card'),preview=$('div','item-preview'),content=$('div','item-content'),head=$('summary','item-card-head'),title=$('div','item-card-title');
@@ -165,6 +174,7 @@ if(form){
    title.append(summaryMeta);actions.append(status,remove);head.append(title,actions);card.append(head);
    const grid=$('div','field-grid');
    grid.append(field('Item name','name',item.name),field('Category','category',item.category||'gear','text',categories),field('Subcategory / set','subcategory',item.subcategory),field('Gender / variant','gender',item.gender),field('Description','description',item.description));
+   grid.append(field('Tags (comma-separated)','tags',Array.isArray(item.tags)?item.tags.join(', '):''));
    const source=field('Protected master source path','masterSource',item.masterSource);source.classList.add('item-path');source.querySelector('input').readOnly=true;grid.append(source);
    const runtime=field('Runtime model path (optional)','runtimeModel',item.runtimeModel);runtime.classList.add('item-path');runtime.querySelector('input').placeholder='/assets/models/...';grid.append(runtime);
    content.append(grid);card.append(preview,content);
@@ -223,10 +233,10 @@ if(form){
   });
  }
  document.getElementById('add-item').addEventListener('click',()=>{
-  items.push({id:'item-'+Date.now(),name:'New Item',category:'gear',subcategory:'',gender:'',description:'',masterSource:'',runtimeModel:'',active:true,appearance:{},stats:[],variations:[]});render();
+  items.push({id:'item-'+Date.now(),name:'New Item',category:'gear',subcategory:'',gender:'',description:'',tags:[],masterSource:'',runtimeModel:'',active:true,appearance:{},stats:[],variations:[]});render();
   list.lastElementChild?.scrollIntoView({behavior:'smooth',block:'center'});
  });
- search.addEventListener('input',render);category.addEventListener('change',render);
+ search.addEventListener('input',render);category.addEventListener('change',render);tagFilter.addEventListener('change',render);
  form.addEventListener('submit',event=>{
   const cards=[...list.querySelectorAll('.item-card')],filtered=search.value.trim()!==''||category.value!=='';
   if(filtered&&!confirm('The catalog is filtered. Save all items, including hidden items?')){event.preventDefault();return;}
@@ -238,6 +248,7 @@ if(form){
     if(key.startsWith('appearance.')){updated.appearance=updated.appearance||{};updated.appearance[key.split('.')[1]]=el.value;}
     else updated[key]=el.type==='checkbox'?el.checked:el.value.trim();
    });
+   updated.tags=[...new Set((Array.isArray(updated.tags)?updated.tags.join(','):String(updated.tags||'')).split(',').map(tag=>tag.trim().toLowerCase()).filter(Boolean))];
    if(!updated.id)updated.id='item-'+Date.now()+'-'+originalIndex;
    updated.stats=[...card.querySelectorAll('.item-stats:not(.item-variation-data) > .item-stats-body .item-stat-row')].map(row=>({name:row.querySelector('[data-row-name]')?.value.trim()||'',value:row.querySelector('[data-row-value]')?.value.trim()||''})).filter(x=>x.name||x.value);
    const variationBoxes=[...card.querySelectorAll('.item-variation')];
