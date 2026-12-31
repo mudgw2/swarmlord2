@@ -10,6 +10,7 @@ export function createRenderPipeline(renderer, scene, camera) {
         Math.max(1, renderer.domElement.clientWidth),
         Math.max(1, renderer.domElement.clientHeight)
     );
+    renderer.info.autoReset = false;
     const composer = new EffectComposer(renderer);
     composer.addPass(new RenderPass(scene, camera));
 
@@ -58,6 +59,7 @@ export function createRenderPipeline(renderer, scene, camera) {
 
     return {
         render(delta) {
+            renderer.info.reset();
             composer.render(delta);
         },
         resize(width, height) {
