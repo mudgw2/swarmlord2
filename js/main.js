@@ -2253,6 +2253,7 @@ let equippedOutfitMeshes = [];
 let equippedOutfitHiddenMeshes = [];
 let equippedOutfitAnimationMixer = null;
 let equippedOutfitAnimationActions = new Map();
+let equippedOutfitUpperBodyAttackAction = null;
 let activeEquippedOutfitAction = null;
 let peasantOutfitLoadPromise = null;
 let outfitCatalogLoadPromise = null;
@@ -2567,6 +2568,19 @@ function playEquippedOutfitAnimation(name, options = {}) {
     return true;
 }
 
+function playEquippedOutfitUpperBodyAttack() {
+    const action = equippedOutfitUpperBodyAttackAction;
+    if (!action) return false;
+    action.reset();
+    action.enabled = true;
+    action.setLoop(THREE.LoopOnce, 1);
+    action.clampWhenFinished = true;
+    action.setEffectiveTimeScale(1);
+    action.setEffectiveWeight(1);
+    action.fadeIn(0.08).play();
+    return true;
+}
+
 function playPlayerAnimation(name, options = {}) {
     const action = playerAnimationActions.get(name);
     if (!action) return false;
@@ -2600,6 +2614,7 @@ function playUpperBodyAttack() {
     action.setEffectiveTimeScale(1);
     action.setEffectiveWeight(1);
     action.fadeIn(0.08).play();
+    playEquippedOutfitUpperBodyAttack();
     playerAttackAnimationPlaying = true;
     return true;
 }
@@ -2620,6 +2635,7 @@ function updatePlayerAnimation(delta) {
     const attackAction = playerUpperBodyAttackAction;
     if (playerJumpAnimationPhase && playerAttackAnimationPlaying) {
         attackAction?.fadeOut(0.08);
+        equippedOutfitUpperBodyAttackAction?.fadeOut(0.08);
         playerAttackAnimationPlaying = false;
         playerAttackTarget = null;
     }
@@ -5069,6 +5085,35 @@ async function applyEquippedOutfit() {
         for (const clip of playerAnimationLibrary?.animations || []) {
             equippedOutfitAnimationActions.set(clip.name, equippedOutfitAnimationMixer.clipAction(clip));
         }
+
+        // The outfit uses its own authored rig and mixer. Give it the same
+        // upper-body-only attack layer as the character so the outfit's
+        // skeleton follows the swing without replacing its locomotion action.
+        equippedOutfitUpperBodyAttackAction = null;
+        if (playerAttackAnimationName) {
+            const sourceAttackClip = playerAnimationActions.get(playerAttackAnimationName)?.getClip();
+            const upperBodyTrackPattern = /spine|chest|neck|head|clavicle|shoulder|arm|forearm|elbow|wrist|hand|finger|thumb/i;
+            const upperBodyTracks = (sourceAttackClip?.tracks || []).filter(track => {
+                try {
+                    const parsed = THREE.PropertyBinding.parseTrackName(track.name);
+                    const nodeName = String(parsed.nodeName || "");
+                    const bone = outfitScene.getObjectByName(nodeName);
+                    return Boolean(bone?.isBone && upperBodyTrackPattern.test(nodeName));
+                } catch {
+                    return false;
+                }
+            });
+            if (upperBodyTracks.length) {
+                const upperBodyClip = new THREE.AnimationClip(
+                    sourceAttackClip.name + "_OutfitUpperBody",
+                    sourceAttackClip.duration,
+                    upperBodyTracks.map(track => track.clone())
+                );
+                equippedOutfitUpperBodyAttackAction = equippedOutfitAnimationMixer.clipAction(upperBodyClip);
+            } else {
+                console.warn("Peasant outfit rig has no matching upper-body attack tracks; outfit will continue following locomotion only.");
+            }
+        }
         activeEquippedOutfitAction = null;
         if (activePlayerAction) {
             const currentName = activePlayerAction.getClip().name;
@@ -5101,6 +5146,7 @@ function removeEquippedOutfit() {
     }
     equippedOutfitAnimationMixer = null;
     equippedOutfitAnimationActions.clear();
+    equippedOutfitUpperBodyAttackAction = null;
     activeEquippedOutfitAction = null;
 
     for (const object of equippedOutfitMeshes) object.parent?.remove(object);
