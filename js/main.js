@@ -5316,7 +5316,7 @@ async function initializeGame() {
     }
     try {
         const [charactersResponse, typesResponse, classesResponse, racesResponse] = await Promise.all([
-            fetch("data/characters.json", { cache: "no-store" }),
+            fetch(new URL("../api/characters.php", import.meta.url), { cache: "no-store" }),
             fetch("data/minion-types.json", { cache: "no-store" }),
             fetch("data/player-classes.json", { cache: "no-store" }),
             fetch("data/races.json", { cache: "no-store" })
