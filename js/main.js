@@ -2199,10 +2199,6 @@ function updateWorld(frameDelta = 0) {
 const player = new THREE.Group();
 scene.add(player);
 
-// Intentionally empty: never substitute a procedural placeholder for the actual player model.
-const playerFallback = new THREE.Group();
-player.add(playerFallback);
-
 let playerAnimationMixer = null;
 let playerAnimationLibrary = null;
 let playerAnimationActions = new Map();
@@ -2387,7 +2383,6 @@ async function loadPlayerModel() {
         player.add(visualRoot);
         playerVisualRoot = visualRoot;
         playerModelRoot = model;
-        playerFallback.visible = false;
 
         playerAnimationMixer = new THREE.AnimationMixer(model);
         playerAnimationMixer.addEventListener("finished", event => {
@@ -2428,7 +2423,7 @@ async function loadPlayerModel() {
             locomotion: [walkAction?.getClip().name, jogAction?.getClip().name].filter(Boolean)
         });
     } catch (error) {
-        console.error("Quaternius player character failed to load; using the fallback player model.", error);
+        console.error("Quaternius player character failed to load; no substitute model will be displayed.", error);
     }
 }
 
