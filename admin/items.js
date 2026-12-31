@@ -244,7 +244,17 @@ if(form){
    grid.append(field('Tags (comma-separated)','tags',Array.isArray(item.tags)?item.tags.join(', '):''));
    const source=field('Protected master source path','masterSource',item.masterSource);source.classList.add('item-path');source.querySelector('input').readOnly=true;grid.append(source);
    const runtime=field('Runtime model path (optional)','runtimeModel',item.runtimeModel);runtime.classList.add('item-path');runtime.querySelector('input').placeholder='/assets/models/...';grid.append(runtime);
-   content.append(grid);card.append(preview,content);
+   if(item.category==='outfit'){
+    const bodyOptions=$('div','item-outfit-options');
+    const bodyToggle=$('label','item-outfit-toggle');
+    const upperBodyOnly=$('input');upperBodyOnly.type='checkbox';upperBodyOnly.checked=item.showUpperBodyOnly===true;upperBodyOnly.dataset.key='showUpperBodyOnly';
+    bodyToggle.append(upperBodyOnly,document.createTextNode(' Show character torso and arms only (hide legs)'));
+    bodyOptions.append(bodyToggle);
+    content.append(grid,bodyOptions);
+   }else{
+    content.append(grid);
+   }
+   card.append(preview,content);
 
    const appearance=item.appearance||{};
    const appearancePanel=$('details','item-editor-panel');
@@ -309,7 +319,7 @@ if(form){
   });
  }
  document.getElementById('add-item').addEventListener('click',()=>{
-  items.push({id:'item-'+Date.now(),name:'New Item',category:'gear',subcategory:'',gender:'',description:'',tags:[],masterSource:'',runtimeModel:'',active:true,appearance:{},stats:[],variations:[]});render();
+  items.push({id:'item-'+Date.now(),name:'New Item',category:'gear',subcategory:'',gender:'',description:'',tags:[],masterSource:'',runtimeModel:'',active:true,showUpperBodyOnly:false,appearance:{},stats:[],variations:[]});render();
   list.lastElementChild?.scrollIntoView({behavior:'smooth',block:'center'});
  });
  search.addEventListener('input',render);category.addEventListener('change',render);tagFilter.addEventListener('change',render);
