@@ -29,8 +29,9 @@ body { background: #101411; }
     background: rgba(13, 18, 14, .84); border: 1px solid rgba(194, 169, 111, .28);
     box-shadow: 0 8px 28px rgba(0,0,0,.25); backdrop-filter: blur(8px);
 }
-.status-panel { top: 76px; left: 20px; width: 176px; }
 .army-panel { top: 76px; right: 20px; width: 270px; }
+.army-panel .stat-row { padding: 3px 0; }
+.army-panel .stat-row:last-of-type { margin-bottom: 10px; }
 .panel-heading { color: #c9ad70; font-size: 10px; letter-spacing: .17em; font-weight: 800; margin-bottom: 12px; }
 .stat-row { display: flex; justify-content: space-between; padding: 5px 0; color: #aeb6a9; font-size: 12px; }
 .stat-row strong { color: #f0eee5; font-variant-numeric: tabular-nums; }
@@ -55,8 +56,7 @@ button.clear-button { color: #d9a1a1; }
 }
 #loading-message.hidden { opacity: 0; pointer-events: none; }
 @media (max-width: 650px) {
-    .status-panel { top: 66px; left: 10px; width: 140px; }
-    .army-panel { top: auto; bottom: 58px; right: 10px; width: 220px; }
+.army-panel { top: auto; bottom: 58px; right: 10px; width: 220px; }
     .topbar { padding: 0 12px; }
     .prototype-label { font-size: 8px; }
     .help-hint { left: 10px; bottom: 100px; transform: none; font-size: 9px; }
@@ -235,13 +235,11 @@ button.clear-button { color: #d9a1a1; }
 .menu-audio-description { margin:8px 0 0; color:#899487; font-size:10px; }
 .menu-hint { margin-top:18px; color:#778174; text-align:center; font-size:9px; letter-spacing:.1em; }
 body.menu-open .help-hint { opacity:.25; }
-.status-panel { left:322px; }
 @media (max-width:700px) {
  .organization-panel { left:8px; top:66px; bottom:48px; width:230px; }
  .organization-panel.org-collapsed { width:38px; }
  .minion-details { left:50%; top:50%; transform:translate(-50%,-50%); width:min(300px,calc(100vw - 24px)); }
- .status-panel { left:auto; right:10px; top:66px; width:140px; }
- .army-panel { top:auto; bottom:58px; right:10px; width:220px; }
+.army-panel { top:auto; bottom:58px; right:10px; width:220px; }
 }
 
 
@@ -403,7 +401,6 @@ body.menu-open .help-hint { opacity:.25; }
 }
 .window-collapsed .world-map-heading-controls button:not(.window-collapse) { display:none; }
 .window-collapsed .panel-heading { margin:0; }
-.status-panel .panel-heading,
 .army-panel .panel-heading { min-height:25px; display:flex; align-items:center; }
 
 
