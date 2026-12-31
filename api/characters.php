@@ -40,7 +40,7 @@ $classId = trim((string)($character['classId'] ?? ''));
 if (!preg_match('/^player-[a-zA-Z0-9-]{6,80}$/', $id) || $name === '' || $raceId === '' || $classId === '') {
     respond(422, ['success' => false, 'error' => 'Character name, race, class, or identifier is invalid.']);
 }
-$character['name'] = mb_substr($name, 0, 32);
+$character['name'] = substr($name, 0, 128);
 $character['inventory'] = is_array($character['inventory'] ?? null) ? array_values($character['inventory']) : [];
 $character['equipment'] = is_array($character['equipment'] ?? null) ? $character['equipment'] : [];
 
