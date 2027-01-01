@@ -218,13 +218,13 @@ button.clear-button { color: #d9a1a1; }
 .detail-error { min-height:14px; margin:4px 0 8px; color:#e58b7f; font-size:10px; }
 .escape-overlay { position:absolute; z-index:20; inset:0; display:grid; place-items:center; background:rgba(3,6,5,.78); backdrop-filter:blur(8px); }
 .escape-overlay.hidden { display:none; }
-.escape-card { width:min(390px,calc(100vw - 32px)); padding:30px; background:rgba(14,19,16,.98); border:1px solid rgba(194,169,111,.48); box-shadow:0 20px 70px #000; }
+.escape-card { width:min(430px,calc(100vw - 32px)); max-height:calc(100vh - 32px); overflow-y:auto; padding:24px; background:rgba(14,19,16,.98); border:1px solid rgba(194,169,111,.48); box-shadow:0 20px 70px #000; }
 .escape-card h1 { margin:4px 0 22px; color:#f0e7d0; font-size:25px; font-weight:600; }
 .escape-actions { display:grid; gap:8px; }
 .escape-actions button { padding:12px; text-align:left; font-size:12px; }
 .escape-actions .primary-button { text-align:center; }
 .escape-actions .danger-button { color:#e5a09a; border-color:rgba(198,91,78,.45); background:rgba(91,36,32,.25); }
-.menu-subpanel { margin-top:14px; padding:12px; background:rgba(255,255,255,.04); color:#c6cec2; font-size:11px; line-height:1.7; }
+.menu-subpanel { max-height:min(56vh,520px); overflow-y:auto; margin-top:14px; padding:12px; background:rgba(255,255,255,.04); color:#c6cec2; font-size:11px; line-height:1.7; }
 .menu-subpanel.hidden { display:none; }
 .menu-subpanel label { display:flex; justify-content:space-between; gap:10px; margin:7px 0; }
 .menu-subpanel input { accent-color:#c5a45e; }
