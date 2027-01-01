@@ -27,8 +27,9 @@ declare(strict_types=1);
                 <button type="button" data-minions="2500">2,500</button>
                 <button type="button" data-minions="5000">5,000</button>
                 <button type="button" data-minions="0" class="clear-button">Clear</button>
+                <button type="button" id="spawn-test-wolf" class="wolf-test-button">Spawn Test Wolf</button>
             </div>
-            <p class="panel-note">Instanced low-poly minions. These are test units, not finalized game entities.</p>
+            <p class="panel-note" id="army-test-status" role="status">Instanced low-poly minions. Spawn a hostile wolf here to test experimental NPC intelligence.</p>
         </section>
 
         <section id="player-bottom-hud" class="player-bottom-hud" aria-label="Player resources">
