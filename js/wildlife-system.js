@@ -27,7 +27,6 @@ const legGeometry = new THREE.CylinderGeometry(0.055, 0.075, 1, 8);
 const earGeometry = new THREE.CapsuleGeometry(0.075, 0.42, 4, 8);
 const wildlifeDefinitions = [];
 const wildlifeTemplates = new Map();
-const dummy = new THREE.Object3D();
 let wildlifeReady = false;
 
 function hash(x, z, salt) {
@@ -314,7 +313,7 @@ export function createWildlifeChunk(group, cx, cz, size, terrainHeight, getBiome
             group.add(animal.healthBar.background, animal.healthBar.fill);
         }
     }
-    return { herds, clock: 0, animationClock: 0 };
+    return { herds, clock: 0, animationClock: 0, halfSize: size * 0.5 };
 }
 
 export function disposeWildlifeChunk(chunk) {
@@ -354,23 +353,16 @@ export function updateWildlifeChunk(chunk, delta, playerPosition, terrainHeight)
             const playerDz = animal.worldZ - playerPosition.z;
             const playerDistanceSq = playerDx * playerDx + playerDz * playerDz;
             animal.timer -= step;
-            const personality = animal.aiPersonality;
-            const flee = personality !== "hostile";
-            if (playerDistanceSq < (flee ? 26 * 26 : 15 * 15)) {
+            if (playerDistanceSq < 26 * 26) {
                 const distance = Math.sqrt(playerDistanceSq) || 1;
-                if (flee) {
-                    animal.targetX = animal.x + (playerDx / distance) * 13;
-                    animal.targetZ = animal.z + (playerDz / distance) * 13;
-                } else {
-                    animal.targetX = animal.x - (playerDx / distance) * 7;
-                    animal.targetZ = animal.z - (playerDz / distance) * 7;
-                }
+                animal.targetX = animal.x + (playerDx / distance) * 13;
+                animal.targetZ = animal.z + (playerDz / distance) * 13;
                 animal.timer = Math.max(animal.timer, 0.5);
             } else if (animal.timer <= 0) {
                 const angle = hash(Math.floor(animal.x * 3), Math.floor(animal.z * 3), 3517 + hashString(animal.species)) * Math.PI * 2;
                 const radius = 2 + hash(Math.floor(animal.x), Math.floor(animal.z), 3518) * 6;
-                animal.targetX = THREE.MathUtils.clamp(animal.x + Math.cos(angle) * radius, -sizeClamp(chunk), sizeClamp(chunk));
-                animal.targetZ = THREE.MathUtils.clamp(animal.z + Math.sin(angle) * radius, -sizeClamp(chunk), sizeClamp(chunk));
+                animal.targetX = THREE.MathUtils.clamp(animal.x + Math.cos(angle) * radius, -chunk.halfSize + 4, chunk.halfSize - 4);
+                animal.targetZ = THREE.MathUtils.clamp(animal.z + Math.sin(angle) * radius, -chunk.halfSize + 4, chunk.halfSize - 4);
                 animal.timer = 2.5 + hash(Math.floor(animal.x), Math.floor(animal.z), 3519) * 4;
             }
             const dx = animal.targetX - animal.x;
@@ -417,6 +409,3 @@ export function updateWildlifeChunk(chunk, delta, playerPosition, terrainHeight)
     if (chunk.clock >= 0.08) chunk.clock = 0;
 }
 
-function sizeClamp(chunk) {
-    return 64;
-}
