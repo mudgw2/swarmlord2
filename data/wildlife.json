@@ -1,70 +1,427 @@
 {
-  "schemaVersion": 1,
-  "wildlife": [
-    {
-      "id": "deer",
-      "name": "Deer",
-      "description": "Passive woodland and grassland herbivore. Wanders in small groups and flees when the player approaches. Currently rendered with the built-in procedural deer model.",
-      "model": "",
-      "stats": {
-        "health": 18,
-        "attack": 0,
-        "defense": 0,
-        "speed": 1.1
-      },
-      "quantity": {
-        "min": 1,
-        "max": 3
-      },
-      "xp": 0,
-      "aiPersonality": "neutral",
-      "landTypes": [
-        "forest",
-        "open_land",
-        "woodland_edge"
-      ],
-      "biomes": [
-        "forest",
-        "grassland",
-        "meadow"
-      ],
-      "nocturnal": false,
-      "spawnRate": 100,
-      "respawnSeconds": 0,
-      "maxPopulation": 3,
-      "active": true
-    },
-    {
-      "id": "rabbit",
-      "name": "Rabbit",
-      "description": "Small passive grassland and marsh herbivore. Wanders in groups and flees when the player approaches. Currently rendered with the built-in procedural rabbit model.",
-      "model": "",
-      "stats": {
-        "health": 8,
-        "attack": 0,
-        "defense": 0,
-        "speed": 0.65
-      },
-      "quantity": {
-        "min": 1,
-        "max": 5
-      },
-      "xp": 0,
-      "aiPersonality": "neutral",
-      "landTypes": [
-        "open_land",
-        "wetland"
-      ],
-      "biomes": [
-        "grassland",
-        "meadow",
-        "marsh"
-      ],
-      "nocturnal": false,
-      "spawnRate": 100,
-      "respawnSeconds": 0,
-      "maxPopulation": 5,
-      "active": true
-    }
-  ]
+    "schemaVersion": 1,
+    "wildlife": [
+        {
+            "id": "deer",
+            "name": "Deer",
+            "description": "Common, wary woodland and meadow herbivore. Travels in small groups, grazes while wandering, and flees quickly when approached.",
+            "model": "storage/models/Deer.gltf",
+            "stats": {
+                "health": 28,
+                "attack": 0,
+                "defense": 2,
+                "speed": 3.2
+            },
+            "quantity": {
+                "min": 2,
+                "max": 4
+            },
+            "xp": 8,
+            "aiPersonality": "neutral",
+            "landTypes": [
+                "open_land",
+                "forest",
+                "woodland_edge"
+            ],
+            "biomes": [
+                "grassland",
+                "meadow",
+                "forest"
+            ],
+            "nocturnal": false,
+            "spawnRate": 65,
+            "respawnSeconds": 360,
+            "maxPopulation": 8,
+            "active": true
+        },
+        {
+            "id": "rabbit",
+            "name": "Rabbit",
+            "description": "Very common small herbivore of meadows and wet grassland. Forms loose groups, wanders and bolts when threatened.",
+            "model": "",
+            "stats": {
+                "health": 8,
+                "attack": 0,
+                "defense": 0,
+                "speed": 4.2
+            },
+            "quantity": {
+                "min": 2,
+                "max": 5
+            },
+            "xp": 2,
+            "aiPersonality": "neutral",
+            "landTypes": [
+                "open_land",
+                "wetland",
+                "woodland_edge"
+            ],
+            "biomes": [
+                "grassland",
+                "meadow",
+                "marsh"
+            ],
+            "nocturnal": false,
+            "spawnRate": 85,
+            "respawnSeconds": 180,
+            "maxPopulation": 14,
+            "active": true
+        },
+        {
+            "id": "alphaca",
+            "name": "Alpaca",
+            "description": "Gentle, social grazing animal that prefers open meadows and grassland. Usually remains calm and avoids danger.",
+            "model": "storage/models/Alpaca.gltf",
+            "stats": {
+                "health": 24,
+                "attack": 1,
+                "defense": 3,
+                "speed": 2.4
+            },
+            "quantity": {
+                "min": 2,
+                "max": 4
+            },
+            "xp": 5,
+            "aiPersonality": "friendly",
+            "landTypes": [
+                "open_land",
+                "woodland_edge"
+            ],
+            "biomes": [
+                "grassland",
+                "meadow"
+            ],
+            "nocturnal": false,
+            "spawnRate": 18,
+            "respawnSeconds": 600,
+            "maxPopulation": 6,
+            "active": true
+        },
+        {
+            "id": "bull",
+            "name": "Bull",
+            "description": "Large, territorial grazer found in broad grasslands. Usually keeps its distance but may charge when threatened.",
+            "model": "storage/models/Bull.gltf",
+            "stats": {
+                "health": 75,
+                "attack": 14,
+                "defense": 12,
+                "speed": 3
+            },
+            "quantity": {
+                "min": 1,
+                "max": 2
+            },
+            "xp": 24,
+            "aiPersonality": "hostile",
+            "landTypes": [
+                "open_land"
+            ],
+            "biomes": [
+                "grassland",
+                "meadow"
+            ],
+            "nocturnal": false,
+            "spawnRate": 9,
+            "respawnSeconds": 900,
+            "maxPopulation": 3,
+            "active": true
+        },
+        {
+            "id": "cow",
+            "name": "Cow",
+            "description": "Calm herd grazer of grasslands and meadows. Moves slowly, stays near other cattle, and generally avoids danger.",
+            "model": "storage/models/Cow.gltf",
+            "stats": {
+                "health": 42,
+                "attack": 1,
+                "defense": 5,
+                "speed": 2.1
+            },
+            "quantity": {
+                "min": 2,
+                "max": 4
+            },
+            "xp": 8,
+            "aiPersonality": "neutral",
+            "landTypes": [
+                "open_land",
+                "woodland_edge"
+            ],
+            "biomes": [
+                "grassland",
+                "meadow"
+            ],
+            "nocturnal": false,
+            "spawnRate": 16,
+            "respawnSeconds": 720,
+            "maxPopulation": 6,
+            "active": true
+        },
+        {
+            "id": "donkey",
+            "name": "Donkey",
+            "description": "Hardy, cautious grazer found in open country and meadow edges. Generally avoids confrontation.",
+            "model": "storage/models/Donkey.gltf",
+            "stats": {
+                "health": 34,
+                "attack": 2,
+                "defense": 4,
+                "speed": 2.6
+            },
+            "quantity": {
+                "min": 2,
+                "max": 3
+            },
+            "xp": 7,
+            "aiPersonality": "neutral",
+            "landTypes": [
+                "open_land",
+                "woodland_edge",
+                "rocky"
+            ],
+            "biomes": [
+                "grassland",
+                "meadow",
+                "arid"
+            ],
+            "nocturnal": false,
+            "spawnRate": 10,
+            "respawnSeconds": 720,
+            "maxPopulation": 4,
+            "active": true
+        },
+        {
+            "id": "fox",
+            "name": "Fox",
+            "description": "Solitary, alert predator of woodland edges and open meadows. Hunts small prey but normally avoids larger threats.",
+            "model": "storage/models/Fox.gltf",
+            "stats": {
+                "health": 26,
+                "attack": 9,
+                "defense": 3,
+                "speed": 4.6
+            },
+            "quantity": {
+                "min": 1,
+                "max": 2
+            },
+            "xp": 14,
+            "aiPersonality": "neutral",
+            "landTypes": [
+                "forest",
+                "woodland_edge",
+                "open_land"
+            ],
+            "biomes": [
+                "forest",
+                "grassland",
+                "meadow"
+            ],
+            "nocturnal": true,
+            "spawnRate": 16,
+            "respawnSeconds": 720,
+            "maxPopulation": 3,
+            "active": true
+        },
+        {
+            "id": "horse",
+            "name": "Horse",
+            "description": "Fast-moving herd grazer of open grassland and broad meadows. Startles easily and prefers to flee.",
+            "model": "storage/models/Horse.gltf",
+            "stats": {
+                "health": 48,
+                "attack": 2,
+                "defense": 5,
+                "speed": 5.4
+            },
+            "quantity": {
+                "min": 2,
+                "max": 4
+            },
+            "xp": 12,
+            "aiPersonality": "neutral",
+            "landTypes": [
+                "open_land",
+                "woodland_edge"
+            ],
+            "biomes": [
+                "grassland",
+                "meadow"
+            ],
+            "nocturnal": false,
+            "spawnRate": 12,
+            "respawnSeconds": 900,
+            "maxPopulation": 5,
+            "active": true
+        },
+        {
+            "id": "horse-white",
+            "name": "White Horse",
+            "description": "Uncommon pale-coated horse found in open meadows. Fast, wary, and usually seen in small groups.",
+            "model": "storage/models/Horse_White.gltf",
+            "stats": {
+                "health": 50,
+                "attack": 2,
+                "defense": 5,
+                "speed": 5.5
+            },
+            "quantity": {
+                "min": 1,
+                "max": 2
+            },
+            "xp": 18,
+            "aiPersonality": "neutral",
+            "landTypes": [
+                "open_land"
+            ],
+            "biomes": [
+                "grassland",
+                "meadow"
+            ],
+            "nocturnal": false,
+            "spawnRate": 4,
+            "respawnSeconds": 1200,
+            "maxPopulation": 2,
+            "active": true
+        },
+        {
+            "id": "huskey",
+            "name": "Husky",
+            "description": "Friendly, energetic canine that may roam near open clearings and cooler woodland regions.",
+            "model": "storage/models/Husky.gltf",
+            "stats": {
+                "health": 32,
+                "attack": 5,
+                "defense": 3,
+                "speed": 4.8
+            },
+            "quantity": {
+                "min": 1,
+                "max": 3
+            },
+            "xp": 10,
+            "aiPersonality": "friendly",
+            "landTypes": [
+                "open_land",
+                "forest",
+                "woodland_edge",
+                "snowfield"
+            ],
+            "biomes": [
+                "grassland",
+                "meadow",
+                "forest",
+                "highland",
+                "alpine"
+            ],
+            "nocturnal": false,
+            "spawnRate": 7,
+            "respawnSeconds": 900,
+            "maxPopulation": 3,
+            "active": true
+        },
+        {
+            "id": "shib",
+            "name": "Shiba Inu",
+            "description": "Small, alert, friendly canine found around meadows and woodland edges. Curious but not aggressive.",
+            "model": "storage/models/ShibaInu.gltf",
+            "stats": {
+                "health": 22,
+                "attack": 3,
+                "defense": 2,
+                "speed": 4.2
+            },
+            "quantity": {
+                "min": 1,
+                "max": 2
+            },
+            "xp": 8,
+            "aiPersonality": "friendly",
+            "landTypes": [
+                "open_land",
+                "woodland_edge"
+            ],
+            "biomes": [
+                "grassland",
+                "meadow",
+                "forest"
+            ],
+            "nocturnal": false,
+            "spawnRate": 6,
+            "respawnSeconds": 900,
+            "maxPopulation": 2,
+            "active": true
+        },
+        {
+            "id": "stag",
+            "name": "Stag",
+            "description": "Large mature deer, uncommon and wary. Prefers forest margins and quiet meadows; will flee unless cornered.",
+            "model": "storage/models/Stag.gltf",
+            "stats": {
+                "health": 58,
+                "attack": 8,
+                "defense": 9,
+                "speed": 4
+            },
+            "quantity": {
+                "min": 1,
+                "max": 2
+            },
+            "xp": 22,
+            "aiPersonality": "neutral",
+            "landTypes": [
+                "forest",
+                "woodland_edge",
+                "open_land"
+            ],
+            "biomes": [
+                "forest",
+                "meadow",
+                "grassland"
+            ],
+            "nocturnal": false,
+            "spawnRate": 10,
+            "respawnSeconds": 900,
+            "maxPopulation": 3,
+            "active": true
+        },
+        {
+            "id": "wolf",
+            "name": "Wolf",
+            "description": "Pack-hunting predator of forests, highlands, and remote grasslands. Hunts wildlife and may pursue the player when approached.",
+            "model": "storage/models/Wolf.gltf",
+            "stats": {
+                "health": 62,
+                "attack": 16,
+                "defense": 7,
+                "speed": 5
+            },
+            "quantity": {
+                "min": 2,
+                "max": 4
+            },
+            "xp": 28,
+            "aiPersonality": "hostile",
+            "landTypes": [
+                "forest",
+                "woodland_edge",
+                "rocky",
+                "mountain",
+                "open_land"
+            ],
+            "biomes": [
+                "forest",
+                "highland",
+                "alpine",
+                "grassland"
+            ],
+            "nocturnal": true,
+            "spawnRate": 12,
+            "respawnSeconds": 1200,
+            "maxPopulation": 5,
+            "active": true
+        }
+    ]
 }
