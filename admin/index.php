@@ -166,6 +166,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
                                 'max' => max(0, min(10000, (int)($record['quantity']['max'] ?? 3))),
                             ],
                             'xp' => max(0, min(1000000, (int)($record['xp'] ?? 0))),
+                            'aiPersonality' => in_array(($record['aiPersonality'] ?? 'neutral'), ['neutral', 'friendly', 'hostile'], true) ? $record['aiPersonality'] : 'neutral',
                             'landTypes' => $list($record['landTypes'] ?? []),
                             'biomes' => $list($record['biomes'] ?? []),
                             'nocturnal' => !empty($record['nocturnal']),
