@@ -80,3 +80,25 @@
 
 /* Mobs category navigation */
 .subtabs{display:flex;gap:8px;align-items:center;margin:4px 0 18px;padding-bottom:10px;box-shadow:inset 0 -1px 0 #c9ad7030;overflow-x:auto}.subtab{white-space:nowrap;padding:9px 15px;background:#1a241c;color:#aeb6a9}.subtab.active{background:#c9ad7026;color:#f0dfb5}.mob-subpanel{display:none;padding:8px 0 4px}.mob-subpanel.active{display:block}.mob-empty-state{padding:22px 4px;color:#aeb6a9}.mob-empty-state h3{margin:0 0 8px;color:#ead8ad;font-size:16px}.mob-empty-state p{margin:0;font-size:12px;line-height:1.6}
+
+
+/* Wildlife critter editor */
+.wildlife-list{display:grid;gap:22px}
+.wildlife-card{display:grid;grid-template-columns:minmax(260px,36%) minmax(0,1fr);gap:22px;padding:18px 0;box-shadow:inset 0 -1px #ffffff18}
+.wildlife-preview-wrap{position:sticky;top:16px;align-self:start;min-width:0}
+.wildlife-preview{height:310px;min-height:260px;overflow:hidden;position:relative;display:flex;align-items:center;justify-content:center;background:radial-gradient(ellipse at 50% 42%,#344338 0,#111812 72%);border-radius:4px;touch-action:none;cursor:grab}
+.wildlife-preview:active{cursor:grabbing}
+.wildlife-preview .preview-loading,.wildlife-preview .preview-empty,.wildlife-preview .preview-error{padding:14px;text-align:center;color:#aeb6a9;font-size:11px}
+.wildlife-details{min-width:0}
+.wildlife-details .card-top{margin-bottom:14px}
+.wildlife-details .field-grid{grid-template-columns:repeat(2,minmax(0,1fr))}
+.wildlife-details .field.wide{grid-column:1/-1}
+.wildlife-model-path{grid-column:1/-1;margin-top:14px}
+.wildlife-model-path input{font-size:11px;color:#d8c18e}
+.wildlife-habitats{display:grid;gap:14px;margin-top:18px}
+.wildlife-habitat-group{padding:12px 0;box-shadow:inset 0 1px #ffffff16}
+.wildlife-habitat-group .subheading{margin:0 0 10px}
+.wildlife-habitat-group .check-list{gap:7px}
+.wildlife-form .form-actions{margin-top:18px}
+@media(max-width:850px){.wildlife-card{grid-template-columns:minmax(0,1fr)}.wildlife-preview-wrap{position:static}.wildlife-preview{height:260px}.wildlife-details .field-grid{grid-template-columns:repeat(2,minmax(0,1fr))}}
+@media(max-width:560px){.wildlife-details .field-grid{grid-template-columns:1fr}.wildlife-details .field.wide,.wildlife-model-path{grid-column:auto}}
