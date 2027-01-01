@@ -1,7 +1,20 @@
 "use strict";
 
-const CHANNELS = Object.freeze(["music", "environment", "player", "combat", "minions", "interface"]);
-const DEFAULT_VOLUMES = Object.freeze({ master: 1, music: 0.45, environment: 0.55, player: 0.75, combat: 0.8, minions: 0.7, interface: 0.65 });
+const CHANNELS = Object.freeze(["music", "footsteps", "movement", "player", "combat", "creatures", "magic", "items", "environment", "minions", "interface"]);
+const DEFAULT_VOLUMES = Object.freeze({
+    master: 1,
+    music: 0.45,
+    footsteps: 0.75,
+    movement: 0.6,
+    player: 0.75,
+    combat: 0.8,
+    creatures: 0.72,
+    magic: 0.8,
+    items: 0.75,
+    environment: 0.55,
+    minions: 0.7,
+    interface: 0.65
+});
 const STORAGE_KEY = "swarmlord2.audio.settings";
 
 function clampVolume(value, fallback) {
@@ -13,7 +26,22 @@ function loadSettings() {
     try {
         const stored = JSON.parse(localStorage.getItem(STORAGE_KEY) || "{}");
         const settings = { ...DEFAULT_VOLUMES };
-        for (const key of Object.keys(settings)) settings[key] = clampVolume(stored[key], settings[key]);
+        const legacyFallbacks = {
+            footsteps: "player",
+            movement: "player",
+            creatures: "combat",
+            magic: "combat",
+            items: "interface"
+        };
+        for (const key of Object.keys(settings)) {
+            const legacyKey = legacyFallbacks[key];
+            const value = Object.prototype.hasOwnProperty.call(stored, key)
+                ? stored[key]
+                : legacyKey && Object.prototype.hasOwnProperty.call(stored, legacyKey)
+                    ? stored[legacyKey]
+                    : settings[key];
+            settings[key] = clampVolume(value, settings[key]);
+        }
         return settings;
     } catch {
         return { ...DEFAULT_VOLUMES };
