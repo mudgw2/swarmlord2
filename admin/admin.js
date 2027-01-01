@@ -1,7 +1,9 @@
 import { mountMinionPreview } from "../js/minion-preview.js";
+import { mountWildlifePreview } from "./wildlife-preview.js";
 (()=>{
 const parse=id=>JSON.parse(document.getElementById(id)?.textContent||'{}');
 const minionData=parse('minion-data'),classData=parse('class-data'),raceData=parse('race-data'),titleData=parse('title-data'),characterData=parse('character-data');
+const wildlifeData=parse('wildlife-data');
 const itemData=parse('items-data'),catalogItems=Array.isArray(itemData.items)?itemData.items.filter(item=>item&&item.active!==false):[];
 const $=(tag,cls,text)=>{const n=document.createElement(tag);if(cls)n.className=cls;if(text!==undefined)n.textContent=text;return n};
 const input=(label,value,type='text',cls='')=>{const wrap=$('label','field '+cls,label),el=$('input');el.type=type;el.value=value??'';wrap.append(el);return wrap};
@@ -208,6 +210,50 @@ document.getElementById('add-type')?.addEventListener('click',()=>renderType({id
 document.getElementById('add-class')?.addEventListener('click',()=>renderClass({id:'new-class',name:'New Player Class',startingQuantity:25,startingSkills:[],unlockedMinionTypes:[]}));
 document.querySelectorAll('[data-tab]').forEach(b=>b.addEventListener('click',()=>{document.querySelectorAll('[data-tab]').forEach(x=>x.classList.toggle('active',x===b));document.querySelectorAll('[data-panel]').forEach(p=>p.classList.toggle('active',p.dataset.panel===b.dataset.tab))}));
 document.querySelectorAll('[data-mob-tab]').forEach(b=>b.addEventListener('click',()=>{document.querySelectorAll('[data-mob-tab]').forEach(x=>x.classList.toggle('active',x===b));document.querySelectorAll('[data-mob-panel]').forEach(p=>p.classList.toggle('active',p.dataset.mobPanel===b.dataset.mobTab))}));
+const wildlifeList=document.getElementById('wildlife-list');
+const wildlifeLandTypes=[
+ ['open_land','Open land'],['forest','Forest'],['woodland_edge','Woodland edge'],
+ ['wetland','Wetland'],['riverbank','Riverbank'],['shoreline','Shoreline'],
+ ['rocky','Rocky terrain'],['mountain','Mountain'],['desert','Desert'],['snowfield','Snowfield']
+];
+const wildlifeBiomes=[
+ ['grassland','Grassland'],['meadow','Meadow'],['forest','Forest'],
+ ['marsh','Marsh'],['wetland','Wetland'],['arid','Arid'],['highland','Highland'],
+ ['alpine','Alpine'],['coastal','Coastal']
+];
+function renderWildlife(item={}){
+ const card=$('article','wildlife-card');card.dataset.wildlife='1';
+ const preview=$('div','wildlife-preview');const path=input('Model file (GLB)',item.model||'','text','wildlife-model-path');
+ const pathInput=path.querySelector('input');pathInput.dataset.key='model';pathInput.placeholder='public/assets/models/wildlife/deer.glb';
+ const previewNote=$('p','preview-help','Preview loads the selected local GLB. Drag to rotate; scroll to zoom.');
+ const previewWrap=$('div','wildlife-preview-wrap');previewWrap.append(preview,previewNote);
+ const details=$('div','wildlife-details');
+ const head=$('div','card-top'),heading=$('h3','',item.name||'New Critter');head.append(heading,button('Remove critter','remove-button',()=>card.remove()));details.append(head);
+ const grid=$('div','field-grid');
+ const add=(key,label,value,type='text',wide=false)=>{const w=input(label,value,type,wide?'wide':'');w.querySelector('input').dataset.key=key;grid.append(w);return w.querySelector('input')};
+ add('id','Critter ID',item.id||'new-critter-'+Date.now());
+ const name=add('name','Name',item.name||'New Critter');name.addEventListener('input',()=>heading.textContent=name.value||'New Critter');
+ add('description','Description',item.description||'','text',true);
+ const stats=item.stats||{};
+ add('health','Health',stats.health??10,'number');add('attack','Attack',stats.attack??0,'number');add('defense','Defense',stats.defense??0,'number');add('speed','Movement speed',stats.speed??1,'number');
+ add('xp','XP value',item.xp??1,'number');
+ const quantity=item.quantity||{};
+ add('quantityMin','Minimum group size',quantity.min??1,'number');add('quantityMax','Maximum group size',quantity.max??3,'number');
+ add('spawnRate','Spawn rate (%)',item.spawnRate??1,'number');add('respawnSeconds','Respawn delay (seconds)',item.respawnSeconds??300,'number');add('maxPopulation','Maximum population per spawn region',item.maxPopulation??20,'number');
+ const activeWrap=$('label','check-option'),active=$('input');active.type='checkbox';active.checked=item.active!==false;active.dataset.key='active';activeWrap.append(active,document.createTextNode('Available for spawning'));grid.append(activeWrap);
+ const nocturnalWrap=$('label','check-option'),nocturnal=$('input');nocturnal.type='checkbox';nocturnal.checked=!!item.nocturnal;nocturnal.dataset.key='nocturnal';nocturnalWrap.append(nocturnal,document.createTextNode('Nocturnal'));grid.append(nocturnalWrap);
+ details.append(grid);
+ const habitats=$('div','wildlife-habitats');
+ function checks(title,options,selected,key){const section=$('section','wildlife-habitat-group'),label=$('div','subheading',title),list=$('div','check-list');options.forEach(([value,text])=>{const wrap=$('label','check-option'),cb=$('input');cb.type='checkbox';cb.value=value;cb.checked=(selected||[]).includes(value);cb.dataset.habitat=key;wrap.append(cb,document.createTextNode(text));list.append(wrap)});section.append(label,list);return section}
+ habitats.append(checks('Land types',wildlifeLandTypes,item.landTypes,'landTypes'),checks('Biomes',wildlifeBiomes,item.biomes,'biomes'));
+ details.append(habitats);card.append(previewWrap,details);wildlifeList.append(card);
+ const mount=()=>{if(!card.isConnected)return;mountWildlifePreview(preview,pathInput.value)};
+ pathInput.addEventListener('change',mount);pathInput.addEventListener('blur',mount);
+ requestAnimationFrame(mount);
+}
+(Array.isArray(wildlifeData.wildlife)?wildlifeData.wildlife:[]).forEach(renderWildlife);
+document.getElementById('add-wildlife')?.addEventListener('click',()=>renderWildlife({id:'new-critter-'+Date.now(),name:'New Critter',stats:{health:10,attack:0,defense:0,speed:1},quantity:{min:1,max:3},landTypes:['open_land'],biomes:['grassland'],active:true,spawnRate:1,respawnSeconds:300,maxPopulation:20}));
+
 document.querySelectorAll('.data-form').forEach(form=>form.addEventListener('submit',event=>{
 const kind=form.dataset.kind;
 let data;
@@ -229,6 +275,13 @@ if(kind==='races'){
 }else if(kind==='minion-titles'){
  const result=[...titleList.querySelectorAll('[data-title-type]')].map(row=>({minionTypeId:row.dataset.titleType,...Object.fromEntries(['tier1Name','tier2Name','tier3Name'].map(key=>[key,row.querySelector('[data-key="'+key+'"]').value.trim()]))}));
  data={schemaVersion:2,titles:result};
+}else if(kind==='wildlife'){
+ const result=[...wildlifeList.querySelectorAll('[data-wildlife]')].map(card=>{
+  const v=Object.fromEntries([...card.querySelectorAll('[data-key]')].map(el=>[el.dataset.key,el.type==='number'?Number(el.value):el.type==='checkbox'?el.checked:el.value.trim()]));
+  const number=(value,min,max)=>Math.max(min,Math.min(max,Number.isFinite(Number(value))?Number(value):min));
+  return {id:v.id.toLowerCase().replace(/[^a-z0-9_-]/g,''),name:v.name,description:v.description,model:v.model,stats:{health:number(card.querySelector('[data-key="health"]').value,1,100000),attack:number(card.querySelector('[data-key="attack"]').value,0,100000),defense:number(card.querySelector('[data-key="defense"]').value,0,100000),speed:number(card.querySelector('[data-key="speed"]').value,0,100)},quantity:{min:number(card.querySelector('[data-key="quantityMin"]').value,0,10000),max:number(card.querySelector('[data-key="quantityMax"]').value,0,10000)},xp:number(v.xp,0,1000000),landTypes:[...card.querySelectorAll('[data-habitat="landTypes"]:checked')].map(el=>el.value),biomes:[...card.querySelectorAll('[data-habitat="biomes"]:checked')].map(el=>el.value),nocturnal:!!v.nocturnal,spawnRate:number(v.spawnRate,0,100),respawnSeconds:number(v.respawnSeconds,0,86400),maxPopulation:number(v.maxPopulation,0,100000),active:!!v.active};
+ });
+ data={schemaVersion:1,wildlife:result};
 }else if(kind==='minion-types'){
 const result=[...typeList.querySelectorAll('[data-type]')].map(card=>{
 const base=values(card),stats={};card.querySelectorAll('[data-stat]').forEach(el=>stats[el.dataset.stat]=Number(el.value));
