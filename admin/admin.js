@@ -4,6 +4,7 @@ import { mountWildlifePreview } from "./wildlife-preview.js";
 const parse=id=>JSON.parse(document.getElementById(id)?.textContent||'{}');
 const minionData=parse('minion-data'),classData=parse('class-data'),raceData=parse('race-data'),titleData=parse('title-data'),characterData=parse('character-data');
 const wildlifeData=parse('wildlife-data');
+const wildlifeModelOptions=parse('wildlife-model-options');
 const itemData=parse('items-data'),catalogItems=Array.isArray(itemData.items)?itemData.items.filter(item=>item&&item.active!==false):[];
 const $=(tag,cls,text)=>{const n=document.createElement(tag);if(cls)n.className=cls;if(text!==undefined)n.textContent=text;return n};
 const input=(label,value,type='text',cls='')=>{const wrap=$('label','field '+cls,label),el=$('input');el.type=type;el.value=value??'';wrap.append(el);return wrap};
@@ -223,9 +224,13 @@ const wildlifeBiomes=[
 ];
 function renderWildlife(item={}){
  const card=$('article','wildlife-card');card.dataset.wildlife='1';
- const preview=$('div','wildlife-preview');const path=input('Model file (GLB)',item.model||'','text','wildlife-model-path');
- const pathInput=path.querySelector('input');pathInput.dataset.key='model';pathInput.placeholder='public/assets/models/wildlife/deer.glb';
- const previewNote=$('p','preview-help','Preview loads the selected local GLB. Drag to rotate; scroll to zoom.');
+ const preview=$('div','wildlife-preview');
+ const modelOptions=[{value:'',label:'Built-in / no external model'},...(Array.isArray(wildlifeModelOptions)?wildlifeModelOptions:[])];
+ const currentModel=String(item.model||'');
+ if(currentModel&&!modelOptions.some(option=>option.value===currentModel))modelOptions.push({value:currentModel,label:'Custom: '+currentModel});
+ const path=select('Critter model',currentModel,modelOptions,'wildlife-model-path');
+ const pathInput=path.querySelector('select');pathInput.dataset.key='model';
+ const previewNote=$('p','preview-help','Choose a GLTF model to preview. Drag to rotate; scroll to zoom.');
  const previewWrap=$('div','wildlife-preview-wrap');previewWrap.append(preview,previewNote);
  const details=$('div','wildlife-details');details.append(path);
  const head=$('div','card-top'),heading=$('h3','',item.name||'New Critter');head.append(heading,button('Remove critter','remove-button',()=>card.remove()));details.append(head);
