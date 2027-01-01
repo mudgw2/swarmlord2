@@ -199,12 +199,17 @@ function createModelInstance(definition) {
         root.add(model);
         const mixer = new THREE.AnimationMixer(model);
         const idle = animationClip(template.clips, ["Idle", "Idle_2", "Idle_2_HeadLow", "Idle_Headlow"]);
-        const walk = animationClip(template.clips, ["Walk", "Gallop"]);
+        // Wolves travel at a run while pursuing. Prefer the authored Gallop
+        // cycle instead of the slower Walk cycle for their normal movement.
+        const walk = animationClip(template.clips,
+            definition.id === "wolf" ? ["Gallop", "Walk"] : ["Walk", "Gallop"]);
+        const attack = animationClip(template.clips, ["Attack"]);
         const idleAction = idle ? mixer.clipAction(idle) : null;
         const walkAction = walk ? mixer.clipAction(walk) : null;
+        const attackAction = attack ? mixer.clipAction(attack) : null;
         const activeAction = idleAction || walkAction;
         if (activeAction) activeAction.play();
-        return { root, mixer, idleAction, walkAction, activeAction, height: template.height, isGLTF: true };
+        return { root, mixer, idleAction, walkAction, attackAction, activeAction, height: template.height, isGLTF: true };
     }
     if (definition.id === "deer" || definition.id === "rabbit") {
         const model = createAnimalModel(definition.id);
@@ -216,10 +221,13 @@ function createModelInstance(definition) {
 function setAnimalAnimation(animal, moving) {
     const model = animal.model;
     if (!model?.mixer) return;
-    const next = moving ? (model.walkAction || model.idleAction) : (model.idleAction || model.walkAction);
+    const next = animal.aiState === "attack" && model.attackAction
+        ? model.attackAction
+        : moving ? (model.walkAction || model.idleAction)
+            : (model.idleAction || model.walkAction);
     if (!next || next === model.activeAction) return;
-    if (model.activeAction) model.activeAction.fadeOut(0.18);
-    next.reset().fadeIn(0.18).play();
+    if (model.activeAction) model.activeAction.fadeOut(0.12);
+    next.reset().fadeIn(0.12).play();
     model.activeAction = next;
 }
 
