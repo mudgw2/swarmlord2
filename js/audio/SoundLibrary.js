@@ -87,6 +87,7 @@ export function createSoundLibrary(audioManager) {
         audioManager.register(key, new URL(relativePath, SOUND_ROOT).href, {
             channel,
             preload: false,
+            html5: true,
             pool: 4
         });
     }
