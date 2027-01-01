@@ -4,7 +4,7 @@ import { MinionRoster, DEFAULT_SWARM, PERSONALITY_TRAITS } from "./minion-system
 import { createRenderPipeline } from "./render-pipeline.js";
 import { createWorldEnvironment } from "./world-environment.js";
 import { initializeSimulationLibraries } from "./simulation-libraries.js";
-import { initializeWildlifeCatalog, createWildlifeChunk, updateWildlifeChunk, disposeWildlifeChunk } from "./wildlife-system.js";
+import { initializeWildlifeCatalog, createWildlifeChunk, updateWildlifeChunk, disposeWildlifeChunk, spawnWildlifeTestAnimal } from "./wildlife-system.js";
 import { createChunkDataCache } from "./chunk-cache.js";
 import { generateTerrainChunk } from "./chunk-generation.js";
 import { createProceduralMinionGeometry } from "./minion-geometry.js";
@@ -4906,6 +4906,56 @@ if (clearButton) {
         setMinionCount(0);
     });
 }
+
+const spawnTestWolfButton = document.getElementById("spawn-test-wolf");
+const armyTestStatus = document.getElementById("army-test-status");
+
+spawnTestWolfButton?.addEventListener("click", () => {
+    const size = WORLD.chunkSize;
+    const playerChunkX = Math.round(player.position.x / size);
+    const playerChunkZ = Math.round(player.position.z / size);
+    const chunk = Array.from(WORLD.chunks.values()).find(item =>
+        item.cx === playerChunkX && item.cz === playerChunkZ
+    );
+
+    if (!chunk) {
+        if (armyTestStatus) armyTestStatus.textContent = "Nearby terrain is still loading. Try again in a moment.";
+        return;
+    }
+
+    if (!chunk.wildlife) {
+        chunk.wildlife = createWildlifeChunk(
+            chunk.group, chunk.cx, chunk.cz, size, terrainHeight, getBiome
+        );
+    }
+
+    const localX = THREE.MathUtils.clamp(
+        player.position.x + 6 - chunk.cx * size,
+        -size * 0.5 + 5,
+        size * 0.5 - 5
+    );
+    const localZ = THREE.MathUtils.clamp(
+        player.position.z + 4 - chunk.cz * size,
+        -size * 0.5 + 5,
+        size * 0.5 - 5
+    );
+    const worldX = chunk.cx * size + localX;
+    const worldZ = chunk.cz * size + localZ;
+    const wolf = spawnWildlifeTestAnimal(
+        chunk.wildlife, chunk.group, chunk.cx, chunk.cz, size,
+        worldX, worldZ, terrainHeight
+    );
+
+    if (!wolf) {
+        if (armyTestStatus) armyTestStatus.textContent = "Wolf model unavailable. Check the wildlife model load in the console.";
+        return;
+    }
+
+    const distance = Math.hypot(worldX - player.position.x, worldZ - player.position.z);
+    if (armyTestStatus) {
+        armyTestStatus.textContent = "Hostile test wolf spawned " + distance.toFixed(1) + " units away.";
+    }
+});
 
 const CHARACTER_ATTRIBUTE_DEFINITIONS = {
     strength: { label: "Strength", description: "+2 Attack", effect: stats => { stats.attack = Math.max(0, Number(stats.attack) || 10) + 2; } },
