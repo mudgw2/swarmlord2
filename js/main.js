@@ -3156,19 +3156,21 @@ const commandWheel = document.getElementById("minion-command-wheel");
 let commandWheelTarget = null;
 let commandWheelGroundPoint = null;
 
-function pickWildlifeTarget(clientX, clientY, threshold = 26) {
+function pickWildlifeTarget(clientX, clientY, threshold = 52) {
     const rect = canvas.getBoundingClientRect();
     if (!rect.width || !rect.height) return null;
     let nearest = null;
     let nearestDistanceSq = threshold * threshold;
     for (const chunk of WORLD.chunks.values()) {
-        for (const herd of [chunk.wildlife?.deer, chunk.wildlife?.rabbits]) {
-            if (!herd) continue;
-            for (const animal of herd.records) {
-                if (!animal || animal.health <= 0) continue;
+        // Wildlife is stored in a Map keyed by species ID. The old deer/rabbit
+        // property lookup never visited this Map, so no animal could be hit.
+        for (const herd of chunk.wildlife?.herds?.values() || []) {
+            for (const animal of herd.records || []) {
+                if (!animal || animal.health <= 0 || !animal.model?.root?.visible) continue;
+                const targetHeight = Math.max(0.35, (animal.model.height || 1) * 0.58);
                 projectedTarget.set(
                     chunk.group.position.x + animal.x,
-                    animal.y + (animal.species === "deer" ? 1.0 : 0.45),
+                    animal.y + targetHeight,
                     chunk.group.position.z + animal.z
                 ).project(camera);
                 if (projectedTarget.z < -1 || projectedTarget.z > 1) continue;
@@ -5782,8 +5784,9 @@ async function captureScenePerformance() {
         if (chunk.grass?.visible) nature.grassVisibleChunks++;
         if (chunk.wildlife) {
             nature.wildlifeChunks++;
-            nature.wildlifeAnimals += (chunk.wildlife.deer?.records?.length || 0)
-                + (chunk.wildlife.rabbits?.records?.length || 0);
+            for (const herd of chunk.wildlife.herds?.values() || []) {
+                nature.wildlifeAnimals += herd.records?.length || 0;
+            }
         }
         if (!chunk.vegetationGroup?.visible) continue;
         for (const batch of chunk.natureBatches || []) {
