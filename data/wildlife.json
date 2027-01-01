@@ -1,4 +1,70 @@
 {
   "schemaVersion": 1,
-  "wildlife": []
+  "wildlife": [
+    {
+      "id": "deer",
+      "name": "Deer",
+      "description": "Passive woodland and grassland herbivore. Wanders in small groups and flees when the player approaches. Currently rendered with the built-in procedural deer model.",
+      "model": "",
+      "stats": {
+        "health": 18,
+        "attack": 0,
+        "defense": 0,
+        "speed": 1.1
+      },
+      "quantity": {
+        "min": 1,
+        "max": 3
+      },
+      "xp": 0,
+      "aiPersonality": "neutral",
+      "landTypes": [
+        "forest",
+        "open_land",
+        "woodland_edge"
+      ],
+      "biomes": [
+        "forest",
+        "grassland",
+        "meadow"
+      ],
+      "nocturnal": false,
+      "spawnRate": 100,
+      "respawnSeconds": 0,
+      "maxPopulation": 3,
+      "active": true
+    },
+    {
+      "id": "rabbit",
+      "name": "Rabbit",
+      "description": "Small passive grassland and marsh herbivore. Wanders in groups and flees when the player approaches. Currently rendered with the built-in procedural rabbit model.",
+      "model": "",
+      "stats": {
+        "health": 8,
+        "attack": 0,
+        "defense": 0,
+        "speed": 0.65
+      },
+      "quantity": {
+        "min": 1,
+        "max": 5
+      },
+      "xp": 0,
+      "aiPersonality": "neutral",
+      "landTypes": [
+        "open_land",
+        "wetland"
+      ],
+      "biomes": [
+        "grassland",
+        "meadow",
+        "marsh"
+      ],
+      "nocturnal": false,
+      "spawnRate": 100,
+      "respawnSeconds": 0,
+      "maxPopulation": 5,
+      "active": true
+    }
+  ]
 }
