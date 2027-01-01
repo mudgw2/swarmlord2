@@ -335,7 +335,6 @@ export function disposeWildlifeChunk(chunk) {
 
 export function updateWildlifeChunk(chunk, delta, playerPosition, terrainHeight) {
     if (!chunk?.herds) return;
-    chunk.clock += delta;
     chunk.animationClock += delta;
     const animate = chunk.animationClock;
     for (const herd of chunk.herds.values()) {
@@ -347,8 +346,7 @@ export function updateWildlifeChunk(chunk, delta, playerPosition, terrainHeight)
                 animal.model.root.visible = false;
                 continue;
             }
-            if (chunk.clock < 0.08) continue;
-            const step = Math.min(chunk.clock, 0.8);
+            const step = delta;
             const playerDx = animal.worldX - playerPosition.x;
             const playerDz = animal.worldZ - playerPosition.z;
             const playerDistanceSq = playerDx * playerDx + playerDz * playerDz;
@@ -406,6 +404,5 @@ export function updateWildlifeChunk(chunk, delta, playerPosition, terrainHeight)
             }
         }
     }
-    if (chunk.clock >= 0.08) chunk.clock = 0;
 }
 
