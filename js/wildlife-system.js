@@ -1,6 +1,7 @@
 import * as THREE from "three";
 import { GLTFLoader } from "three/addons/loaders/GLTFLoader.js";
 import { clone as cloneSkeleton } from "three/addons/utils/SkeletonUtils.js";
+import { requestWolfIntelligence } from "./ai/NPCIntelligenceManager.js";
 
 const MATERIALS = {
     deer: {
@@ -362,6 +363,14 @@ export function updateWildlifeChunk(chunk, delta, playerPosition, terrainHeight)
             animal.aiDecisionTimer = Math.max(0, (animal.aiDecisionTimer ?? 0) - delta);
             animal.stateTimer = Math.max(0, (animal.stateTimer ?? 0) - delta);
 
+            // The experimental LLM pilot is limited to one hostile wolf. Requests
+            // are throttled asynchronously; normal wildlife simulation never waits.
+            requestWolfIntelligence(animal, {
+                distance: distanceToPlayer,
+                playerApproaching: false,
+                playerArmed: false
+            });
+
             // Make behavior decisions at a modest interval; actual movement and
             // animation remain frame-by-frame for smooth visual motion.
             if (animal.aiDecisionTimer <= 0) {
@@ -371,7 +380,26 @@ export function updateWildlifeChunk(chunk, delta, playerPosition, terrainHeight)
                     6101 + hashString(animal.species)
                 ) * 0.18;
 
-                if (personality === "neutral") {
+                const llmDecision = animal.llmDecision;
+                if (llmDecision && llmDecision.expiresAt > Date.now()) {
+                    if (llmDecision.behavior === "flee") {
+                        animal.aiState = "flee";
+                        animal.stateTimer = 1.5;
+                        animal.targetX = animal.x - directionX * 15;
+                        animal.targetZ = animal.z - directionZ * 15;
+                    } else if (llmDecision.behavior === "attack" && distanceToPlayer <= 3.2) {
+                        animal.aiState = "attack";
+                        animal.targetX = animal.x;
+                        animal.targetZ = animal.z;
+                    } else if (llmDecision.behavior === "pursue" || llmDecision.behavior === "attack" || llmDecision.behavior === "investigate") {
+                        animal.aiState = "pursue";
+                        animal.targetX = animal.x + directionX * Math.max(0, distanceToPlayer - 2.2);
+                        animal.targetZ = animal.z + directionZ * Math.max(0, distanceToPlayer - 2.2);
+                    } else {
+                        animal.aiState = "wander";
+                        animal.stateTimer = 2;
+                    }
+                } else if (personality === "neutral") {
                     if (distanceToPlayer < 18) {
                         animal.aiState = "flee";
                         animal.stateTimer = 1.2 + Math.random() * 0.7;
