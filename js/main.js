@@ -4259,23 +4259,43 @@ document.getElementById("menu-settings")?.addEventListener("click", () => {
 
 document.getElementById("menu-audio")?.addEventListener("click", () => {
     const panel = document.getElementById("menu-subpanel");
-    const volume = gameAudio.getSettings().music;
-    const percent = Math.round(volume * 100);
-    panel.innerHTML =
-        "<strong>Audio Controls</strong>" +
-        "<div class='menu-audio-control'>" +
-            "<label for='menu-music-volume'><span>Background Music</span><output id='menu-music-value' class='menu-audio-value'>" + (percent === 0 ? "Off" : percent + "%") + "</output></label>" +
-            "<input id='menu-music-volume' type='range' min='0' max='100' step='1' value='" + percent + "' aria-label='Background music volume'>" +
-            "<p class='menu-audio-description'>Set the music level to 0% to turn background music off.</p>" +
-        "</div>";
+    const settings = gameAudio.getSettings();
+    const controls = [
+        { key: "master", label: "Master Volume", description: "Overall game audio level." },
+        { key: "music", label: "Background Music" },
+        { key: "footsteps", label: "Footsteps", description: "Player footsteps across terrain." },
+        { key: "movement", label: "Movement & Gear", description: "Jumping, landing, clothing and armor movement." },
+        { key: "combat", label: "Combat", description: "Weapon swings, draws, impacts and clashes." },
+        { key: "creatures", label: "Creature Sounds", description: "Creature hit and death sounds." },
+        { key: "magic", label: "Magic & Spells" },
+        { key: "items", label: "Items & Inventory", description: "Coins, gems and potion sounds." }
+    ];
+
+    panel.innerHTML = "<strong>Audio Controls</strong>" + controls.map(control => {
+        const percent = Math.round((settings[control.key] ?? 0) * 100);
+        const description = control.description
+            ? "<p class='menu-audio-description'>" + control.description + "</p>"
+            : "";
+        return "<div class='menu-audio-control'>" +
+            "<label for='menu-audio-" + control.key + "'><span>" + control.label + "</span>" +
+            "<output id='menu-audio-" + control.key + "-value' class='menu-audio-value'>" +
+            (percent === 0 ? "Off" : percent + "%") + "</output></label>" +
+            "<input id='menu-audio-" + control.key + "' data-audio-setting='" + control.key +
+            "' type='range' min='0' max='100' step='1' value='" + percent +
+            "' aria-label='" + control.label + " volume'>" + description + "</div>";
+    }).join("");
     panel.classList.remove("hidden");
 
-    const slider = panel.querySelector("#menu-music-volume");
-    const value = panel.querySelector("#menu-music-value");
-    slider?.addEventListener("input", () => {
-        const next = Math.max(0, Math.min(100, Number(slider.value) || 0));
-        gameAudio.setChannelVolume("music", next / 100);
-        if (value) value.textContent = next === 0 ? "Off" : next + "%";
+    panel.querySelectorAll("[data-audio-setting]").forEach(slider => {
+        slider.addEventListener("input", () => {
+            const key = slider.dataset.audioSetting;
+            const next = Math.max(0, Math.min(100, Number(slider.value) || 0));
+            if (key === "master") gameAudio.setMasterVolume(next / 100);
+            else gameAudio.setChannelVolume(key, next / 100);
+
+            const value = panel.querySelector("#menu-audio-" + key + "-value");
+            if (value) value.textContent = next === 0 ? "Off" : next + "%";
+        });
     });
 });
 document.getElementById("menu-keybindings")?.addEventListener("click", () => {
