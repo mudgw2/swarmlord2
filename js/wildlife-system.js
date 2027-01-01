@@ -320,6 +320,58 @@ export function createWildlifeChunk(group, cx, cz, size, terrainHeight, getBiome
     return { herds, clock: 0, animationClock: 0, halfSize: size * 0.5 };
 }
 
+export function spawnWildlifeTestAnimal(chunk, group, cx, cz, size, worldX, worldZ, terrainHeight) {
+    if (!chunk?.herds || !group || typeof terrainHeight !== "function") return null;
+
+    const definition = wildlifeDefinitions.find(item => item.id === "wolf" && item.active !== false);
+    if (!definition) return null;
+
+    const model = createModelInstance(definition);
+    if (!model) return null;
+
+    const x = worldX - cx * size;
+    const z = worldZ - cz * size;
+    const y = terrainHeight(worldX, worldZ);
+    const yaw = Math.random() * Math.PI * 2;
+    model.root.position.set(x, y, z);
+    model.root.rotation.y = yaw;
+
+    const health = Math.max(1, Number(definition.stats.health) || 62);
+    const animal = {
+        x, z, worldX, worldZ, y, yaw, scale: 1,
+        health, maxHealth: health,
+        xp: Math.max(0, Number(definition.xp) || 0),
+        healthBar: null, targetX: x, targetZ: z,
+        speed: Math.max(0.2, Number(definition.stats.speed) || 5),
+        attack: Math.max(0, Number(definition.stats.attack) || 0),
+        defense: Math.max(0, Number(definition.stats.defense) || 0),
+        aiPersonality: "hostile",
+        nocturnal: Boolean(definition.nocturnal),
+        aiState: "wander",
+        aiDecisionTimer: 0.15,
+        stateTimer: 0,
+        attackCooldown: 0,
+        animationPhase: Math.random() * Math.PI * 2,
+        moving: false,
+        species: "wolf",
+        definition,
+        model,
+        isTestSpawn: true
+    };
+
+    const herd = chunk.herds.get("wolf") || { records: [] };
+    herd.records.push(animal);
+    chunk.herds.set("wolf", herd);
+    group.add(model.root);
+    createHealthBar(animal);
+    group.add(animal.healthBar.background, animal.healthBar.fill);
+
+    console.info("Army performance test spawned a hostile wolf.", {
+        worldX, worldZ, aiPersonality: animal.aiPersonality
+    });
+    return animal;
+}
+
 export function disposeWildlifeChunk(chunk) {
     if (!chunk) return;
     for (const herd of chunk.herds?.values() || []) {
