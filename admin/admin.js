@@ -227,7 +227,7 @@ function renderWildlife(item={}){
  const pathInput=path.querySelector('input');pathInput.dataset.key='model';pathInput.placeholder='public/assets/models/wildlife/deer.glb';
  const previewNote=$('p','preview-help','Preview loads the selected local GLB. Drag to rotate; scroll to zoom.');
  const previewWrap=$('div','wildlife-preview-wrap');previewWrap.append(preview,previewNote);
- const details=$('div','wildlife-details');
+ const details=$('div','wildlife-details');details.append(path);
  const head=$('div','card-top'),heading=$('h3','',item.name||'New Critter');head.append(heading,button('Remove critter','remove-button',()=>card.remove()));details.append(head);
  const grid=$('div','field-grid');
  const add=(key,label,value,type='text',wide=false)=>{const w=input(label,value,type,wide?'wide':'');w.querySelector('input').dataset.key=key;grid.append(w);return w.querySelector('input')};
