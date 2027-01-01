@@ -13,11 +13,14 @@ import { loadNatureModels } from "./nature-assets.js";
 import { createKeyboardManager } from "./input/KeyboardManager.js";
 import { createCameraRelativeMovement } from "./systems/PlayerMovement.js";
 import { createAudioManager } from "./audio/AudioManager.js";
+import { createSoundLibrary } from "./audio/SoundLibrary.js";
 
 "use strict";
 
 const gameAudio = createAudioManager();
 window.gameAudio = gameAudio;
+const gameSounds = createSoundLibrary(gameAudio);
+window.gameSounds = gameSounds;
 
 const BACKGROUND_MUSIC_KEY = "ancient-requiem";
 gameAudio.register(
@@ -2699,6 +2702,7 @@ function playUpperBodyAttack() {
     action.setEffectiveWeight(1);
     action.fadeIn(0.08).play();
     playEquippedOutfitUpperBodyAttack();
+    gameSounds.playSwing(false);
     playerAttackAnimationPlaying = true;
     return true;
 }
@@ -2798,7 +2802,12 @@ function updatePlayerAnimation(delta) {
             if (animal && animal.health > 0) {
                 const playerAttack = Math.max(1, Number(activeCharacter?.stats?.attack) || 10);
                 animal.health = Math.max(0, animal.health - playerAttack * 0.36);
-                if (animal.health <= 0) playerAttackTarget = null;
+                if (animal.health <= 0) {
+                    gameSounds.playCreatureDeath();
+                    playerAttackTarget = null;
+                } else {
+                    gameSounds.playCreatureHurt();
+                }
             }
         }
     }
@@ -4298,6 +4307,8 @@ const PLAYER_GRAVITY = 24;
 let playerStamina = MAX_PLAYER_STAMINA;
 let playerIsSprinting = false;
 let playerIsCrouching = false;
+let playerFootstepDistance = 0;
+let playerGearSoundTimer = 0;
 let playerVerticalVelocity = 0;
 let playerJumpHeight = 0;
 let playerIsGrounded = true;
@@ -4315,6 +4326,7 @@ function tryPlayerJump() {
     playerVerticalVelocity = PLAYER_JUMP_SPEED;
     playerIsGrounded = false;
     playerJumpAnimationPhase = "start";
+    gameSounds.playJump();
 }
 
 function updatePlayerVerticalMovement(delta) {
@@ -4326,6 +4338,7 @@ function updatePlayerVerticalMovement(delta) {
             playerVerticalVelocity = 0;
             playerIsGrounded = true;
             playerJumpAnimationPhase = playerAnimationActions.has("Jump_Land") ? "land" : "";
+            gameSounds.playLanding();
         } else if (playerJumpAnimationPhase === "start" && !playerAnimationActions.has("Jump_Start")) {
             playerJumpAnimationPhase = "air";
         }
@@ -4547,6 +4560,42 @@ function updateMovement(delta) {
 
     const movement = updateCameraRelativeMovement(delta, keys);
     playerIsMoving = movement.isMoving;
+}
+
+function updatePlayerFootstepAudio(delta, startX, startZ) {
+    if (!playerIsGrounded || !playerIsMoving || (escapeMenu && !escapeMenu.classList.contains("hidden"))) {
+        playerFootstepDistance = 0;
+        playerGearSoundTimer = 0;
+        return;
+    }
+
+    const movedDistance = Math.hypot(player.position.x - startX, player.position.z - startZ);
+    if (movedDistance < 0.0005) return;
+
+    playerFootstepDistance += movedDistance;
+    const strideDistance = playerIsCrouching ? 2.0 : (playerIsSprinting ? 2.45 : 2.25);
+    if (playerFootstepDistance >= strideDistance) {
+        playerFootstepDistance %= strideDistance;
+        const waterSurface = waterSurfaceAt(player.position.x, player.position.z);
+        const biome = getBiome(player.position.x, player.position.z);
+        const material = waterSurface !== null || biome === "marsh" ? "mud"
+            : biome === "forest" ? "leaves"
+            : biome === "highlands" ? "stone"
+            : "grass";
+        gameSounds.playFootstep(material, {
+            rate: playerIsCrouching ? 0.84 : (playerIsSprinting ? 1.12 : 1)
+        });
+    }
+
+    playerGearSoundTimer += delta;
+    if (playerGearSoundTimer >= 4.2) {
+        playerGearSoundTimer = 0;
+        if (Math.random() < 0.22) {
+            const outfitName = String(activeCharacter?.equipment?.outfit?.name || "").toLowerCase();
+            const armored = /armor|armour|chain|plate|mail/.test(outfitName);
+            gameSounds.playGearMovement(armored);
+        }
+    }
 }
 /* =========================================================
    WORLD MAP
@@ -5454,6 +5503,7 @@ async function equipInventoryItem(slotIndex) {
         activeCharacter.equipment.weapon = item;
         inventory[slotIndex] = previousWeapon;
         await applyEquippedWeapon();
+        gameSounds.playWeaponDraw();
         saveActivePlayerCharacter();
         void persistCharacterEquipment();
         renderCharacterScreen();
@@ -5476,6 +5526,7 @@ function unequipWeapon() {
         return;
     }
     inventory[emptySlot] = activeCharacter.equipment.weapon;
+    gameSounds.playWeaponSheathe();
     delete activeCharacter.equipment.weapon;
     removeEquippedWeapon();
     saveActivePlayerCharacter();
@@ -6096,6 +6147,7 @@ function animate() {
     const movementStartX = player.position.x;
     const movementStartZ = player.position.z;
     updateMovement(delta);
+    updatePlayerFootstepAudio(delta, movementStartX, movementStartZ);
     updateResourceOrbMotion(delta, movementStartX, movementStartZ);
     updatePlayerAnimation(delta);
     updateCamera();
