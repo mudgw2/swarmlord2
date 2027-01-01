@@ -200,7 +200,6 @@ let playerClasses = { classes: [] };
 let playerRaces = { races: [] };
 let minionSimulationFrame = 0;
 let nextMinionWaterRippleTime = 0;
-let wildlifeUpdateAccumulator = 0;
 let swarmCommand = { mode: "follow", x: 0, z: 0, target: null };
 
 /* =========================================================
@@ -6172,13 +6171,8 @@ function animate() {
     updatePlayerAnimation(delta);
     updateCamera();
     updateWorld(delta);
-    wildlifeUpdateAccumulator += delta;
-    if (wildlifeUpdateAccumulator >= 0.08) {
-        const wildlifeDelta = wildlifeUpdateAccumulator;
-        wildlifeUpdateAccumulator = 0;
-        for (const chunk of WORLD.chunks.values()) {
-            if (chunk.wildlife) updateWildlifeChunk(chunk.wildlife, wildlifeDelta, player.position, terrainHeight);
-        }
+    for (const chunk of WORLD.chunks.values()) {
+        if (chunk.wildlife) updateWildlifeChunk(chunk.wildlife, delta, player.position, terrainHeight);
     }
     worldEnvironment.update(delta, elapsedTime, player.position, playerIsMoving);
     playerWaterRippleTimer -= delta;
