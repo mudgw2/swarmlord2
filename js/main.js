@@ -4,7 +4,7 @@ import { MinionRoster, DEFAULT_SWARM, PERSONALITY_TRAITS } from "./minion-system
 import { createRenderPipeline } from "./render-pipeline.js";
 import { createWorldEnvironment } from "./world-environment.js";
 import { initializeSimulationLibraries } from "./simulation-libraries.js";
-import { createWildlifeChunk, updateWildlifeChunk, disposeWildlifeChunk } from "./wildlife-system.js";
+import { initializeWildlifeCatalog, createWildlifeChunk, updateWildlifeChunk, disposeWildlifeChunk } from "./wildlife-system.js";
 import { createChunkDataCache } from "./chunk-cache.js";
 import { generateTerrainChunk } from "./chunk-generation.js";
 import { createProceduralMinionGeometry } from "./minion-geometry.js";
@@ -6360,6 +6360,12 @@ async function initializeGame() {
     } catch (error) {
         natureAssets = null;
         console.warn("Nature model loading failed; using procedural vegetation fallback.", error);
+    }
+    try {
+        if (loadingElement) loadingElement.textContent = "Loading wildlife catalog and animal models…";
+        await initializeWildlifeCatalog(new GLTFLoader());
+    } catch (error) {
+        console.warn("Wildlife catalog could not be loaded; wildlife will remain unavailable.", error);
     }
     await prepareInitialWorld(loadingElement);
     if (loadingElement) loadingElement.classList.add("hidden");
