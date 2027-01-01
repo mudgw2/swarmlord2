@@ -129,6 +129,64 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
                     if ($encoded === false || !writeAdminJsonFile($definitions['items']['file'], $encoded . PHP_EOL)) $error = 'Could not save the item catalog. PHP must have write access to ' . dirname($definitions['items']['file']) . ' (including permission to create and rename files).';
                     else $notice = (string)($item['name'] ?? 'Item') . ' saved successfully.';
                 }
+            } elseif ($action === 'save-wildlife') {
+                $payload = json_decode((string)($_POST['payload'] ?? ''), true);
+                $records = $payload['wildlife'] ?? null;
+                if (!is_array($records)) {
+                    $error = 'The wildlife submission was incomplete. Nothing was changed.';
+                } else {
+                    $clean = [];
+                    $seen = [];
+                    foreach ($records as $record) {
+                        if (!is_array($record)) continue;
+                        $id = preg_replace('/[^a-z0-9_-]/', '', strtolower((string)($record['id'] ?? '')));
+                        $name = trim((string)($record['name'] ?? ''));
+                        if ($id === '' || $name === '' || isset($seen[$id])) continue;
+                        $seen[$id] = true;
+                        $list = static function ($value): array {
+                            if (!is_array($value)) return [];
+                            return array_values(array_unique(array_filter(array_map(
+                                static fn($entry) => preg_replace('/[^a-z0-9_-]/', '', strtolower(trim((string)$entry))),
+                                $value
+                            ), static fn($entry) => $entry !== '')));
+                        };
+                        $clean[] = [
+                            'id' => $id,
+                            'name' => $name,
+                            'description' => trim((string)($record['description'] ?? '')),
+                            'model' => trim((string)($record['model'] ?? '')),
+                            'stats' => [
+                                'health' => max(1, min(100000, (int)($record['stats']['health'] ?? 10))),
+                                'attack' => max(0, min(100000, (int)($record['stats']['attack'] ?? 0))),
+                                'defense' => max(0, min(100000, (int)($record['stats']['defense'] ?? 0))),
+                                'speed' => max(0, min(100, (float)($record['stats']['speed'] ?? 1))),
+                            ],
+                            'quantity' => [
+                                'min' => max(0, min(10000, (int)($record['quantity']['min'] ?? 1))),
+                                'max' => max(0, min(10000, (int)($record['quantity']['max'] ?? 3))),
+                            ],
+                            'xp' => max(0, min(1000000, (int)($record['xp'] ?? 0))),
+                            'landTypes' => $list($record['landTypes'] ?? []),
+                            'biomes' => $list($record['biomes'] ?? []),
+                            'nocturnal' => !empty($record['nocturnal']),
+                            'spawnRate' => max(0, min(100, (float)($record['spawnRate'] ?? 1))),
+                            'respawnSeconds' => max(0, min(86400, (int)($record['respawnSeconds'] ?? 300))),
+                            'maxPopulation' => max(0, min(100000, (int)($record['maxPopulation'] ?? 20))),
+                            'active' => !empty($record['active'])
+                        ];
+                        $last = array_key_last($clean);
+                        if ($clean[$last]['quantity']['max'] < $clean[$last]['quantity']['min']) {
+                            $clean[$last]['quantity']['max'] = $clean[$last]['quantity']['min'];
+                        }
+                    }
+                    $encoded = json_encode(['schemaVersion' => 1, 'wildlife' => $clean], JSON_PRETTY_PRINT | JSON_UNESCAPED_SLASHES);
+                    $file = $dataDirectory . '/wildlife.json';
+                    if ($encoded === false || !writeAdminJsonFile($file, $encoded . PHP_EOL)) {
+                        $error = 'Could not save wildlife definitions. PHP must have write access to ' . $dataDirectory . '.';
+                    } else {
+                        $notice = 'Wildlife definitions saved successfully.';
+                    }
+                }
             } elseif (isset($definitions[$action])) {
                 $payload = json_decode((string)($_POST['payload'] ?? ''), true);
                 $rootKey = $definitions[$action]['root'];
@@ -180,6 +238,7 @@ $itemDataSource = [
     'records' => count($itemData['items']),
     'error' => $itemLoadError
 ];
+$wildlifeData = readJsonFile($dataDirectory . '/wildlife.json', ['schemaVersion'=>1,'wildlife'=>[]]);
 $config = readJsonFile($configFile, $config);
 $game = $config['game'] ?? [];
 $world = $config['world'] ?? [];
@@ -237,7 +296,8 @@ $world = $config['world'] ?? [];
 <form method="post" class="items-form" id="items-form"><input type="hidden" name="csrf" value="<?=h($csrf)?>"><input type="hidden" name="action" value="save-item"><input type="hidden" name="itemId"><input type="hidden" name="payload">
 <div class="items-toolbar"><label class="field">Search items<input type="search" id="item-search" placeholder="Search name, type, or description"></label><label class="field">Category<select id="item-category"><option value="">All Items</option><option value="outfit">Outfits</option><option value="weapon">Weapons</option><option value="armor">Armor</option><option value="accessory">Accessories</option><option value="gear">Other Gear</option></select></label></div>
 <div id="items-list" class="items-list"></div></form></section>
-<section class="panel" data-panel="mobs"><div class="section-heading"><div><h2>Mobs</h2><p>Manage the non-player inhabitants of the world. Choose a group below to begin.</p></div></div><nav class="subtabs" aria-label="Mob categories"><button class="subtab active" data-mob-tab="monsters" type="button">Monsters</button><button class="subtab" data-mob-tab="wildlife" type="button">Wildlife</button><button class="subtab" data-mob-tab="townsfolk" type="button">Townsfolk</button></nav><section class="mob-subpanel active" data-mob-panel="monsters"><div class="mob-empty-state"><h3>Monsters</h3><p>Monster definitions and encounter behavior will be managed here.</p></div></section><section class="mob-subpanel" data-mob-panel="wildlife"><div class="mob-empty-state"><h3>Wildlife</h3><p>Wildlife species and their world behaviors will be managed here.</p></div></section><section class="mob-subpanel" data-mob-panel="townsfolk"><div class="mob-empty-state"><h3>Townsfolk</h3><p>Non-player characters, roles, and town populations will be managed here.</p></div></section></section>
+<section class="panel" data-panel="mobs"><div class="section-heading"><div><h2>Mobs</h2><p>Manage the non-player inhabitants of the world. Choose a group below to begin.</p></div></div><nav class="subtabs" aria-label="Mob categories"><button class="subtab active" data-mob-tab="monsters" type="button">Monsters</button><button class="subtab" data-mob-tab="wildlife" type="button">Wildlife</button><button class="subtab" data-mob-tab="townsfolk" type="button">Townsfolk</button></nav><section class="mob-subpanel active" data-mob-panel="monsters"><div class="mob-empty-state"><h3>Monsters</h3><p>Monster definitions and encounter behavior will be managed here.</p></div></section><section class="mob-subpanel active" data-mob-panel="wildlife"><div class="section-heading"><div><h3>Wildlife Critters</h3><p>Define animals that populate open areas, including their model, stats, habitat, activity, and population behavior.</p></div><button type="button" class="add-button" id="add-wildlife">＋ Add Critter</button></div><form method="post" class="data-form wildlife-form" data-kind="wildlife"><input type="hidden" name="csrf" value="<?=h($csrf)?>"><input type="hidden" name="action" value="save-wildlife"><input type="hidden" name="payload"><div id="wildlife-list" class="wildlife-list"></div><div class="form-actions sticky-actions"><span>Saved to data/wildlife.json. Spawn settings are definitions for the future map spawner.</span><button type="submit">Save Wildlife</button></div></form></section><section class="mob-subpanel" data-mob-panel="townsfolk"><div class="mob-empty-state"><h3>Townsfolk</h3><p>Non-player characters, roles, and town populations will be managed here.</p></div></section></section>
+<script type="application/json" id="wildlife-data"><?=json_encode($wildlifeData, JSON_HEX_TAG|JSON_HEX_AMP|JSON_HEX_APOS|JSON_HEX_QUOT)?></script>
 <script type="application/json" id="items-data"><?=json_encode($itemData, JSON_HEX_TAG|JSON_HEX_AMP|JSON_HEX_APOS|JSON_HEX_QUOT)?></script>
 <script type="application/json" id="items-source-data"><?=json_encode($itemDataSource, JSON_HEX_TAG|JSON_HEX_AMP|JSON_HEX_APOS|JSON_HEX_QUOT)?></script>
 <script type="application/json" id="character-data"><?=json_encode($characterData, JSON_HEX_TAG|JSON_HEX_AMP|JSON_HEX_APOS|JSON_HEX_QUOT)?></script>
