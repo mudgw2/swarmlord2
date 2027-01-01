@@ -240,6 +240,14 @@ $itemDataSource = [
     'error' => $itemLoadError
 ];
 $wildlifeData = readJsonFile($dataDirectory . '/wildlife.json', ['schemaVersion'=>1,'wildlife'=>[]]);
+$wildlifeModelOptions = [];
+$wildlifeModelFiles = glob($root . '/storage/models/*.gltf') ?: [];
+foreach ($wildlifeModelFiles as $modelFile) {
+    if (!is_file($modelFile)) continue;
+    $modelName = pathinfo($modelFile, PATHINFO_FILENAME);
+    $wildlifeModelOptions[] = ['label' => preg_replace('/[_-]+/', ' ', $modelName), 'value' => 'storage/models/' . basename($modelFile)];
+}
+usort($wildlifeModelOptions, static fn($a, $b) => strcasecmp($a['label'], $b['label']));
 $config = readJsonFile($configFile, $config);
 $game = $config['game'] ?? [];
 $world = $config['world'] ?? [];
@@ -299,6 +307,7 @@ $world = $config['world'] ?? [];
 <div id="items-list" class="items-list"></div></form></section>
 <section class="panel" data-panel="mobs"><div class="section-heading"><div><h2>Mobs</h2><p>Manage the non-player inhabitants of the world. Choose a group below to begin.</p></div></div><nav class="subtabs" aria-label="Mob categories"><button class="subtab" data-mob-tab="monsters" type="button">Monsters</button><button class="subtab active" data-mob-tab="wildlife" type="button">Wildlife</button><button class="subtab" data-mob-tab="townsfolk" type="button">Townsfolk</button></nav><section class="mob-subpanel" data-mob-panel="monsters"><div class="mob-empty-state"><h3>Monsters</h3><p>Monster definitions and encounter behavior will be managed here.</p></div></section><section class="mob-subpanel active" data-mob-panel="wildlife"><div class="section-heading"><div><h3>Wildlife Critters</h3><p>Define animals that populate open areas, including their model, stats, habitat, activity, and population behavior.</p></div><button type="button" class="add-button" id="add-wildlife">＋ Add Critter</button></div><form method="post" class="data-form wildlife-form" data-kind="wildlife"><input type="hidden" name="csrf" value="<?=h($csrf)?>"><input type="hidden" name="action" value="save-wildlife"><input type="hidden" name="payload"><div id="wildlife-list" class="wildlife-list"></div><div class="form-actions sticky-actions"><span>Saved to data/wildlife.json. Spawn settings are definitions for the future map spawner.</span><button type="submit">Save Wildlife</button></div></form></section><section class="mob-subpanel" data-mob-panel="townsfolk"><div class="mob-empty-state"><h3>Townsfolk</h3><p>Non-player characters, roles, and town populations will be managed here.</p></div></section></section>
 <script type="application/json" id="wildlife-data"><?=json_encode($wildlifeData, JSON_HEX_TAG|JSON_HEX_AMP|JSON_HEX_APOS|JSON_HEX_QUOT)?></script>
+<script type="application/json" id="wildlife-model-options"><?=json_encode($wildlifeModelOptions, JSON_HEX_TAG|JSON_HEX_AMP|JSON_HEX_APOS|JSON_HEX_QUOT)?></script>
 <script type="application/json" id="items-data"><?=json_encode($itemData, JSON_HEX_TAG|JSON_HEX_AMP|JSON_HEX_APOS|JSON_HEX_QUOT)?></script>
 <script type="application/json" id="items-source-data"><?=json_encode($itemDataSource, JSON_HEX_TAG|JSON_HEX_AMP|JSON_HEX_APOS|JSON_HEX_QUOT)?></script>
 <script type="application/json" id="character-data"><?=json_encode($characterData, JSON_HEX_TAG|JSON_HEX_AMP|JSON_HEX_APOS|JSON_HEX_QUOT)?></script>
