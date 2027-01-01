@@ -207,6 +207,7 @@ document.getElementById('add-character')?.addEventListener('click',()=>renderCha
 document.getElementById('add-type')?.addEventListener('click',()=>renderType({id:'new-type',name:'New Minion Type',roles:[],stages:[]}));
 document.getElementById('add-class')?.addEventListener('click',()=>renderClass({id:'new-class',name:'New Player Class',startingQuantity:25,startingSkills:[],unlockedMinionTypes:[]}));
 document.querySelectorAll('[data-tab]').forEach(b=>b.addEventListener('click',()=>{document.querySelectorAll('[data-tab]').forEach(x=>x.classList.toggle('active',x===b));document.querySelectorAll('[data-panel]').forEach(p=>p.classList.toggle('active',p.dataset.panel===b.dataset.tab))}));
+document.querySelectorAll('[data-mob-tab]').forEach(b=>b.addEventListener('click',()=>{document.querySelectorAll('[data-mob-tab]').forEach(x=>x.classList.toggle('active',x===b));document.querySelectorAll('[data-mob-panel]').forEach(p=>p.classList.toggle('active',p.dataset.mobPanel===b.dataset.mobTab))}));
 document.querySelectorAll('.data-form').forEach(form=>form.addEventListener('submit',event=>{
 const kind=form.dataset.kind;
 let data;
