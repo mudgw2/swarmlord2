@@ -294,7 +294,10 @@ function createSpeciesHerd(definition, cx, cz, size, terrainHeight, getBiome) {
             defense: Math.max(0, Number(definition.stats.defense) || 0),
             aiPersonality: definition.aiPersonality || "neutral",
             nocturnal: Boolean(definition.nocturnal),
-            timer: hash(cx + i, cz - i, seed + 8) * 3,
+            aiState: "wander",
+            aiDecisionTimer: hash(cx + i, cz - i, seed + 8) * 0.35,
+            stateTimer: hash(cx - i, cz + i, seed + 10) * 2,
+            attackCooldown: 0,
             animationPhase: hash(cx + i, cz + i, seed + 9) * Math.PI * 2,
             moving: false, species: definition.id, definition, model
         });
@@ -336,7 +339,8 @@ export function disposeWildlifeChunk(chunk) {
 export function updateWildlifeChunk(chunk, delta, playerPosition, terrainHeight) {
     if (!chunk?.herds) return;
     chunk.animationClock += delta;
-    const animate = chunk.animationClock;
+    const animationTime = chunk.animationClock;
+
     for (const herd of chunk.herds.values()) {
         for (const animal of herd.records) {
             if (animal.model.mixer) animal.model.mixer.update(delta);
@@ -346,35 +350,114 @@ export function updateWildlifeChunk(chunk, delta, playerPosition, terrainHeight)
                 animal.model.root.visible = false;
                 continue;
             }
-            const step = delta;
-            const playerDx = animal.worldX - playerPosition.x;
-            const playerDz = animal.worldZ - playerPosition.z;
-            const playerDistanceSq = playerDx * playerDx + playerDz * playerDz;
-            animal.timer -= step;
-            if (playerDistanceSq < 26 * 26) {
-                const distance = Math.sqrt(playerDistanceSq) || 1;
-                animal.targetX = animal.x + (playerDx / distance) * 13;
-                animal.targetZ = animal.z + (playerDz / distance) * 13;
-                animal.timer = Math.max(animal.timer, 0.5);
-            } else if (animal.timer <= 0) {
-                const angle = hash(Math.floor(animal.x * 3), Math.floor(animal.z * 3), 3517 + hashString(animal.species)) * Math.PI * 2;
-                const radius = 2 + hash(Math.floor(animal.x), Math.floor(animal.z), 3518) * 6;
-                animal.targetX = THREE.MathUtils.clamp(animal.x + Math.cos(angle) * radius, -chunk.halfSize + 4, chunk.halfSize - 4);
-                animal.targetZ = THREE.MathUtils.clamp(animal.z + Math.sin(angle) * radius, -chunk.halfSize + 4, chunk.halfSize - 4);
-                animal.timer = 2.5 + hash(Math.floor(animal.x), Math.floor(animal.z), 3519) * 4;
+
+            const personality = ["neutral", "friendly", "hostile"].includes(animal.aiPersonality)
+                ? animal.aiPersonality : "neutral";
+            const dxToPlayer = playerPosition.x - animal.worldX;
+            const dzToPlayer = playerPosition.z - animal.worldZ;
+            const distanceToPlayer = Math.hypot(dxToPlayer, dzToPlayer);
+            const directionX = distanceToPlayer > 0.001 ? dxToPlayer / distanceToPlayer : 0;
+            const directionZ = distanceToPlayer > 0.001 ? dzToPlayer / distanceToPlayer : 0;
+
+            animal.aiDecisionTimer = Math.max(0, (animal.aiDecisionTimer ?? 0) - delta);
+            animal.stateTimer = Math.max(0, (animal.stateTimer ?? 0) - delta);
+
+            // Make behavior decisions at a modest interval; actual movement and
+            // animation remain frame-by-frame for smooth visual motion.
+            if (animal.aiDecisionTimer <= 0) {
+                animal.aiDecisionTimer = 0.22 + hash(
+                    Math.floor(animal.worldX * 2),
+                    Math.floor(animal.worldZ * 2),
+                    6101 + hashString(animal.species)
+                ) * 0.18;
+
+                if (personality === "neutral") {
+                    if (distanceToPlayer < 18) {
+                        animal.aiState = "flee";
+                        animal.stateTimer = 1.2 + Math.random() * 0.7;
+                        animal.targetX = animal.x - directionX * 15;
+                        animal.targetZ = animal.z - directionZ * 15;
+                    } else if (animal.stateTimer <= 0 || !animal.aiState) {
+                        const grazeRoll = hash(
+                            Math.floor(animal.worldX * 3),
+                            Math.floor(animal.worldZ * 3),
+                            6201 + hashString(animal.species)
+                        );
+                        if (grazeRoll > 0.58) {
+                            animal.aiState = "graze";
+                            animal.stateTimer = 2.5 + grazeRoll * 3;
+                            animal.targetX = animal.x;
+                            animal.targetZ = animal.z;
+                        } else {
+                            animal.aiState = "wander";
+                            animal.stateTimer = 2.5 + grazeRoll * 3;
+                            const angle = hash(Math.floor(animal.x * 3), Math.floor(animal.z * 3), 3517 + hashString(animal.species)) * Math.PI * 2;
+                            const radius = 2 + hash(Math.floor(animal.x), Math.floor(animal.z), 3518) * 6;
+                            animal.targetX = THREE.MathUtils.clamp(animal.x + Math.cos(angle) * radius, -chunk.halfSize + 4, chunk.halfSize - 4);
+                            animal.targetZ = THREE.MathUtils.clamp(animal.z + Math.sin(angle) * radius, -chunk.halfSize + 4, chunk.halfSize - 4);
+                        }
+                    } else if (animal.aiState === "flee" && animal.stateTimer <= 0) {
+                        animal.aiState = "wander";
+                    }
+                } else if (personality === "friendly") {
+                    if (distanceToPlayer < 15 && distanceToPlayer > 4.5) {
+                        animal.aiState = "approach";
+                        animal.targetX = animal.x + directionX * Math.min(7, distanceToPlayer - 4.5);
+                        animal.targetZ = animal.z + directionZ * Math.min(7, distanceToPlayer - 4.5);
+                    } else if (distanceToPlayer <= 4.5) {
+                        animal.aiState = "idle";
+                        animal.targetX = animal.x;
+                        animal.targetZ = animal.z;
+                    } else if (animal.stateTimer <= 0 || !animal.aiState) {
+                        animal.aiState = "wander";
+                        animal.stateTimer = 3 + Math.random() * 3;
+                        const angle = Math.random() * Math.PI * 2;
+                        const radius = 2 + Math.random() * 5;
+                        animal.targetX = THREE.MathUtils.clamp(animal.x + Math.cos(angle) * radius, -chunk.halfSize + 4, chunk.halfSize - 4);
+                        animal.targetZ = THREE.MathUtils.clamp(animal.z + Math.sin(angle) * radius, -chunk.halfSize + 4, chunk.halfSize - 4);
+                    }
+                } else {
+                    if (distanceToPlayer < 2.8) {
+                        animal.aiState = "attack";
+                        animal.targetX = animal.x;
+                        animal.targetZ = animal.z;
+                        animal.attackCooldown = Math.max(0, (animal.attackCooldown ?? 0) - 0.22);
+                    } else if (distanceToPlayer < 26) {
+                        animal.aiState = "pursue";
+                        animal.targetX = animal.x + directionX * Math.max(0, distanceToPlayer - 2.2);
+                        animal.targetZ = animal.z + directionZ * Math.max(0, distanceToPlayer - 2.2);
+                    } else if (animal.stateTimer <= 0 || !animal.aiState || animal.aiState === "pursue" || animal.aiState === "attack") {
+                        animal.aiState = "wander";
+                        animal.stateTimer = 2.5 + Math.random() * 3.5;
+                        const angle = Math.random() * Math.PI * 2;
+                        const radius = 2 + Math.random() * 6;
+                        animal.targetX = THREE.MathUtils.clamp(animal.x + Math.cos(angle) * radius, -chunk.halfSize + 4, chunk.halfSize - 4);
+                        animal.targetZ = THREE.MathUtils.clamp(animal.z + Math.sin(angle) * radius, -chunk.halfSize + 4, chunk.halfSize - 4);
+                    }
+                }
             }
+
             const dx = animal.targetX - animal.x;
             const dz = animal.targetZ - animal.z;
             const distance = Math.hypot(dx, dz);
-            animal.moving = distance > 0.25;
+            const shouldMove = ["wander", "flee", "approach", "pursue"].includes(animal.aiState);
+            animal.moving = shouldMove && distance > 0.22;
+
             if (animal.moving) {
-                const travel = Math.min(distance, animal.speed * step);
-                animal.x += dx / distance * travel;
-                animal.z += dz / distance * travel;
-                animal.worldX += dx / distance * travel;
-                animal.worldZ += dz / distance * travel;
+                const speedMultiplier = animal.aiState === "flee" ? 1.65
+                    : animal.aiState === "pursue" ? 1.35
+                    : animal.aiState === "approach" ? 0.62
+                    : 1;
+                const travel = Math.min(distance, animal.speed * speedMultiplier * delta);
+                animal.x += (dx / distance) * travel;
+                animal.z += (dz / distance) * travel;
+                animal.worldX += (dx / distance) * travel;
+                animal.worldZ += (dz / distance) * travel;
                 animal.yaw = Math.atan2(dx, dz);
+            } else if (personality === "hostile" && animal.aiState === "attack") {
+                animal.yaw = Math.atan2(directionX, directionZ);
             }
+
             animal.y = terrainHeight(animal.worldX, animal.worldZ);
             const healthRatio = THREE.MathUtils.clamp(animal.health / animal.maxHealth, 0, 1);
             const barHeight = (animal.model.height || 1.2) + 0.28;
@@ -388,11 +471,13 @@ export function updateWildlifeChunk(chunk, delta, playerPosition, terrainHeight)
                 bar.fill.scale.x = 1.08 * healthRatio;
                 bar.fill.material.color.setHex(healthRatio > 0.6 ? 0x39d66f : healthRatio > 0.3 ? 0xf0c341 : 0xe64b4b);
             }
+
             animal.model.root.position.set(animal.x, animal.y, animal.z);
             animal.model.root.rotation.y = animal.yaw;
             setAnimalAnimation(animal, animal.moving);
+
             if (!animal.model.isGLTF) {
-                const phase = animate * (animal.moving ? 8.5 : 1.8) + animal.animationPhase;
+                const phase = animationTime * (animal.moving ? 8.5 : 1.8) + animal.animationPhase;
                 animal.model.neck.rotation.z = Math.sin(phase * 0.55) * (animal.moving ? 0.035 : 0.055);
                 animal.model.tail.rotation.z = Math.sin(phase * 1.7) * (animal.moving ? 0.20 : 0.11);
                 for (let legIndex = 0; legIndex < animal.model.legs.length; legIndex++) {
@@ -405,4 +490,3 @@ export function updateWildlifeChunk(chunk, delta, playerPosition, terrainHeight)
         }
     }
 }
-
